@@ -345,8 +345,12 @@ const ValueSheetExcel = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => 
             const otherMaterials = Array.from(shapeMap.values()).map((x) => ({ ...x, Rate: x.Wt ? x.Rate / x.Wt : 0 }));
             item.otherMaterials = otherMaterials;
 
-            const materials = allMaterials.map((x) => x.MaterialTypeName).filter((x) => x && x.trim() !== "");
+            // const materials = allMaterials.map((x) => x.MaterialTypeName).filter((x) => x && x.trim() !== "");
+            const materials = allMaterials
+              .map((x) => x.MaterialTypeName || x.MasterManagement_DiamondStoneTypeName)
+              .filter((x) => x && x.trim() !== "");
             const uniqueMaterials = [...new Set(materials)].sort();
+           
 
             const key = [purity, uniqueMaterials.join(","), secondaryMetalQualities.join(",")].join("_");
 

@@ -71,6 +71,7 @@ export const printConditions = [
   { printName: 'item wise print1', etpType: 'print', componentName: 'ItemWisePrint' },
   { printName: 'item wise print2', etpType: 'print', componentName: 'ItemWisePrint' },
   { printName: 'item wise print p', etpType: 'print', componentName: 'ItemWisePrintP' },
+  { printName: 'invoice print d', etpType: 'print', componentName: 'ItemWisePrintD' },
   { printName: 'jewellary invoice print', etpType: 'print', componentName: 'JewelleryInvoicePrint' },
   { printName: 'jewellery invoice', etpType: 'print', componentName: 'JewelleryInvoice' },
   { printName: 'jewellery invoice T', etpType: 'print', componentName: 'JewelleryInvoiceT' }, // amish....
@@ -174,6 +175,8 @@ export const printConditions = [
   { printName: 'RepairJobPrint', etpType: 'print', componentName: 'RepairJobPrint' },
   { printName: 'invoice print b', etpType: 'print', componentName: 'InvoicePrintB' },       // amish
   { printName: 'jewellery invoice 4', etpType: 'print', componentName: 'JewelleryInvoicePrint4' }, // amish
+  { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
+  { printName: 'print 1', etpType: 'print', componentName: 'Print1' },
 
 
 ];

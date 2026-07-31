@@ -8,6 +8,14 @@
     color: black;
     font-family: Calibri;
 }
+
+.imgJewelleryRetailinovice{
+    height: auto !important;
+    max-width: 115.75px;
+    max-height: 100px;
+    object-fit: contain;
+    object-position: right;
+}
 .text-center{
     text-align: center;
 }

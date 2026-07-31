@@ -1,9 +1,9 @@
 
 .bagprint22{
     width: 200mm;
-    height: 143mm;
-    display: flex;
- 
+    display: flex ;
+    flex-direction: column;
+    gap: 13px;
 }
 
 .dcf-page {
@@ -14,6 +14,10 @@
     flex-wrap: wrap;
     background: #fff;
     padding: 20px;
+  }
+  .lineHeight1{
+    line-height: 6px;
+    font-size: 7.5px !important;
   }
   
   .dcf-wrapper {
@@ -117,12 +121,12 @@
   .dcf-col-wt       { flex: 0 0 55px; justify-content: center; font-weight: bold; } */
 
   /* ---- Table column widths in % ---- */
-.dcf-col-material   { flex: 0 0 9.72%; font-weight: bold; }  /* 70px / 720px */
-.dcf-col-rmtype     { flex: 0 0 12.5%; font-weight: bold; }  /* 90px / 720px */
-.dcf-col-rmshape    { flex: 0 0 12.5%; font-weight: bold; }  /* 90px / 720px */
-.dcf-col-rmqty      { flex: 0 0 12.5%; font-weight: bold; }  /* 90px / 720px */
+.dcf-col-material   { flex: 0 0 7.72%; font-weight: bold; }  /* 70px / 720px */
+.dcf-col-rmtype     { flex: 0 0 10.5%; font-weight: bold; }  /* 90px / 720px */
+.dcf-col-rmshape    { flex: 0 0 11.5%; font-weight: bold; }  /* 90px / 720px */
+.dcf-col-rmqty      { flex: 0 0 10.5%; font-weight: bold; }  /* 90px / 720px */
 .dcf-col-sizegroup  { flex: 0 0 15.28%; font-weight: bold; } /* 110px / 720px */
-.dcf-col-rmsize     { flex: 0 0 9.84%; font-weight: bold; } /* 150px / 720px */
+.dcf-col-rmsize     { flex: 0 0 17.84%; font-weight: bold; } /* 150px / 720px */
 .dcf-col-pcs      { flex: 0 0 6%; justify-content: center; font-weight: bold; } /* 30px / 720px */
 .dcf-col-wt       { flex: 0 0 7.17%; justify-content: center; font-weight: bold; }
 
@@ -440,35 +444,49 @@
     padding: 4px 6px;
   }
   .pcf-instruction-box {
-    height: 21px;
+    height: 72px;
   }
 
 
 
 
+  @media print {
 
-
-  @media print{
-
-    @page{
-       padding-left: 15px;
-       padding-top: 15px;
+    @page {
+      padding-left: 15px;
+      padding-top: 15px;
     }
-
-   
-
-    .dcf-page{
+  
+    .dcf-wrapper {
+      width: 100% !important;
+      height: 50vh !important;
+    }
+  
+    .pcf-page {
+      width: 100% !important;
+      height: 50vh !important;
+    }
+  
+    .dcf-page {
       padding: 0px;
     }
-   
-   .bagprint22{
-    margin-top: 0px;
-   }
-
-    .pcf-image-box img{
-        height: 70px !important;
+  
+    .bagprint22 {
+      margin-top: 0px;
+  
+      /* fixes overlap, but no forced page breaks / no wasted gaps */
+      height: auto !important;
+        page-break-inside: avoid;
     }
-    .pcf-instruction-box{
-        height: 21px !important;
+  
+    /* prevent a single box from splitting across two pages —
+       but do NOT force a break after every box */
+ 
+    .pcf-image-box img {
+      height: 70px !important;
+    }
+  
+    .pcf-instruction-box {
+      height: 72px !important;
     }
   }

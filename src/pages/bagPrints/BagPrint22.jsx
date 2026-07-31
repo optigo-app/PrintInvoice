@@ -5,30 +5,23 @@ import { useEffect } from 'react';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { GetData } from '../../GlobalFunctions/GetData';
-import { handleImageError } from '../../GlobalFunctions/HandleImageError';
 import { handlePrint } from '../../GlobalFunctions/HandlePrint';
 import BarcodeGenerator from '../../components/BarcodeGenerator';
-import BarcodeGenratorStcok from "../../components/BarcodeGenratorStcok";
 import Loader from '../../components/Loader';
 import { organizeData } from '../../GlobalFunctions/OrganizeBagPrintData';
 import { GetChunkData } from './../../GlobalFunctions/GetChunkData';
 import { GetUniquejob } from '../../GlobalFunctions/GetUniqueJob';
-import { checkInstruction } from '../../GlobalFunctions';
-import QRCodeGenerator from "../../components/QRCodeGenerator";
-
-
-
-
-
-
 
 
 export default function DiamondColourCodeForm({ queries, headers }) {
     const [data, setData] = useState([]);
+    console.log("TCL: DiamondColourCodeForm -> data", data)
     const location = useLocation();
     const queryParams = queryString.parse(location?.search);
     const resultString = GetUniquejob(queryParams?.str_srjobno);
+    const [rd2Data, setRd2Data] = useState([]);
     const chunkSize17 = 11;
+
     useEffect(() => {
         if (Object.keys(queryParams)?.length !== 0) {
             atob(queryParams?.imagepath);
@@ -45,6 +38,7 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                     headers: headers,
                 };
                 const allDatas = await GetData(objs);
+                setRd2Data(allDatas?.rd2 || []);
                 let datas = organizeData(allDatas?.rd, allDatas?.rd1);
                 console.log(datas);
                 // eslint-disable-next-line array-callback-return
@@ -137,17 +131,14 @@ export default function DiamondColourCodeForm({ queries, headers }) {
         fetchData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    useEffect(() => {
-        if (data?.length !== 0) {
-            setTimeout(() => {
-                window.print();
-            }, 5000);
-        }
-    }, [data?.length]);
 
-
-
-    console.log("TCL: data", data)
+    // useEffect(() => {
+    //     if (data?.length !== 0) {
+    //         setTimeout(() => {
+    //             window.print();
+    //         }, 5000);
+    //     }
+    // }, [data?.length]);
 
     const uniqueQualities = [
         ...new Set(
@@ -159,14 +150,17 @@ export default function DiamondColourCodeForm({ queries, headers }) {
         )
     ];
 
-    console.log(uniqueQualities);
-
     const colorMap = {
         "NATURAL": "#215c98",
         "SINGLE CUT": "#47d359",
         "CVD": "#d86dcd",
         "HPHT": "#3c7e1f"
     };
+
+    function getJobWiseMetalData(jobno, list = rd2Data) {
+        return list.find(item => item.serialjobno === jobno) || null;
+    }
+
 
 
     return (
@@ -196,8 +190,10 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                     const colorCodeString = e?.data?.rd?.MetalColorCo || ""; // e.g., "Yellow", "Y-W", "White-Rose", "R_W"
 
                                     // Split by '-' or '_' and remove empty strings
-                                    const activeColors = colorCodeString.split(/[-_]/).filter(Boolean);
-                                    const boxText = e?.data?.rd?.MetalType?.split(" ")[1] ;
+                                    // const activeColors = colorCodeString.split(/[-_]/).filter(Boolean);
+                                    const activeColors = getJobWiseMetalData(e?.data?.rd?.serialjobno)?.MetalColor?.split(/[-_]/).filter(Boolean);
+                                    // const boxText = e?.data?.rd?.MetalType?.split(" ")[1];
+                                    const boxText = getJobWiseMetalData(e?.data?.rd?.serialjobno)?.Metal_Type_Color?.split(" ")[1] || "";
 
                                     // Helper function to match the background color regardless of full word or shorthand letter
                                     const getBgColor = (code) => {
@@ -210,31 +206,41 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                         return 'white'; // Fallback gray
                                     };
 
+                                    const jobWiseMetalData = getJobWiseMetalData(e?.data?.rd?.serialjobno);
+
                                     return (
 
                                         <div className='bagprint22' key={i}>
-                                            <div style={{ width: '55%' }} className="dcf-wrapper">
-
+                                            <div className="dcf-wrapper">
                                                 {/* Title bar */}
-                                                <div className="dcf-row">
+                                                <div className="pcf-row">
+                                                    {/* <div className="pcf-title-bar">Colour Code For Priority</div> */}
                                                     <div className="dcf-row" style={{ display: 'flex', position: 'relative', height: '16px' }}>
-                                                        
-                                                        
+                                                        {/* The partitioned background segments */}
+                                                        {uniqueMaterialTypes
+
+                                                            .filter(type => type && colorMap.hasOwnProperty(type.trim().toUpperCase()))
+
+                                                            .map((type, index) => {
+                                                                const upperType = type.trim().toUpperCase();
+
+                                                                return (
                                                                     <div
-                                                                         
+                                                                        key={index}
                                                                         style={{
                                                                             flex: 1,
-                                                                            color: "black",
-                                                                            fontWeight: "bold",
+                                                                            color: "white",
                                                                             textAlign: "center",
-                                                                            background: `${e?.data?.rd?.prioritycolorcode}`,
+                                                                            backgroundColor: colorMap[upperType],
                                                                             paddingTop: "2px"
                                                                         }}
                                                                     >
-                                                                            {e?.data?.rd?.prioritycode}
-                                                                         
+
+                                                                        {type}
                                                                     </div>
-                                                             
+                                                                );
+                                                            })
+                                                        }
 
                                                         {/* The centered title overlay */}
                                                         <div className="dcf-title-bar" style={{
@@ -255,10 +261,10 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                 {/* BAG NO row */}
                                                 <div className="dcf-row">
                                                     <div className="dcf-cell dcf-label">Bag No.</div>
-                                                    <div className="dcf-cell dcf-value-red" style={{fontSize: "12px"}}> {e?.data?.rd?.serialjobno}</div>
+                                                    <div className="dcf-cell dcf-value-red" style={{ fontSize: "12px", color: "red" }}> {e?.data?.rd?.serialjobno}</div>
 
                                                     <div style={{ width: '50%', display: 'flex', justifyContent: "flex-end", gap: '2px' }}>
-                                                        {activeColors.map((code, index) => (
+                                                        {activeColors?.map((code, index) => (
                                                             <div
                                                                 key={index}
                                                                 className="dcf-cell dcf-karat"
@@ -315,12 +321,12 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                     <div className="dcf-cell dcf-col-rmqty"></div>
                                                     <div className="dcf-cell dcf-col-sizegroup"></div>
                                                     <div className="dcf-cell dcf-col-rmsize"></div>
-                                                    <div className="dcf-cell dcf-header-cell" style={{ flex: "0 0  14.34%" }}>Actual</div>
+                                                    <div className="dcf-cell dcf-header-cell" style={{ flex: "0 0  13.1%" }}>Actual</div>
                                                     <div className="dcf-cell dcf-header-cell" style={{ flex: "0 0 13%" }}>Issue</div>
                                                 </div>
 
                                                 {/* Table header row 2 (column names) */}
-                                                <div className="dcf-row" style={{ height: "13px" }}>
+                                                <div className="dcf-row" style={{ height: "15px" }}>
                                                     <div className="dcf-cell dcf-col-material dcf-header-cell">Material</div>
                                                     <div className="dcf-cell dcf-col-rmtype dcf-header-cell"> Type</div>
                                                     <div className="dcf-cell dcf-col-rmshape dcf-header-cell"> Shape</div>
@@ -337,10 +343,13 @@ export default function DiamondColourCodeForm({ queries, headers }) {
 
                                                 {(() => {
                                                     // 1. Get your actual array of data safely
-                                                    const actualData = e?.additional?.pages[0]?.data || [];
+                                                    // const actualData = e?.additional?.pages[0]?.data || [];
+                                                    const actualData = (e?.data?.rd1 || []).filter(
+                                                        (item) => item.MasterManagement_DiamondStoneTypeid !== 0
+                                                    );
 
                                                     // 2. Calculate how many dummy rows are needed to reach 18
-                                                    const totalRowsWanted = 25;
+                                                    const totalRowsWanted = 23;
                                                     const dummyCount = Math.max(0, totalRowsWanted - actualData.length);
 
                                                     // 3. Create an array of empty elements for the padding rows
@@ -360,32 +369,42 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                             {actualData.map((item, index) => {
                                                                 console.log("TCL: DiamondColourCodeForm -> item", item);
                                                                 return (
-                                                                    <div className="dcf-row dcf-actual-issue-row" key={`actual-${index}`} style={{ height: "14px" }}>
-                                                                        <div className="dcf-cell dcf-col-material  " style={{ fontWeight: "400" }}>
-                                                                            {item?.MasterManagement_DiamondStoneTypeid == 3 ? "Dia." : "Stone"}
+                                                                    <div className="dcf-row dcf-actual-issue-row" key={`actual-${index}`} style={{ height: "16px" }}>
+                                                                        <div className="dcf-cell dcf-col-material lineHeight1 " style={{ fontWeight: "400" }}>
+                                                                            {
+                                                                                item?.MasterManagement_DiamondStoneTypeid == 3
+                                                                                    ? "Dia."
+                                                                                    : item?.MasterManagement_DiamondStoneTypeid == 7
+                                                                                        ? "Misc"
+                                                                                        : item?.MasterManagement_DiamondStoneTypeid == 5
+                                                                                            ? "Finding"
+                                                                                            : item?.MasterManagement_DiamondStoneTypeid == 4
+                                                                                                ? "Stone"
+                                                                                                : ""
+                                                                            }
                                                                         </div>
                                                                         <div
-                                                                            className="dcf-cell dcf-col-rmtype"
-                                                                            style={{ lineHeight: "1", fontWeight: "400" }}
+                                                                            className="dcf-cell dcf-col-rmtype lineHeight1"
+                                                                            style={{ fontWeight: "400" }}
 
                                                                         >
                                                                             {item?.MaterialTypeName}
                                                                         </div>
-                                                                        <div className="dcf-cell dcf-col-rmshape dcf-green-text" style={{ fontWeight: "400" }}>{item?.Shapecode}</div>
-                                                                        <div style={{ lineHeight: "1", fontWeight: "400" }} className="dcf-cell dcf-col-rmqty dcf-green-text">{item?.QualityCode} - {item?.ColorCode}</div>
-                                                                        <div style={{ lineHeight: "1", fontWeight: "400" }} className="dcf-cell dcf-col-sizegroup dcf-green-text">+00000-0000</div>
-                                                                        <div style={{ lineHeight: "1", fontWeight: "400" }} className="dcf-cell dcf-col-rmsize dcf-blue-text">{item?.Sizename}</div>
-                                                                        <div className="dcf-cell dcf-col-pcs" style={{ fontWeight: "400" }}>{item?.ActualPcs}</div>
-                                                                        <div className="dcf-cell dcf-col-wt" style={{ fontWeight: "400" }}>{item?.ActualWeight?.toFixed(2)}</div>
-                                                                        <div className="dcf-cell dcf-col-pcs" style={{ fontWeight: "400" }}>{item?.IssuePcs}</div>
-                                                                        <div className="dcf-cell dcf-col-wt" style={{ fontWeight: "400" }}>{item?.IssueWeight}</div>
+                                                                        <div className="dcf-cell dcf-col-rmshape dcf-green-text lineHeight1" style={{ fontWeight: "400", }}>{item?.Shapecode}</div>
+                                                                        <div style={{ fontWeight: "400" }} className="dcf-cell dcf-col-rmqty dcf-green-text lineHeight1">{item?.QualityCode} - {item?.ColorCode}</div>
+                                                                        <div style={{ fontWeight: "400" }} className="dcf-cell dcf-col-sizegroup dcf-green-text lineHeight1">{item?.GroupName}</div>
+                                                                        <div style={{ fontWeight: "400" }} className="dcf-cell dcf-col-rmsize dcf-blue-text lineHeight1">{item?.Sizename}</div>
+                                                                        <div className="dcf-cell dcf-col-pcs lineHeight1" style={{ fontWeight: "400" }}>{item?.ActualPcs}</div>
+                                                                        <div className="dcf-cell dcf-col-wt lineHeight1" style={{ fontWeight: "400" }}>{item?.ActualWeight?.toFixed(2)}</div>
+                                                                        <div className="dcf-cell dcf-col-pcs lineHeight1" style={{ fontWeight: "400" }}> </div>
+                                                                        <div className="dcf-cell dcf-col-wt lineHeight1" style={{ fontWeight: "400" }}> </div>
                                                                     </div>
                                                                 );
                                                             })}
 
                                                             {/* --- 2. RENDER EMPTY DUMMY ROWS FOR PADDING --- */}
                                                             {dummyRows.map((_, index) => (
-                                                                <div className="dcf-row dcf-actual-issue-row dummy-row" key={`dummy-${index}`} style={{ height: "14px" }}>
+                                                                <div className="dcf-row dcf-actual-issue-row dummy-row" key={`dummy-${index}`} style={{ height: "16px" }}>
                                                                     <div className="dcf-cell dcf-col-material">&nbsp;</div>
                                                                     <div className="dcf-cell dcf-col-rmtype">&nbsp;</div>
                                                                     <div className="dcf-cell dcf-col-rmshape">&nbsp;</div>
@@ -403,51 +422,46 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                 })()}
 
 
-
-
-
-
-
+ 
                                                 {/* Instruction row */}
-                                                <div className="dcf-row" style={{ borderBottom: "none" }}>
-                                                    <div className="dcf-instruction-label">Instruction:</div>
-                                                </div>
-                                                <div className="dcf-row dcf-instruction-box"> {e?.data?.rd?.QuoteRemark}</div>
+                                                <div className="dcf-row dcf-instruction-box" style={{ borderBottom: "none" ,lineHeight:"1.2"}}>
+                                                    <div className="dcf-instruction-label"><span>Instruction : </span>
 
+                                                    <span
+                                                    
+                                                    className=''
+                                                    style={{ fontSize: "8px", lineHeight: "9px" }}
+                                                    dangerouslySetInnerHTML={{
+                                                        __html:
+                                                        e?.data?.rd?.ProductInstructionfull?.length > 530
+                                                        ? `${e.data.rd.ProductInstructionfull.slice(0, 530)}...`
+                                                        : e?.data?.rd?.ProductInstructionfull ||
+                                                            e?.data?.rd?.QuoteRemark ||
+                                                            "",
+                                                    }}
+                                                />
+                                                    </div>
+                                                  
+                                                </div>
                                             </div>
 
-                                            <div style={{ width: '45%' }} className="pcf-page">
+                                            <div className="pcf-page">
                                                 <div className="pcf-wrapper">
-
-                                                    {/* Title bar */}
-                                                    <div className="pcf-row">
-                                                        {/* <div className="pcf-title-bar">Colour Code For Priority</div> */}
+                                                    <div className="dcf-row">
                                                         <div className="dcf-row" style={{ display: 'flex', position: 'relative', height: '16px' }}>
-                                                            {/* The partitioned background segments */}
-                                                            {uniqueMaterialTypes
-                                                            
-                                                            .filter(type => type && colorMap.hasOwnProperty(type.trim().toUpperCase()))
- 
-                                                            .map((type, index) => {
-                                                                const upperType = type.trim().toUpperCase();
+                                                            <div
+                                                                style={{
+                                                                    flex: 1,
+                                                                    color: "black",
+                                                                    fontWeight: "bold",
+                                                                    textAlign: "center",
+                                                                    background: `${e?.data?.rd?.prioritycolorcode}`,
+                                                                    paddingTop: "2px"
+                                                                }}
+                                                            >
+                                                                {e?.data?.rd?.prioritycode}
+                                                            </div>
 
-                                                                return (
-                                                                    <div
-                                                                        key={index}
-                                                                        style={{
-                                                                            flex: 1,
-                                                                            color: "white",
-                                                                            textAlign: "center",
-                                                                            backgroundColor: colorMap[upperType],
-                                                                            paddingTop: "2px"
-                                                                        }}
-                                                                    >
-                                                                         
-                                                                        {type}
-                                                                    </div>
-                                                                );
-                                                            })
-                                                        }
 
                                                             {/* The centered title overlay */}
                                                             <div className="dcf-title-bar" style={{
@@ -471,17 +485,16 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                         {/* LEFT: form fields */}
                                                         <div className="pcf-header-left">
                                                             <div className="pcf-info-row">
-                                                                <div className="pcf-info-label">Bag No.</div>
-                                                                <div className="pcf-info-value-red" style={{fontSize: "12px"}}>{e?.data?.rd?.serialjobno}</div>
-                                                                <div className="pcf-info-label2"> </div>
-                                                                <div className="pcf-info-value2"> </div>
+                                                                <div className="pcf-info-label">Qty- {e?.data?.rd?.IsSplits_Quotation_Quantity} </div>
+                                                                <div className="pcf-info-value-red" style={{ fontSize: "12px", lineHeight: "1", color: "red" }}>{e?.data?.rd?.serialjobno}</div>
+                                                                <div className="pcf-info-label2" style={{ flex: "0 0 40%", borderRight: "none", textAlign: "center", justifyContent: "center", fontWeight: "bold" }}> Design Code. </div>
                                                             </div>
 
                                                             <div className="pcf-info-row">
                                                                 <div className="pcf-info-label">Order Date</div>
                                                                 <div className="pcf-info-value"> {e?.data?.rd?.OrderDate}</div>
-                                                                <div className="pcf-info-label2">Design</div>
-                                                                <div className="pcf-info-value2"> {e?.data?.rd?.Designcode}</div>
+                                                                <div className="pcf-info-label2" style={{ flex: "0 0 40%", borderRight: "none", textAlign: "center", justifyContent: "center" }}>{e?.data?.rd?.Designcode}</div>
+
                                                             </div>
 
                                                             <div className="pcf-info-row">
@@ -501,8 +514,8 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                             <div className="pcf-info-row">
                                                                 <div className="pcf-info-label">Order No </div>
                                                                 <div className="pcf-info-value">{e?.data?.rd?.OrderNo}</div>
-                                                                <div className="pcf-info-label2">Gold Wt</div>
-                                                                <div className="pcf-info-value2">{e?.data?.rd?.netwt?.toFixed(2)}</div>
+                                                                <div className="pcf-info-label2">{/S\d+$/.test(jobWiseMetalData?.serialjobno) ? jobWiseMetalData?.Metal_Type_Color?.substring(0, 4) : "Metal"}  Wt</div>
+                                                                <div className="pcf-info-value2">{jobWiseMetalData?.FinalWt?.toFixed(2)}</div>
                                                             </div>
 
                                                             <div className="pcf-info-row">
@@ -510,14 +523,25 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                                 <div className="pcf-info-value-wide" style={{ flex: "0 0 50%" }}>{e?.data?.rd?.category}</div>
                                                             </div>
 
-                                                            <div className="pcf-info-row">
+                                                            {/* <div className="pcf-info-row">
                                                                 <div className="pcf-info-label" style={{ flex: "0 0 50%" }}>Design Master Size </div>
                                                                 <div className="pcf-info-value-wide" style={{ flex: "0 0 50%" }}>{e?.data?.rd?.DefaultSize}</div>
-                                                            </div>
+                                                            </div> */}
 
                                                             <div className="pcf-info-row">
                                                                 <div className="pcf-info-label" style={{ flex: "0 0 50%" }}>Order Size </div>
                                                                 <div className="pcf-info-value-wide" style={{ flex: "0 0 50%" }}> {e?.data?.rd?.Size}</div>
+                                                            </div>
+                                                            <div className="pcf-info-row">
+                                                                <div className="pcf-info-label" style={{ flex: "0 0 50%" }}>Customer Logo
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        id="imghideshow"
+                                                                        className="mx-1"
+                                                                        checked={e?.data?.rd?.Ustamping}
+                                                                    />
+                                                                </div>
+                                                                <div className="pcf-info-value-wide" style={{ flex: "0 0 50%" }}></div>
                                                             </div>
                                                             <div className="pcf-info-row">
                                                                 <div className="pcf-info-label" style={{ height: "14px", flex: "0 0 50%", fontSize: "10px", color: "red", lineHeight: "1" }}>{e?.data?.rd?.lineid} </div>
@@ -545,7 +569,7 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                                     } />
                                                             </div>
                                                             <div className="pcf-karat-row" style={{ justifyContent: 'end' }}>
-                                                                {activeColors.map((code, index) => (
+                                                                {activeColors?.map((code, index) => (
                                                                     <div
                                                                         key={index}
                                                                         className="dcf-cell dcf-karat"
@@ -659,7 +683,7 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                         <div className="pcf-cell pcf-col-qcsign"></div>
                                                     </div>
 
-                                                     
+
                                                     <div className="pcf-row pcf-empty-row">
                                                         <div className="pcf-cell pcf-col-dept"></div>
                                                         <div className="pcf-cell pcf-col-wrkr"></div>
@@ -726,66 +750,32 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                         <div className="pcf-cell pcf-col-wrkr"></div>
                                                         <div className="pcf-cell pcf-col-inwt"></div>
                                                         <div className="pcf-cell pcf-col-outwt"></div>
-                                                        <div className="pcf-cell pcf-col-scrap"></div>
+                                                        <div className="pcf-cell pcf-col-scrap"><b>Final Wt.</b></div>
                                                         <div className="pcf-cell pcf-col-dust"></div>
                                                         <div className="pcf-cell pcf-col-qcsign"></div>
                                                     </div>
-
-                                                    {/* FINAL WEIGHT row */}
-                                                    <div className="pcf-row pcf-final-weight-row">
-                                                        <div className="pcf-cell pcf-col-dept"></div>
-                                                        <div className="pcf-cell pcf-col-wrkr"></div>
-                                                        <div className="pcf-cell pcf-col-inwt"></div>
-                                                        <div className="pcf-cell pcf-col-outwt"></div>
-                                                        <div className="pcf-cell pcf-col-scrap pcf-final-weight-text">Final WT.</div>
-                                                        <div className="pcf-cell pcf-col-dust"></div>
-                                                        <div className="pcf-cell pcf-col-qcsign"></div>
-                                                    </div>
-
-                                                    {/* Engraving Detail row */}
-                                                    <div className="pcf-row">
-                                                        <div className="pcf-cell pcf-col-dept pcf-dept-name" style={{
-                                                            lineHeight: 1,fontSize:"7px"
-                                                        }}>Engraving <br /> Detail :</div>
-                                                        <div className="pcf-cell pcf-col-wrkr"></div>
-                                                        <div className="pcf-cell pcf-col-wrkr"></div>
-
-                                                        <div className="pcf-cell pcf-col-scrap pcf-sign-text" style={{ flex: "0 0 26%", lineHeight: 1,fontSize:"7px",wordBreak:"break-word" }}>DIAMOND QULITY CHECKING SIGN</div>
-
-                                                        <div className="pcf-cell pcf-col-qcsign pcf-sign-text" style={{ flex: "0 0 26%", lineHeight: 1,fontSize:"7px",wordBreak:"break-word" }}>PRODU. MANAGER CHECKING SIGN</div>
-                                                    </div>
-
-                                                    {/* Customer Logo row */}
-                                                    <div className="pcf-row">
-                                                        <div className="pcf-cell pcf-col-dept pcf-dept-name" style={{ flex: "0 0 30.5%", }}>Customer Logo :</div>
-                                                        <div className="pcf-cell pcf-col-wrkr">
-                                                            <div className="pcf-checkbox"> </div>
-                                                        </div>
-
-                                                        <div className="pcf-cell pcf-col-outwt"></div>
-                                                        <div className="pcf-cell pcf-col-scrap"></div>
-                                                        <div className="pcf-cell pcf-col-dust"></div>
-                                                        <div className="pcf-cell pcf-col-qcsign"></div>
-                                                    </div>
-
                                                     {/* Instruction */}
-                                                    <div className="pcf-row" style={{ borderBottom: "none" }}>
-                                                        <div className="pcf-instruction-label" >Instruction:</div>
-                                                    </div>
-                                                    <div className="pcf-row pcf-instruction-box"> {e?.data?.rd?.QuoteRemark}</div>
+                                                    <div className="dcf-row" style={{ borderBottom: "none" ,lineHeight:"1.2"}}>
+                                                        <div className="dcf-instruction-label dcf-instruction-box"> <span>Instruction : </span>
 
+                                                        <span
+                                                            
+                                                            style={{ fontSize: "8px", lineHeight: "9px" }}
+                                                            dangerouslySetInnerHTML={{
+                                                                __html:
+                                                                e?.data?.rd?.ProductInstructionfull?.length > 530
+                                                                ? `${e.data.rd.ProductInstructionfull.slice(0, 530)}...`
+                                                                : e?.data?.rd?.ProductInstructionfull ||
+                                                                    e?.data?.rd?.QuoteRemark ||
+                                                                    "",
+                                                            }}
+                                                        />
+                                                        </div>
+                                                       
+                                                    </div>
                                                 </div>
                                             </div>
-
                                         </div>
-
-
-
-
-
-
-
-
                                     );
                                 })
                             }
@@ -797,7 +787,4 @@ export default function DiamondColourCodeForm({ queries, headers }) {
 
         </>
     )
-
-
-
 }

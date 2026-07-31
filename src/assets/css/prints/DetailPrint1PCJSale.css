@@ -7,6 +7,9 @@ html {
     padding: 0 5px !important;
     font-family: Calibri;
 }
+.w-55{
+    width: 55% !important;
+}
 
 .containerDetailPrint1 p,
 .containerDetailPrint1 p span {

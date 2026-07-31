@@ -600,8 +600,8 @@ return (
                           {e?.ItemName?.toLowerCase() === "diamond" && e?.IsDiscountOnAmount === 0 && e?.Discount !== 0 ? `${formatAmount(e?.DiscountAmount,2)}(${e?.Discount}%)` :  e?.DiscountAmount !== 1 ? formatAmount(e?.DiscountAmount,2) : '0.00' }
                         </div> */}
                       <div className="Sucol13_inv2 spfnted spbrRht">
-                        {e?.FinalAmount === "" ? "-" : formatAmount(e?.FinalAmount, 2)
-                        }
+                        {/* {e?.FinalAmount === "" ? "-" : formatAmount(e?.FinalAmount, 2) } */}
+                        {e?.FinalAmount === "" ? "-" : formatAmount(e?.Amount, 2) }
                       </div>
                     </div>
                   </>

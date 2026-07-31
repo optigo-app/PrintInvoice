@@ -934,9 +934,17 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       )}
                       {e?.Tunch !== "" && (
                         <div className="centerall_pcls w-100 text-break">
-                          Tunch :{" "}
-                          <span className="fw-bold">
-                            {e?.Tunch?.toFixed(3)}
+                          Tunch : {" "}
+                          <span className="fw-bold" style={{marginLeft:"2px"}}>
+                          {e?.Tunch?.toFixed(3)}
+                          </span>
+                        </div>
+                      )}
+                      {e?.lineid !== "" && (
+                        <div className="centerall_pcls w-100 text-break">
+                          line id : {" "}
+                          <span className="fw-bold"  style={{marginLeft:"2px"}}>
+                           {e?.lineid}
                           </span>
                         </div>
                       )}

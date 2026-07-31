@@ -13,38 +13,111 @@ const ExcelToJsonDownloadA = ({ urls, token, invoiceNo, printName, evn, ApiVer }
     const [msg, setMsg] = useState("");
     const [header, setHeader] = useState({});
     const [data, setData] = useState([]);
+    // const loadData = (data) => {
+    //     let json0Data = data?.BillPrint_Json[0];
+    //     let resultArr = [];
+    //     data?.BillPrint_Json1.forEach((e, i) => {
+    //         // console.log("data?.BillPrint_Json1", e);
+    //         // console.log("data?.BillPrint_Json2", data?.BillPrint_Json2);
+                
+    //         const diaInfo = data?.BillPrint_Json2.reduce((total, element) => {
+    //             if (e?.SrJobno === element?.StockBarcode) {
+    //                 if (element.MasterManagement_DiamondStoneTypeid === 1 ) {
+    //                     total.diaPcs += element.Pcs;
+    //                     total.diaWt += element.Wt;
+    //                     total.MaterialTypeName = element.MaterialTypeName;
+    //                 }
+    //                 if (element.MasterManagement_DiamondStoneTypeid === 2) {
+    //                     total.csPcs += element.Pcs;
+    //                     total.csWt += element.Wt;
+    //                 }
+    //             }
+    //             return total;
+    //         }, { diaPcs: 0, diaWt: 0, csPcs: 0, csWt: 0 });
+    //         // console.log("diaInfo", diaInfo);
+    //         let diamonds = '';
+    //         let colorStones = '';
+    //         if (diaInfo?.diaWt != null && diaInfo?.diaWt !== 0) {
+    //             // diamonds = `With Diamond ${e?.MetalPurity} weight ${NumberWithCommas(e?.NetWt, 3)} grams No of Diamond ${NumberWithCommas(diaInfo?.diaPcs, 0)} Piece Diamond Weight ${NumberWithCommas(diaInfo?.diaWt, 3)} cts`;
+    //             diamonds = `With   No. of ${diaInfo?.MaterialTypeName !== "" ? diaInfo?.MaterialTypeName : ""} Diamond ${NumberWithCommas(diaInfo?.diaPcs, 0)} Piece ${diaInfo?.MaterialTypeName !== "" ? diaInfo?.MaterialTypeName : ""} Diamond Weight ${NumberWithCommas(diaInfo?.diaWt, 3)} cts`;
+    //         }
+    //         if (diaInfo?.csWt != null && diaInfo?.csWt !== 0) {
+    //             // colorStones = `With ColorStone ${e?.MetalPurity} weight ${NumberWithCommas(e?.NetWt, 3)} grams No of ColorStone ${NumberWithCommas(diaInfo?.csPcs, 0)} Piece ColorStone Weight ${NumberWithCommas(diaInfo?.csWt, 3)} cts`;
+    //             colorStones = `With   No. of ColorStone ${NumberWithCommas(diaInfo?.csPcs, 0)} Piece ColorStone Weight ${NumberWithCommas(diaInfo?.csWt, 3)} cts`;
+    //         }
+    //         let obj = {
+    //             id: e?.id,
+    //             srNo: i,
+    //             barcode: e?.SrJobno,
+    //             designNo: e?.designno,
+    //             jewellery: 'Jewelry',
+    //             goldJewellery: 'Gold Jewelry',
+    //             description: `${e?.MetalPurity} Jewelry ${e?.Categoryname} With ${e?.MetalType} weight ${NumberWithCommas(e?.NetWt, 3)} grams ${diamonds} ${colorStones}`,
+    //             pcs: 1,
+    //             piece: `${e?.Categoryname?.toLowerCase().includes("ear") ? "Pair" : "Piece"}`,
+    //             hkd: e?.TotalAmount,
+    //             grossWt: NumberWithCommas(e?.grosswt, 3),
+    //             gramSymbol: "G",
+    //             cn: "CN",
+    //         };
+    //         resultArr.push(obj);
+    //     });
+    //     resultArr?.sort((a, b) => {
+    //         const designNoA = parseInt(a?.id?.toString()?.match(/\d+/)[0]);
+    //         const designNoB = parseInt(b?.id?.toString()?.match(/\d+/)[0]);
+    //         return designNoA - designNoB;
+    //     });
+    //     // console.log('resultArr: ', resultArr);
+    //     setData(resultArr);
+    //     setHeader(json0Data);
+    //     setTimeout(() => {
+    //         const button = document.getElementById('test-table-xls-button');
+            // button.click();
+    //     }, 0);
+    // }
+
     const loadData = (data) => {
         let json0Data = data?.BillPrint_Json[0];
         let resultArr = [];
         data?.BillPrint_Json1.forEach((e, i) => {
-            // console.log("data?.BillPrint_Json1", e);
-            // console.log("data?.BillPrint_Json2", data?.BillPrint_Json2);
-                
-            const diaInfo = data?.BillPrint_Json2.reduce((total, element) => {
+    
+            // --- Group diamonds by MaterialTypeName, merge pcs/wt for same type ---
+            const diaTypeMap = {};
+            // --- Color stones stay as a single combined total (unchanged) ---
+            let csPcs = 0;
+            let csWt = 0;
+    
+            data?.BillPrint_Json2.forEach((element) => {
                 if (e?.SrJobno === element?.StockBarcode) {
                     if (element.MasterManagement_DiamondStoneTypeid === 1) {
-                        total.diaPcs += element.Pcs;
-                        total.diaWt += element.Wt;
-                        total.MaterialTypeName = element.MaterialTypeName;
+                        const typeName = element?.MaterialTypeName || "";
+                        if (!diaTypeMap[typeName]) {
+                            diaTypeMap[typeName] = { pcs: 0, wt: 0 };
+                        }
+                        diaTypeMap[typeName].pcs += element.Pcs;
+                        diaTypeMap[typeName].wt += element.Wt;
                     }
                     if (element.MasterManagement_DiamondStoneTypeid === 2) {
-                        total.csPcs += element.Pcs;
-                        total.csWt += element.Wt;
+                        csPcs += element.Pcs;
+                        csWt += element.Wt;
                     }
                 }
-                return total;
-            }, { diaPcs: 0, diaWt: 0, csPcs: 0, csWt: 0 });
-            // console.log("diaInfo", diaInfo);
-            let diamonds = '';
+            });
+    
+            // --- Build a "type diamond X piece type diamond weight Y cts" line per type, then join ---
+            let diamonds = Object.entries(diaTypeMap)
+                .filter(([, info]) => info.wt !== 0)
+                .map(([typeName, info]) => {
+                    const prefix = typeName ? `${typeName} ` : '';
+                    return `With ${prefix}diamond ${NumberWithCommas(info.pcs, 0)} piece ${prefix}diamond weight ${NumberWithCommas(info.wt, 3)} cts`;
+                })
+                .join(' ');
+    
             let colorStones = '';
-            if (diaInfo?.diaWt != null && diaInfo?.diaWt !== 0) {
-                // diamonds = `With Diamond ${e?.MetalPurity} weight ${NumberWithCommas(e?.NetWt, 3)} grams No of Diamond ${NumberWithCommas(diaInfo?.diaPcs, 0)} Piece Diamond Weight ${NumberWithCommas(diaInfo?.diaWt, 3)} cts`;
-                diamonds = `With   No. of ${diaInfo?.MaterialTypeName !== "" ? diaInfo?.MaterialTypeName : ""} Diamond ${NumberWithCommas(diaInfo?.diaPcs, 0)} Piece ${diaInfo?.MaterialTypeName !== "" ? diaInfo?.MaterialTypeName : ""} Diamond Weight ${NumberWithCommas(diaInfo?.diaWt, 3)} cts`;
+            if (csWt !== 0) {
+                colorStones = `With   No. of ColorStone ${NumberWithCommas(csPcs, 0)} Piece ColorStone Weight ${NumberWithCommas(csWt, 3)} cts`;
             }
-            if (diaInfo?.csWt != null && diaInfo?.csWt !== 0) {
-                // colorStones = `With ColorStone ${e?.MetalPurity} weight ${NumberWithCommas(e?.NetWt, 3)} grams No of ColorStone ${NumberWithCommas(diaInfo?.csPcs, 0)} Piece ColorStone Weight ${NumberWithCommas(diaInfo?.csWt, 3)} cts`;
-                colorStones = `With   No. of ColorStone ${NumberWithCommas(diaInfo?.csPcs, 0)} Piece ColorStone Weight ${NumberWithCommas(diaInfo?.csWt, 3)} cts`;
-            }
+    
             let obj = {
                 id: e?.id,
                 srNo: i,
@@ -67,7 +140,6 @@ const ExcelToJsonDownloadA = ({ urls, token, invoiceNo, printName, evn, ApiVer }
             const designNoB = parseInt(b?.id?.toString()?.match(/\d+/)[0]);
             return designNoA - designNoB;
         });
-        // console.log('resultArr: ', resultArr);
         setData(resultArr);
         setHeader(json0Data);
         setTimeout(() => {
@@ -106,7 +178,7 @@ const ExcelToJsonDownloadA = ({ urls, token, invoiceNo, printName, evn, ApiVer }
 
     return (
         <>{loader ? <Loader /> : msg === "" ?
-            <div className='d-none'>
+            <div className=' '>
                 <ReactHTMLTableToExcel
                     id="test-table-xls-button"
                     className="download-table-xls-button btn btn-success text-black bg-success px-2 py-1 fs-5 d-none"

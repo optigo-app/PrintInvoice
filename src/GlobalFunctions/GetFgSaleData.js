@@ -12,6 +12,7 @@ export const GetFgSaleData = async (queries,body ) => {
       sp: queries?.spno,
     };
   
+  console.log("TCL: GetFgSaleData ->header ",header )
   try {
     const response = await axios.post( queries?.url, body, { headers: header });
     

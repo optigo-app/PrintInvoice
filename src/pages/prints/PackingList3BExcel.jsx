@@ -508,7 +508,7 @@ const PackingListExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
 
     setTimeout(() => {
       const button = document.getElementById('test-table-xls-button');
-      // button.click();
+      button.click()
     }, 500);
   }
 
@@ -1002,7 +1002,7 @@ const PackingListExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
                                 {e?.CertificateNo !== "" && <div>Certificate#: <b>{e?.CertificateNo}</b></div>}
                                 {e?.HUID !== "" && <div>HUID: <b>{e?.HUID}</b></div>}
                                 {e?.PO !== "" && <div><b>PO: {e?.PO}</b></div>}
-                                {e?.lineid !== "" && <div>{e?.lineid}</div>}
+                                {e?.lineid !== "" && <div>line id: <b>{e?.lineid}</b></div>}
                                 {e?.Tunch !== "" && <div>Tunch: <b>{e?.Tunch?.toFixed(3)}</b></div>}
                                 {e?.Size !== "" && <div>Size: {e?.Size}</div>}
                                 {e?.grosswt !== "" && <div><b>{e?.grosswt?.toFixed(3)} gm</b> Gross</div>}

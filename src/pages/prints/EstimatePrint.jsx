@@ -24,6 +24,8 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   const [json1Data, setJson1Data] = useState({});
   const [json2Data, setJson2Data] = useState([]);
   const [imageLoading, setImageLoading] = useState(true);
+  const [pendingFlag, setPendingFlag] = useState(false);
+
   const [msg, setMsg] = useState("");
   const [diamondDetailss, setDiamondDetailss] = useState({});
   const [isImageWorking, setIsImageWorking] = useState(true);
@@ -104,7 +106,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     amount: 0,
   });
 
- 
+
 
   const [colorStoneMiscTotal, setColorStoneMiscTotal] = useState({
     Wt: 0,
@@ -130,6 +132,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   const [brokrage, setBrokrage] = useState(false);
   const [brokarage, setBrokarage] = useState([]);
 
+
   const [MetShpWise, setMetShpWise] = useState([]);
   const [notGoldMetalTotal, setNotGoldMetalTotal] = useState(0);
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
@@ -142,9 +145,11 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       brokrage ? setBrokrage(false) : setBrokrage(true);
     } else if (name === "gold995") {
       gold995 ? setGold995(false) : setGold995(true);
+    } else if (name === "pendingFlag") {
+      pendingFlag ? setPendingFlag(false) : setPendingFlag(true);
     }
   };
- 
+
 
   const caiculateMaterial = (data) => {
     let diamondDetailsss = [];
@@ -208,14 +213,14 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     let miscstotals = { ...miscTotal };
 
     let met_shp_arr = MetalShapeNameWiseArr(data?.BillPrint_Json2);
-      
+
     setMetShpWise(met_shp_arr);
     let tot_met = 0;
     let tot_met_wt = 0;
     met_shp_arr?.forEach((e, i) => {
       tot_met += e?.Amount;
       tot_met_wt += e?.metalfinewt;
-    })    
+    })
     setNotGoldMetalTotal(tot_met);
     setNotGoldMetalWtTotal(tot_met_wt);
 
@@ -244,7 +249,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         rate: 0,
         amount: 0,
       };
-    
+
       let metalsTotal = {
         pcs: 0,
         weight: 0,
@@ -259,7 +264,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         rate: 0,
         amount: 0,
       };
-      
+
       let miscsTotal = {
         pcs: 0,
         weight: 0,
@@ -277,7 +282,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               }
               totals.goldAmount += ele?.Amount;
             }
-            if(ele?.IsPrimaryMetal === 1){
+            if (ele?.IsPrimaryMetal === 1) {
               primaryMetalAmount += ele?.Amount;
             }
             ele.Weight = e?.NetWt + e?.DiamondCTWwithLoss / 5;
@@ -627,23 +632,23 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             let obj = cloneDeep(elem);
             let findColorStones = blankColorStoneArr.findIndex(
               (elee, indd) =>
-                elee?.ShapeName ===obj?.ShapeName &&
-                elee?.Colorname ===obj?.Colorname &&
-                elee?.QualityName ===obj?.QualityName &&
-                elee?.Rate ===obj?.Rate &&
-                elee?.SizeName ===obj?.SizeName
+                elee?.ShapeName === obj?.ShapeName &&
+                elee?.Colorname === obj?.Colorname &&
+                elee?.QualityName === obj?.QualityName &&
+                elee?.Rate === obj?.Rate &&
+                elee?.SizeName === obj?.SizeName
             );
             if (findColorStones === -1) {
               blankColorStoneArr.push(obj);
             } else {
-              blankColorStoneArr[findColorStones].Wt +=obj?.Wt;
-              blankColorStoneArr[findColorStones].Pcs +=obj?.Pcs;
-              blankColorStoneArr[findColorStones].Amount +=obj?.Amount;
+              blankColorStoneArr[findColorStones].Wt += obj?.Wt;
+              blankColorStoneArr[findColorStones].Pcs += obj?.Pcs;
+              blankColorStoneArr[findColorStones].Amount += obj?.Amount;
               if (elem?.SettingAmount !== null) {
                 if (blankColorStoneArr[findColorStones].SettingAmount === null) {
-                  blankColorStoneArr[findColorStones].SettingAmount =obj?.SettingAmount;
+                  blankColorStoneArr[findColorStones].SettingAmount = obj?.SettingAmount;
                 } else {
-                  blankColorStoneArr[findColorStones].SettingAmount +=obj?.SettingAmount;
+                  blankColorStoneArr[findColorStones].SettingAmount += obj?.SettingAmount;
                 }
               }
             }
@@ -984,9 +989,9 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
 
 
-    
+
     console.log("TCL: caiculateMaterial -> gemstoneTotal", gemstoneTotal)
-    
+
 
     finalArr2?.forEach((e) => {
 
@@ -994,7 +999,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
       e?.diamonds?.forEach((el) => {
         let eem = cloneDeep(el);
-      
+
         let findrec = finalArr3?.findIndex(
           (a) =>
             a?.Rate === eem?.Rate &&
@@ -1004,7 +1009,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             a?.Colorname === eem?.Colorname &&
             a?.IsSolGem === eem?.IsSolGem // Added
         );
-      
+
         if (findrec === -1) {
           finalArr3.push(eem);
         } else {
@@ -1014,26 +1019,26 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           finalArr3[findrec].SizeName = eem?.SizeName;
         }
       });
-      
+
       e.diamonds = finalArr3;
 
       let clr = [];
 
       e?.colorStones?.forEach((el) => {
         let eem = cloneDeep(el);
-        let findrec = clr?.findIndex((a) => a?.Rate === eem?.Rate && 
-        a?.ShapeName === eem?.ShapeName && 
-        a?.SizeName === eem?.SizeName && 
-        a?.QualityName === eem?.QualityName &&
-        a?.Colorname === eem?.Colorname &&
-        a?.IsSolGem === eem?.IsSolGem) // Added)
-        if(findrec === -1){
+        let findrec = clr?.findIndex((a) => a?.Rate === eem?.Rate &&
+          a?.ShapeName === eem?.ShapeName &&
+          a?.SizeName === eem?.SizeName &&
+          a?.QualityName === eem?.QualityName &&
+          a?.Colorname === eem?.Colorname &&
+          a?.IsSolGem === eem?.IsSolGem) // Added)
+        if (findrec === -1) {
           // let obj = {...eem};
           // obj.wt = eem?.Wt;
           // obj.pcs = eem?.Pcs;
           // obj.amount = eem?.Amount;
           clr.push(eem);
-        }else{
+        } else {
           clr[findrec].Wt += eem?.Wt;
           clr[findrec].Pcs += eem?.Pcs;
           clr[findrec].Amount += eem?.Amount;
@@ -1048,18 +1053,18 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
       e?.mics?.forEach((el) => {
         let eem = cloneDeep(el);
-        let findrec = miscs?.findIndex((a) => a?.Rate === eem?.Rate && 
-        a?.ShapeName === eem?.ShapeName && 
-        a?.SizeName === eem?.SizeName && 
-        a?.QualityName === eem?.QualityName &&
-        a?.Colorname === eem?.Colorname)
-        if(findrec === -1){
+        let findrec = miscs?.findIndex((a) => a?.Rate === eem?.Rate &&
+          a?.ShapeName === eem?.ShapeName &&
+          a?.SizeName === eem?.SizeName &&
+          a?.QualityName === eem?.QualityName &&
+          a?.Colorname === eem?.Colorname)
+        if (findrec === -1) {
           // let obj = {...eem};
           // obj.wt = eem?.Wt;
           // obj.pcs = eem?.Pcs;
           // obj.amount = eem?.Amount;
           miscs.push(eem);
-        }else{
+        } else {
           miscs[findrec].Wt += eem?.Wt;
           miscs[findrec].Pcs += eem?.Pcs;
           miscs[findrec].Amount += eem?.Amount;
@@ -1097,8 +1102,8 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           setLoader(false);
           // setMsg(data?.Message);
           const err = checkMsg(data?.Message);
-                    console.log(data?.Message);
-                    setMsg(err);
+          console.log(data?.Message);
+          setMsg(err);
         }
       } catch (error) {
         console.error(error);
@@ -1110,10 +1115,10 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   const handleImageLoad = () => {
     setImageLoading(false);
   };
-  
+
   console.log('ressssss', json1Data);
   console.log('json2Data', json2Data);
-  
+
   return (
     <>
       {loader ? (
@@ -1122,6 +1127,20 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         <div className="container containerEstimate pad_60_allPrint">
           {/* print button */}
           <div className="d-flex justify-content-end align-items-center print_sec_sum4 pb-4 mt-5 w-100">
+          <div className="form-check pe-3 mb-0">
+              <input
+                className="form-check-input border-dark"
+                type="checkbox"
+                checked={pendingFlag}
+                onChange={(e) => handleChange(e)}
+                name="pendingFlag"
+                id="pendingFlag"
+              />
+              <label className="form-check-label h6 mb-0 pt-1 user-select-none" htmlFor="pendingFlag">
+                Pending
+              </label>
+            </div>
+            
             <div className="form-check pe-3 mb-0">
               <input
                 className="form-check-input border-dark"
@@ -1304,384 +1323,390 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             {/* <div className="border-end border-start border-black"> */}
             <div>
               {json2Data.length > 0 &&
-                json2Data?.map((e, i) => {
- 
-                  return (
-                    <div
-                      className={`d-flex border-bottom recordEstimatePrint overflow-hidden word_break_estimatePrint`}
-                      key={i}
-                      style={{borderLeft:'1px solid black', borderRight:'1px solid black'}}
-                    >
-                      <div className="srNoEstimatePrint border-end p_1Estimate border_color_estimates">
-                        <p className="text-center">{i + 1}</p>
-                      </div>
-                      <div className="designEstimatePrint border-end p_1Estimate border_color_estimates">
-                        <div className="d-flex justify-content-between">
-                          <div>{e?.designno}</div>
-                          <div className="text-end">
-                            <p>{e?.SrJobno}</p>
-                            <p>{e?.MetalColor}</p>
-                          </div>
-                        </div>
-                        <div className="pb-2">
-                          {image && (
-                            <>
-                              {imageLoading && <Loader2 />}
-                              {
-                                <img
-                                  src={e?.DesignImage}
-                                  alt=""
-                                  className="estimate_img mx-auto d-block text-center"
-                                  onError={handleImageError}
-                                  onLoad={handleImageLoad}
-                                  style={{
-                                    display: imageLoading ? "none" : "block",
-                                  }}
-                                />
-                              }
-                            </>
-                          )}
-                        </div>
-                        <div>
-                          {e?.HUID !== "" && (
-                            <p className="text-center">HUID-{e?.HUID}</p>
-                          )}
-                          {e?.PO !== "" && (
-                            <p className="fw-bold text-center">
-                              PO:<span className="fw-bold">{e?.PO}</span>
-                            </p>
-                          )}
-                          {e?.lineid !== "" && (
-                            <p className="fw-bold text-center">
-                              Line Id:<span className="fw-bold">{e?.lineid}</span>
-                            </p>
-                          )}
-                          <div className="d-flex justify-content-between"></div>
-                          {json1Data?.IsShowTunchInPrint === 1 && <p className="text-center">
-                            Tunch :{" "}
-                            <span className="fw-bold">
-                              {NumberWithCommas(e?.Tunch, 3)}
-                            </span>{" "}
-                          </p>}
-                          <p className="text-center">
-                            <span className="fw-bold">
-                              {fixedValues( e?.GroupJob !== "" ?e?.WtSpecial:e?.grosswt, 3)} gm
-                            </span>{" "}
-                            Gross{" "}
-                          </p>
-                          {e?.Size !== "" && (
-                            <p className="text-center">Size: {e?.Size}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="diamondEstimatePrint border-end position-relative border_color_estimates">
-                        {/* <div className='h-100 d-grid pad_bot_29_estimatePrint'> */}
-                        <div className="pad_bot_29_estimatePrint">
-                          {e?.diamonds.length > 0 &&
-                            e?.diamonds.map((ele, ind) => {
-                              return (
-                                <div className="d-flex " key={ind}>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="">
-                                      {ele?.IsSolGem === 1 ? "S:" : ""}
-                                      {ele?.ShapeName} {ele?.QualityName}{" "}
-                                      {ele?.Colorname}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="">{ele?.SizeName}</p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {NumberWithCommas(ele?.Pcs, 0)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {fixedValues(ele?.Wt, 3)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {NumberWithCommas(ele?.Rate, 2)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="fw-bold text-end">
-                                      {NumberWithCommas(ele?.Amount, 2)}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                        </div>
-                        <div
-                          className={`d-flex totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 border-top border_color_estimates ${e?.diamonds.length === 0 &&
-                            "border-top height_28_5_estimatePrint border_color_estimates"
-                            }`}
-                        >
-                          <div className="width20EstimatePrint p_1Estimate">
-                            <p className="fw-bold"></p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate">
-                            <p className="fw-bold"></p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {e?.diamonds.length !== 0 && (
-                                <>{NumberWithCommas(e?.diamondTotal?.pcs, 0)}</>
-                              )}
-                            </p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {e?.diamonds.length !== 0 && (
-                                <>{fixedValues(e?.diamondTotal?.weight, 3)}</>
-                              )}
-                            </p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold"></p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {e?.diamonds.length !== 0 && (
-                                <>
-                                  {NumberWithCommas(e?.diamondTotal?.amount, 2)}
-                                </>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="metalEstimatePrint border-end position-relative border_color_estimates">
-                        {/* <div className='h-100 d-grid pad_bot_29_estimatePrint'> */}
-                        <div className="pad_bot_29_estimatePrint">
-                          {e?.metals.length > 0 &&
-                            e?.metals.map((ele, ind) => {
-                              return (
-                                <div className="d-flex" key={ind}>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="">
-                                      {ele?.ShapeName} {ele?.QualityName}
-                                    </p>
-                                  </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {  ind === 0
-                                        ? fixedValues(e?.WtSpecial, 3)
-                                        : ""}
+                // json2Data?.map((e, i) => {
+                  (pendingFlag
+                    ? json2Data?.filter(e => e.IsEdit === 1)
+                    : json2Data
+                  )?.map((e, i) => {
 
-                                      {/* {  ind === 0
+                    
+
+                    return (
+                      <div
+                        className={`d-flex border-bottom recordEstimatePrint overflow-hidden word_break_estimatePrint`}
+                        key={i}
+                        style={{ borderLeft: '1px solid black', borderRight: '1px solid black' }}
+                      >
+                        <div className="srNoEstimatePrint border-end p_1Estimate border_color_estimates">
+                          <p className="text-center">{i + 1}</p>
+                        </div>
+                        <div className="designEstimatePrint border-end p_1Estimate border_color_estimates">
+                          <div className="d-flex justify-content-between">
+                            <div>{e?.designno}</div>
+                            <div className="text-end">
+                              <p>{e?.SrJobno}</p>
+                              <p>{e?.MetalColor}</p>
+                            </div>
+                          </div>
+                          <div className="pb-2">
+                            {image && (
+                              <>
+                                {imageLoading && <Loader2 />}
+                                {
+                                  <img
+                                    src={e?.DesignImage}
+                                    alt=""
+                                    className="estimate_img mx-auto d-block text-center"
+                                    onError={handleImageError}
+                                    onLoad={handleImageLoad}
+                                    style={{
+                                      display: imageLoading ? "none" : "block",
+                                    }}
+                                  />
+                                }
+                              </>
+                            )}
+                          </div>
+                          <div>
+                            {e?.HUID !== "" && (
+                              <p className="text-center">HUID-{e?.HUID}</p>
+                            )}
+                            {e?.PO !== "" && (
+                              <p className="fw-bold text-center">
+                                PO:<span className="fw-bold">{e?.PO}</span>
+                              </p>
+                            )}
+                            {e?.lineid !== "" && (
+                              <p className="fw-bold text-center">
+                                Line Id:<span className="fw-bold">{e?.lineid}</span>
+                              </p>
+                            )}
+                            <div className="d-flex justify-content-between"></div>
+                            {json1Data?.IsShowTunchInPrint === 1 && <p className="text-center">
+                              Tunch :{" "}
+                              <span className="fw-bold">
+                                {NumberWithCommas(e?.Tunch, 3)}
+                              </span>{" "}
+                            </p>}
+                            <p className="text-center">
+                              <span className="fw-bold">
+                                {fixedValues(e?.GroupJob !== "" ? e?.WtSpecial : e?.grosswt, 3)} gm
+                              </span>{" "}
+                              Gross{" "}
+                            </p>
+                            {e?.Size !== "" && (
+                              <p className="text-center">Size: {e?.Size}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="diamondEstimatePrint border-end position-relative border_color_estimates">
+                          {/* <div className='h-100 d-grid pad_bot_29_estimatePrint'> */}
+                          <div className="pad_bot_29_estimatePrint">
+                            {e?.diamonds.length > 0 &&
+                              e?.diamonds.map((ele, ind) => {
+                                return (
+                                  <div className="d-flex " key={ind}>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="">
+                                        {ele?.IsSolGem === 1 ? "S:" : ""}
+                                        {ele?.ShapeName} {ele?.QualityName}{" "}
+                                        {ele?.Colorname}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="">{ele?.SizeName}</p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {NumberWithCommas(ele?.Pcs, 0)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {fixedValues(ele?.Wt, 3)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {NumberWithCommas(ele?.Rate, 2)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="fw-bold text-end">
+                                        {NumberWithCommas(ele?.Amount, 2)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                          <div
+                            className={`d-flex totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 border-top border_color_estimates ${e?.diamonds.length === 0 &&
+                              "border-top height_28_5_estimatePrint border_color_estimates"
+                              }`}
+                          >
+                            <div className="width20EstimatePrint p_1Estimate">
+                              <p className="fw-bold"></p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate">
+                              <p className="fw-bold"></p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {e?.diamonds.length !== 0 && (
+                                  <>{NumberWithCommas(e?.diamondTotal?.pcs, 0)}</>
+                                )}
+                              </p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {e?.diamonds.length !== 0 && (
+                                  <>{fixedValues(e?.diamondTotal?.weight, 3)}</>
+                                )}
+                              </p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold"></p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {e?.diamonds.length !== 0 && (
+                                  <>
+                                    {NumberWithCommas(e?.diamondTotal?.amount, 2)}
+                                  </>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="metalEstimatePrint border-end position-relative border_color_estimates">
+                          {/* <div className='h-100 d-grid pad_bot_29_estimatePrint'> */}
+                          <div className="pad_bot_29_estimatePrint">
+                            {e?.metals.length > 0 &&
+                              e?.metals.map((ele, ind) => {
+                                return (
+                                  <div className="d-flex" key={ind}>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="">
+                                        {ele?.ShapeName} {ele?.QualityName}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {ind === 0
+                                          ? fixedValues(e?.WtSpecial, 3)
+                                          : ""}
+
+                                        {/* {  ind === 0
                                         ? fixedValues(e?.WtSpecial, 3)
                                         : fixedValues(ele?.Weight, 3)}  */}
-                                    </p>
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {ind === 0 ? fixedValues(e?.metalNetWt, 3) : fixedValues(ele?.Wt, 3)}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {NumberWithCommas(ele?.Rate, 2)}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {NumberWithCommas(ele?.Amount, 2)}
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {ind === 0 ? fixedValues(e?.metalNetWt, 3) : fixedValues(ele?.Wt, 3)}
-                                    </p>
+                                );
+                              })}
+                            {e?.finding.length > 0 &&
+                              e?.finding.map((ele, ind) => {
+                                return (
+                                  <div className="d-flex" key={ind}>
+                                    <div className="width_40_estimatePrint p_1Estimate ">
+                                      <p className="text-break">
+                                        {ele?.FindingAccessories}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {fixedValues(ele?.Wt, 3)}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {fixedValues(ele?.Wt, 3)}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {NumberWithCommas(ele?.Rate, 2)}
+                                      </p>
+                                    </div>
+                                    <div className="width_40_estimatePrint p_1Estimate">
+                                      <p className="text-end ">
+                                        {NumberWithCommas(ele?.Amount, 2)}
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {NumberWithCommas(ele?.Rate, 2)}
-                                    </p>
-                                  </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {NumberWithCommas(ele?.Amount, 2)}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          {e?.finding.length > 0 &&
-                            e?.finding.map((ele, ind) => {
-                              return (
-                                <div className="d-flex" key={ind}>
-                                  <div className="width_40_estimatePrint p_1Estimate ">
-                                    <p className="text-break">
-                                      {ele?.FindingAccessories}
-                                    </p>
-                                  </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {fixedValues(ele?.Wt, 3)}
-                                    </p>
-                                  </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {fixedValues(ele?.Wt, 3)}
-                                    </p>
-                                  </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {NumberWithCommas(ele?.Rate, 2)}
-                                    </p>
-                                  </div>
-                                  <div className="width_40_estimatePrint p_1Estimate">
-                                    <p className="text-end ">
-                                      {NumberWithCommas(ele?.Amount, 2)}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          {e?.JobRemark !== "" && <div className="pt-2 px-1">
-                            <p>Remark:</p>
-                            <p className="fw-bold">  {e?.JobRemark}</p>
-                          </div>}
-                        </div>
-                        <div
-                          className={`d-flex totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 border-top border_color_estimates ${e?.metals.length === 0 &&
-                            "border-top height_28_5_estimatePrint"
-                            }`}
-                        >
-                          <div className="width200EstimatePrint p_1Estimate">
-                            <p></p>
+                                );
+                              })}
+                            {e?.JobRemark !== "" && <div className="pt-2 px-1">
+                              <p>Remark:</p>
+                              <p className="fw-bold">  {e?.JobRemark}</p>
+                            </div>}
                           </div>
-                          {/* <div className='width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end'><p className='text-end fw-bold'>{fixedValues(e?.metalsTotal?.weightWithDiamondLoss, 3)}</p></div> */}
-                          <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {fixedValues(e?.metalsTotal?.weight, 3)}
-                            </p>
-                          </div>
-                          {/* <div className='width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end'><p className='text-end fw-bold'>{fixedValues(e?.metalsTotal?.Wt, 3)}</p></div> */}
-                          <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {fixedValues(e?.NetWt + e?.LossWt, 3)}
-                            </p>
-                          </div>
-                          {/* <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                          <div
+                            className={`d-flex totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 border-top border_color_estimates ${e?.metals.length === 0 &&
+                              "border-top height_28_5_estimatePrint"
+                              }`}
+                          >
+                            <div className="width200EstimatePrint p_1Estimate">
+                              <p></p>
+                            </div>
+                            {/* <div className='width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end'><p className='text-end fw-bold'>{fixedValues(e?.metalsTotal?.weightWithDiamondLoss, 3)}</p></div> */}
+                            <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {fixedValues(e?.metalsTotal?.weight, 3)}
+                              </p>
+                            </div>
+                            {/* <div className='width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end'><p className='text-end fw-bold'>{fixedValues(e?.metalsTotal?.Wt, 3)}</p></div> */}
+                            <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {fixedValues(e?.NetWt + e?.LossWt, 3)}
+                              </p>
+                            </div>
+                            {/* <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
                             <p className="text-end fw-bold"></p>
                           </div> */}
-                          <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end" style={{minWidth:'40%', width:'40%'}}>
-                            <p className="text-end fw-bold">
-                              {NumberWithCommas(e?.primaryMetalAmount, 2)}
-                            </p>
+                            <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end" style={{ minWidth: '40%', width: '40%' }}>
+                              <p className="text-end fw-bold">
+                                {NumberWithCommas(e?.primaryMetalAmount, 2)}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div className="stoneEstimatePrint border-end position-relative border_color_estimates">
-                        {/* <div className='h-100 d-grid pad_bot_29_estimatePrint'> */}
-                        <div className="pad_bot_29_estimatePrint">
-                          {e?.colorStones.length > 0 &&
-                            e?.colorStones.map((ele, ind) => {
-                              return (
-                                <div className="d-flex " key={ind}>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p>
-                                    {ele?.IsSolGem === 1 ? "G:" : ""}
-                                      {ele?.ShapeName} {ele?.QualityName}{" "}
-                                      {ele?.Colorname}
-                                    </p>
+                        <div className="stoneEstimatePrint border-end position-relative border_color_estimates">
+                          {/* <div className='h-100 d-grid pad_bot_29_estimatePrint'> */}
+                          <div className="pad_bot_29_estimatePrint">
+                            {e?.colorStones.length > 0 &&
+                              e?.colorStones.map((ele, ind) => {
+                                return (
+                                  <div className="d-flex " key={ind}>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p>
+                                        {ele?.IsSolGem === 1 ? "G:" : ""}
+                                        {ele?.ShapeName} {ele?.QualityName}{" "}
+                                        {ele?.Colorname}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="">{ele?.SizeName}</p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {ele?.Pcs > 0 && NumberWithCommas(ele?.Pcs, 0)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {ele?.Wt > 0 && fixedValues(ele?.Wt, 3)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {NumberWithCommas(ele?.Rate, 2)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="fw-bold text-end">
+                                        {NumberWithCommas(ele?.Amount, 2)}
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="">{ele?.SizeName}</p>
+                                );
+                              })}
+                            {e?.mics.length > 0 &&
+                              e?.mics.map((ele, ind) => {
+                                return (
+                                  <div className="d-flex" key={ind}>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p>
+                                        M: {ele?.ShapeName} {ele?.QualityName}{" "}
+                                        {/* {ele?.Colorname} */}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="">{ele?.SizeName}</p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {ele?.Pcs > 0 && NumberWithCommas(ele?.Pcs, 0)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {ele?.Wt > 0 && fixedValues(ele?.Wt, 3)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="text-end">
+                                        {NumberWithCommas(ele?.Rate, 2)}
+                                      </p>
+                                    </div>
+                                    <div className="width20EstimatePrint p_1Estimate">
+                                      <p className="fw-bold text-end">
+                                        {NumberWithCommas(ele?.Amount, 2)}
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {ele?.Pcs > 0 && NumberWithCommas(ele?.Pcs, 0)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {ele?.Wt > 0 && fixedValues(ele?.Wt, 3)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      { NumberWithCommas(ele?.Rate, 2)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="fw-bold text-end">
-                                      { NumberWithCommas(ele?.Amount, 2)}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          {e?.mics.length > 0 &&
-                            e?.mics.map((ele, ind) => {
-                              return (
-                                <div className="d-flex" key={ind}>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p>
-                                      M: {ele?.ShapeName} {ele?.QualityName}{" "}
-                                      {/* {ele?.Colorname} */}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="">{ele?.SizeName}</p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {ele?.Pcs > 0 && NumberWithCommas(ele?.Pcs, 0)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      {ele?.Wt > 0 && fixedValues(ele?.Wt, 3)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="text-end">
-                                      { NumberWithCommas(ele?.Rate, 2)}
-                                    </p>
-                                  </div>
-                                  <div className="width20EstimatePrint p_1Estimate">
-                                    <p className="fw-bold text-end">
-                                      { NumberWithCommas(ele?.Amount, 2)}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                        </div>
-                        <div
-                          className={`d-flex totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 border-top height_28_5_estimatePrint border_color_estimates `}
-                        >
-                          <div className="width20EstimatePrint p_1Estimate">
-                            <p></p>
+                                );
+                              })}
                           </div>
-                          <div className="width20EstimatePrint p_1Estimate">
-                            <p></p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {(e?.colorStones?.length > 0 ||
-                                e?.mics.length > 0) && (
-                                  <>
-                                    {NumberWithCommas(
-                                      e?.colorStonesTotal?.pcs +
-                                      e?.miscsTotal?.pcs,
-                                      0
-                                    )}
-                                  </>
-                                )}
-                            </p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {(e?.colorStones.length > 0 ||
-                                e?.mics.length > 0) && (
-                                  <>
-                                    {fixedValues(
-                                      e?.colorStonesTotal?.weight +
-                                      e?.miscsTotal?.weight,
-                                      3
-                                    )}
-                                  </>
-                                )}
-                            </p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold"></p>
-                          </div>
-                          <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
-                            <p className="text-end fw-bold">
-                              {((e?.colorStones?.length + e?.mics?.length) > 0) && (
+                          <div
+                            className={`d-flex totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 border-top height_28_5_estimatePrint border_color_estimates `}
+                          >
+                            <div className="width20EstimatePrint p_1Estimate">
+                              <p></p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate">
+                              <p></p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {(e?.colorStones?.length > 0 ||
+                                  e?.mics.length > 0) && (
+                                    <>
+                                      {NumberWithCommas(
+                                        e?.colorStonesTotal?.pcs +
+                                        e?.miscsTotal?.pcs,
+                                        0
+                                      )}
+                                    </>
+                                  )}
+                              </p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {(e?.colorStones.length > 0 ||
+                                  e?.mics.length > 0) && (
+                                    <>
+                                      {fixedValues(
+                                        e?.colorStonesTotal?.weight +
+                                        e?.miscsTotal?.weight,
+                                        3
+                                      )}
+                                    </>
+                                  )}
+                              </p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold"></p>
+                            </div>
+                            <div className="width20EstimatePrint p_1Estimate d-flex align-items-center justify-content-end">
+                              <p className="text-end fw-bold">
+                                {((e?.colorStones?.length + e?.mics?.length) > 0) && (
                                   <>
                                     {NumberWithCommas(
                                       e?.colorStonesTotal?.amount +
@@ -1690,17 +1715,17 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     )}
                                   </>
                                 )}
-                            </p>
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div className="OtherAmountEstimatePrint border-end position-relative border_color_estimates">
-                        <div className="h-100 d-grid pad_bot_29_estimatePrint" >
-                          <div className="p_1Estimate border_color_estimates">
-                            {/* <p className='text-center'>Certification Charge 5,227.00 </p> */}
-                            {e?.otherAmountDetails.length > 0 &&
-                              e?.otherAmountDetails.map((ele, ind) => {
-                                return ( +ele?.value !== 0 && <div className="d-flex word_break_estimate "
+                        <div className="OtherAmountEstimatePrint border-end position-relative border_color_estimates">
+                          <div className="h-100 d-grid pad_bot_29_estimatePrint" >
+                            <div className="p_1Estimate border_color_estimates">
+                              {/* <p className='text-center'>Certification Charge 5,227.00 </p> */}
+                              {e?.otherAmountDetails.length > 0 &&
+                                e?.otherAmountDetails.map((ele, ind) => {
+                                  return (+ele?.value !== 0 && <div className="d-flex word_break_estimate "
                                     key={ind}
                                   >
                                     <p className="p_1Estimate w-100 word_break" key={ind}>
@@ -1710,102 +1735,102 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                       </span>{" "}
                                     </p>
                                   </div>
-                              )
+                                  )
+                                })}
+                              {e?.miscsList?.map((ele, ind) => {
+                                return (
+                                  +ele?.Amount !== 0 && <div
+                                    className="d-flex word_break_estimate "
+                                    key={ind}
+                                  >
+                                    <p className="p_1Estimate w-100 word_break" key={ind}>
+                                      {ele?.ShapeName}{" "}
+                                      <span className="float-end">
+                                        {NumberWithCommas(ele?.Amount, 2)}
+                                      </span>{" "}
+                                    </p>
+                                  </div>
+                                )
                               })}
-                            {e?.miscsList?.map((ele, ind) => {
-                              return (
-                                +ele?.Amount !== 0 && <div
-                                  className="d-flex word_break_estimate "
-                                  key={ind}
-                                >
-                                  <p className="p_1Estimate w-100 word_break" key={ind}>
-                                    {ele?.ShapeName}{" "}
-                                    <span className="float-end">
-                                      {NumberWithCommas(ele?.Amount, 2)}
-                                    </span>{" "}
-                                  </p>
-                                </div>
-                              )
-                            })}
-                            {/* <p className='p_1Estimate'>Total Diamond Handling: {NumberWithCommas(e?.TotalDiamondHandling, 2)}</p> */}
-                            {e?.TotalDiamondHandling !== 0 && (
-                              <p className="p_1Estimate word_break">
-                                Handling
-                                <span className="float-end">  {NumberWithCommas(e?.TotalDiamondHandling, 2)}</span>
+                              {/* <p className='p_1Estimate'>Total Diamond Handling: {NumberWithCommas(e?.TotalDiamondHandling, 2)}</p> */}
+                              {e?.TotalDiamondHandling !== 0 && (
+                                <p className="p_1Estimate word_break">
+                                  Handling
+                                  <span className="float-end">  {NumberWithCommas(e?.TotalDiamondHandling, 2)}</span>
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 d-flex align-items-center justify-content-end border-top border_color_estimates" style={{ height: "14.5px" }}>
+                            <div className="text-end p_1Estimate">
+                              <p className="fw-bold">
+                                {NumberWithCommas(e?.otherChargesTotal, 2)}
                               </p>
-                            )}
+                            </div>
                           </div>
                         </div>
-                        <div className="totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 d-flex align-items-center justify-content-end border-top border_color_estimates" style={{ height: "14.5px" }}>
-                          <div className="text-end p_1Estimate">
-                            <p className="fw-bold">
-                              {NumberWithCommas(e?.otherChargesTotal, 2)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="labourEstimatePrint border-end position-relative border_color_estimates">
-                        <div className="h-100 d-grid pad_bot_29_estimatePrint">
-                          <div className="d-flex  border_color_estimates">
-                            {/* <div className='w-50 text-end p_1Estimate'><p>{NumberWithCommas(e?.MaKingCharge_Unit, 2)}</p><p>{NumberWithCommas(e?.settingRate, 2)}</p></div> */}
-                            {e?.MakingAmount !== 0 && (
-                              <>
-                                {" "}
-                                <div className="w-50 p_1Estimate">
-                                  {/* <p>{NumberWithCommas(e?.MaKingCharge_Unit, 2)}</p> */}
-                                  {/* <p>Labour</p>
+                        <div className="labourEstimatePrint border-end position-relative border_color_estimates">
+                          <div className="h-100 d-grid pad_bot_29_estimatePrint">
+                            <div className="d-flex  border_color_estimates">
+                              {/* <div className='w-50 text-end p_1Estimate'><p>{NumberWithCommas(e?.MaKingCharge_Unit, 2)}</p><p>{NumberWithCommas(e?.settingRate, 2)}</p></div> */}
+                              {e?.MakingAmount !== 0 && (
+                                <>
+                                  {" "}
+                                  <div className="w-50 p_1Estimate">
+                                    {/* <p>{NumberWithCommas(e?.MaKingCharge_Unit, 2)}</p> */}
+                                    {/* <p>Labour</p>
                                   {e?.settingAmount !== 0 && <p>Labour</p>} */}
-                                  {e?.labourArr?.map((ele, ind) => {
-                                    return <p key={ind}>{NumberWithCommas(+ele?.label, 2) !== "NaN" ? NumberWithCommas(+ele?.label, 2) : ele?.label}</p>
-                                  })}
-                                </div>
-                                <div className="w-50 text-end p_1Estimate">
-                                  {/* <p>{NumberWithCommas(e?.MakingAmount, 2)}</p>
+                                    {e?.labourArr?.map((ele, ind) => {
+                                      return <p key={ind}>{NumberWithCommas(+ele?.label, 2) !== "NaN" ? NumberWithCommas(+ele?.label, 2) : ele?.label}</p>
+                                    })}
+                                  </div>
+                                  <div className="w-50 text-end p_1Estimate">
+                                    {/* <p>{NumberWithCommas(e?.MakingAmount, 2)}</p>
                                   {e?.settingAmount !== 0 && (
                                     <p>
                                       {NumberWithCommas(e?.settingAmount, 2)}
                                     </p>
                                   )} */}
-                                  {e?.labourArr?.map((ele, ind) => {
-                                    return <p key={ind}>{NumberWithCommas(ele?.value, 2)}</p>
-                                  })}
-                                </div>
-                              </>
-                            )}
+                                    {e?.labourArr?.map((ele, ind) => {
+                                      return <p key={ind}>{NumberWithCommas(ele?.value, 2)}</p>
+                                    })}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <div className="totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 d-flex align-items-center justify-content-end border-top border_color_estimates" style={{ height: "14.5px" }}>
+                            <div className="">
+                              <p className="text-end p_1Estimate fw-bold">
+                                {NumberWithCommas(e?.totalSetttingAmount, 2)}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                        <div className="totalBgEstimatePrint position-absolute bottom-0 height_28_5_estimatePrint w-100 d-flex align-items-center justify-content-end border-top border_color_estimates" style={{ height: "14.5px" }}>
-                          <div className="">
-                            <p className="text-end p_1Estimate fw-bold">
-                              {NumberWithCommas(e?.totalSetttingAmount, 2)}
-                            </p>
+                        <div className="totalAmountEstimatePrint position-relative">
+                          <div className="h-100 d-grid pad_bot_29_estimatePrint">
+                            <div className="border_color_estimates">
+                              <p className="text-end p_1Estimate pe-1 fw-bold">
+                                {NumberWithCommas(e?.TotalAmount, 2)}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                      <div className="totalAmountEstimatePrint position-relative">
-                        <div className="h-100 d-grid pad_bot_29_estimatePrint">
-                          <div className="border_color_estimates">
-                            <p className="text-end p_1Estimate pe-1 fw-bold">
-                              {NumberWithCommas(e?.TotalAmount, 2)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="totalBgEstimatePrint position-absolute bottom-0  height_28_5_estimatePrint w-100 d-flex align-items-center justify-content-end pe-1 border-top border_color_estimates" >
-                          <div className="text-end p_1Estimate">
-                            <p className="fw-bold">
-                              {/* <span
+                          <div className="totalBgEstimatePrint position-absolute bottom-0  height_28_5_estimatePrint w-100 d-flex align-items-center justify-content-end pe-1 border-top border_color_estimates" >
+                            <div className="text-end p_1Estimate">
+                              <p className="fw-bold">
+                                {/* <span
                                 dangerouslySetInnerHTML={{
                                   __html: json1Data?.Currencysymbol,
                                 }}
                               ></span> */}
-                              {NumberWithCommas(e?.TotalAmount, 2)}
-                            </p>
+                                {NumberWithCommas(e?.TotalAmount, 2)}
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
             </div>
             {/* cgst */}
             <div className="border-black border-end border-start">
@@ -1917,7 +1942,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                   {/* <div className="width200EstimatePrint p_1Estimate h-100">
                     <p className="fw-bold fw-bold text-end"></p>
                   </div> */}
-                  <div className="width200EstimatePrint p_1Estimate h-100" style={{minWidth:'40%', width:'40%'}}>
+                  <div className="width200EstimatePrint p_1Estimate h-100" style={{ minWidth: '40%', width: '40%' }}>
                     <p className="fw-bold fw-bold text-end">
                       {total?.finalMetalsTotal?.amount !== 0 && NumberWithCommas(total?.finalMetalsTotal?.amount, 2)}
                     </p>
@@ -1989,7 +2014,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                   </div>
                 </div>
               </div>
-            </div> 
+            </div>
             <div className="d-flex recordEstimatePrint overflow-hidden  border-start border-end border_color_estimates">
               {/* summary */}
               <div className="min_height_100EstimatePrint border-end border-bottom position-relative col-4 border_color_estimates">
@@ -2004,19 +2029,19 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         <p>{fixedValues((total?.gold24Kt - notGoldMetalWtTotal), 3)} gm</p>
                       </div>
 
-                      {gold995 &&(
+                      {gold995 && (
                         <div className="d-flex justify-content-between px-1">
-                        <p className="fw-bold">GOLD IN 995</p>
-                        <p>{fixedValues((total?.gold24Kt - notGoldMetalWtTotal)/0.995, 3)} gm</p>
-                      </div>
+                          <p className="fw-bold">GOLD IN 995</p>
+                          <p>{fixedValues((total?.gold24Kt - notGoldMetalWtTotal) / 0.995, 3)} gm</p>
+                        </div>
                       )}
-                      
+
                       {
                         MetShpWise?.map((e, i) => {
                           return <div className="d-flex justify-content-between px-1" key={i}>
-                          <p className="fw-bold">{e?.ShapeName}</p>
-                          <p>{NumberWithCommas(e?.metalfinewt, 3)} gm</p>
-                        </div>
+                            <p className="fw-bold">{e?.ShapeName}</p>
+                            <p>{NumberWithCommas(e?.metalfinewt, 3)} gm</p>
+                          </div>
                         })
                       }
                       <div className="d-flex justify-content-between px-1">
@@ -2034,8 +2059,8 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                       <div className="d-flex justify-content-between px-1">
                         <p className="fw-bold">DIAMOND WT</p>
                         <p>
-                          {NumberWithCommas(total?.diaPcs-solitaireTotal?.pcs, 0)} /{" "}
-                          {NumberWithCommas(diamondTotal?.Wt-solitaireTotal?.weight, 3)}{" "}
+                          {NumberWithCommas(total?.diaPcs - solitaireTotal?.pcs, 0)} /{" "}
+                          {NumberWithCommas(diamondTotal?.Wt - solitaireTotal?.weight, 3)}{" "}
                           cts
                         </p>
                       </div>
@@ -2084,9 +2109,9 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                       {
                         MetShpWise?.map((e, i) => {
                           return <div className="d-flex justify-content-between px-1" key={i}>
-                          <p className="fw-bold">{e?.ShapeName}</p>
-                          <p>{NumberWithCommas(e?.Amount, 2)}</p>
-                        </div>
+                            <p className="fw-bold">{e?.ShapeName}</p>
+                            <p>{NumberWithCommas(e?.Amount, 2)}</p>
+                          </div>
                         })
                       }
                       <div className="d-flex justify-content-between px-1">
@@ -2223,7 +2248,7 @@ const EstimatePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 <div className="d-flex h-100 w-100">
                   <div className="position-relative border-end w-50 border_color_estimates">
                     <p className="position-absolute bottom-0 w-100 text-center">
-                     <i> Created By</i>
+                      <i> Created By</i>
                     </p>
                   </div>
                   <div className="position-relative w-50">
