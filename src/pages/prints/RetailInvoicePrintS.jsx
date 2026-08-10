@@ -413,6 +413,12 @@ const RetailInvoicePrintS = ({
   const decodedValue = atob(evn);
   const IsNotEvenSale = decodedValue === "Quote";
 
+console.log("TCL:datatotal ", total)
+
+const totalUnitCost = data?.reduce(
+  (sum, item) => sum + Number(item.Total_Unit_Cost || 0),
+  0
+);
 
   return (
     <>
@@ -675,7 +681,8 @@ const RetailInvoicePrintS = ({
                                   __html: headerData?.Currencysymbol,
                                 }}
                               ></span>
-                              {formatAmount(e?.TotalAmount + e?.DiscountAmt)}
+
+                              {decodedValue ==="Quote"? formatAmount(e?.Total_Unit_Cost) : formatAmount(e?.TotalAmount + e?.DiscountAmt)}
                             </div>
                           </div>
                         );
@@ -695,9 +702,13 @@ const RetailInvoicePrintS = ({
                     <div className={`col4_jts d-flex align-items-center justify-content-end`}>
                       <p className="fw-bold TotlFnt text-end p-1">
                         {NumberWithCommas(
-                          total?.total / headerData?.CurrencyExchRate,
+                         (decodedValue ==="Quote"?totalUnitCost : (total?.total) )/ headerData?.CurrencyExchRate,
                           2
                         )}
+                         {/* {NumberWithCommas(
+                         ( totalUnitCost )/ headerData?.CurrencyExchRate,
+                          2
+                        )} */}
                       </p>
                     </div>
                   </div>

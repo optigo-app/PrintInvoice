@@ -895,13 +895,13 @@ const [generalLedgerData, setGeneralLedgerData] = useState(null);
                         </div>
                     </div>
                     )}
-                    <div className='col3_s_pcls'>
+                    {/* <div className='col3_s_pcls'>
                         <div className='fw-bold centerall_pcls bg_c_pcls bright_pcls bbottom_pcls bleft_pcls'>OTHER DETAILS</div>
                         <div className='w-100 d-flex align-items-center bright_pcls bleft_pcls bbottom_pcls'>
                             <div className='w-50 start_center_pcls pdl_pcls fw-bold ps-2'>RATE IN 24KT</div>
-                            <div className='w-50 end_pcls pdr_pcls'>500.00</div>
+                            <div className='w-50 end_pcls pdr_pcls'>00.00</div>
                         </div>
-                    </div>
+                    </div> */}
                     <div className='col4_s_pcls'>
                     <div className='fw-bold centerall_pcls bg_c_pcls bright_pcls bbottom_pcls bleft_pcls'>REMARK</div>
                         <div className='p-1 bright_pcls bbottom_pcls bleft_pcls' dangerouslySetInnerHTML={{__html:result?.header?.PrintRemark}}></div>

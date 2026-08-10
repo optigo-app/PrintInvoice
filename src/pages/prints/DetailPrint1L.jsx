@@ -624,6 +624,25 @@ const DetailPrint1L = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   // console.log('total', total);
   // console.log('diamondDetails', diamondDetails);
 
+  const Multimetal_summary = Object.values(
+    (finalD?.json2 || [])
+      .filter(item => item.MasterManagement_DiamondStoneTypeid === 4 && item.IsPrimaryMetal === 0)
+      .reduce((acc, item) => {
+        if (!acc[item.ShapeName]) {
+          acc[item.ShapeName] = {
+            ShapeName: item.ShapeName,
+            TotalWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[item.ShapeName].TotalWt += item.Wt;
+        acc[item.ShapeName].TotalAmount += item.Amount;
+        return acc;
+      }, {})
+  );
+  
+  console.log(Multimetal_summary);
+
 
   return (
     <>
@@ -1460,6 +1479,18 @@ const DetailPrint1L = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           {finalD?.mainTotal?.metal?.FineWt > 0 ? (fixedValues((finalD?.mainTotal?.metal?.FineWt - notGoldMetalWtTotal), 3)) : "0.00"} gm
                         </p>
                       </div>
+                      {Multimetal_summary?.map((e, i) => {
+
+                        return (
+                          <div className="d-flex justify-content-between">
+                        <p className="fw-bold px-1 pt-1">{e?.ShapeName}</p>
+                        <p className="px-1 pt-1">
+                          {finalD?.mainTotal?.metal?.FineWt > 0 ? (fixedValues((e?.TotalWt), 3)) : "0.00"} gm
+                        </p>
+                      </div>
+                        )
+
+                      })}
                       {
                         MetShpWise?.map((e, i) => {
                           return <div className="d-flex justify-content-between" key={i}>

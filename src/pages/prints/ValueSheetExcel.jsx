@@ -1081,8 +1081,6 @@ console.log("TCL: ValueSheetExcel -> result", result)
 
     data?.forEach((item) => {
 
-
-      console.log("TCL: mergeByPurityAndMaterial -> item", item)
       const purity = item.MetalPurity;
       const MetalType = item.MetalType;
 
@@ -1154,29 +1152,7 @@ console.log("TCL: ValueSheetExcel -> result", result)
         .map((x) => x.MaterialTypeName || x.MasterManagement_DiamondStoneTypeName)
         .filter((x) => x && x.trim() !== "");
 
-  //     const materials = allMaterials
-  // .map((x) => x.MaterialTypeName?.trim())
-  // .filter(Boolean);
-
       const uniqueMaterials = [...new Set(materials)].sort();
-
-
-  // const hasAnyMaterialTypeName = allMaterials.some(
-  //   (x) => x.MaterialTypeName && x.MaterialTypeName.trim() !== ""
-  // );
-  
-  // const materials = hasAnyMaterialTypeName
-  //   ? allMaterials
-  //       .map((x) => x.MaterialTypeName?.trim())
-  //       .filter(Boolean)
-  //   : allMaterials
-  //       .map((x) => x.MasterManagement_DiamondStoneTypeName?.trim())
-  //       .filter(Boolean);
-  
-  // const uniqueMaterials = [...new Set(materials)].sort();
-
-
-
 
       const key = [
         purity,
@@ -1308,23 +1284,50 @@ console.log("TCL: ValueSheetExcel -> result", result)
           : 0;
     });
 
-    return Array.from(map.values());
+   const mergearr = Array.from(map.values())
+
+ 
+
+   const metalPriority = { GOLD: 1, PLATINUM: 2, SILVER: 3 };
+
+   mergearr.sort((a, b) => {
+     const parseInfo = (item) => {
+       const parts = (item.DisplayName || "").trim().split(/\s+/);
+       const purityStr = parts[0] || "";
+       const metalStr = (parts[1] || "").toUpperCase();
+
+       // Assign rank based on metal priority
+       const metalRank = metalPriority[metalStr] ?? 99;
+
+       // Extract numeric value from purity string (e.g., "14K" -> 14, "950" -> 950)
+       const numericPurity = parseFloat(purityStr.replace(/[^0-9.]/g, "")) || 0;
+
+       return { metalRank, numericPurity, purityStr };
+     };
+
+     const infoA = parseInfo(a);
+     const infoB = parseInfo(b);
+
+     // 1. Sort by Metal Type Priority (GOLD -> PLATINUM -> SILVER)
+     if (infoA.metalRank !== infoB.metalRank) {
+       return infoA.metalRank - infoB.metalRank;
+     }
+
+     // 2. Sort by Purity (Ascending order: e.g., 14K -> 18K -> 22K)
+     if (infoA.numericPurity !== infoB.numericPurity) {
+       return infoA.numericPurity - infoB.numericPurity;
+     }
+
+     return infoA.purityStr.localeCompare(infoB.purityStr);
+   });
+
+   return mergearr;
+
+     
   };
 
   const MergedData = mergeByPurityAndMaterial(result?.resultArray);
   console.log("TCL: ValueSheetExcel -> MergedData", MergedData)
-
-
-
-
-
-
-
-
-
-
-
-
 
 
   const calculateGrandTotal = (groups, exchRate = 1) => {

@@ -118,7 +118,7 @@ export const printConditions = [
   { printName: 'repair print', etpType: 'print', componentName: 'RepairPrintSale' },
   { printName: 'retail invoice', etpType: 'print', componentName: 'RetailInvoice' },
   { printName: 'retail invoice 2', etpType: 'print', componentName: 'RetailInvoice2_3' },
-  { printName: 'retail invoice 3', etpType: 'print', componentName: 'RetailInvoice2_3' },
+  { printName: 'retail invoice 3', etpType: 'print', componentName: 'RetailInvoice3' },
   { printName: 'retail invoice print 3', etpType: 'print', componentName: 'RetailInvoicePrint3' },
   { printName: 'retail invoice print 4', etpType: 'print', componentName: 'RetailInvoicePrint4' },
   { printName: 'retail invoice print s', etpType: 'print', componentName: 'RetailInvoicePrintS' },
@@ -177,6 +177,10 @@ export const printConditions = [
   { printName: 'jewellery invoice 4', etpType: 'print', componentName: 'JewelleryInvoicePrint4' }, // amish
   { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
   { printName: 'print 1', etpType: 'print', componentName: 'Print1' },
+  { printName: 'invoice print vr', etpType: 'print', componentName: 'InvoicePrintVR' },
+ 
+
+
 
 
 ];
@@ -223,6 +227,7 @@ export const SaleReturn = [
   { printName: 'packing list 7d group', etpType: 'print', componentName: 'PackingList7DGroup' },
   { printName: 'tax invoice 5 S', etpType: 'print', componentName: 'TaxInvoice5S' },  // amish .........
   { printName: 'retail invoice print s', etpType: 'print', componentName: 'RetailInvoicePrintS' },
+  { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
   
 ]
 
@@ -521,6 +526,7 @@ export const fgPurchase = [
   { printName: 'packing list 7d group', etpType: 'print', componentName: 'PackingList7DGroup' },
   { printName: 'packing list 3 B', etpType: 'print', componentName: 'PackingList3B' },
   { printName: 'detail print 7', etpType: 'print', componentName: 'DetailPrint7' },
+  { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
 ];
 
 // export const fgPurchaseReturn = [

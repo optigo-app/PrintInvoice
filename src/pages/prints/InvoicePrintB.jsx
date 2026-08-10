@@ -870,7 +870,7 @@ function InvoicePrintB({ token, invoiceNo, printName, urls, evn, ApiVer }) {
 
                                         <div className='qtycol colpad border_right' > {totalQty}</div>
                                         <div className='tagcol colpad border_right' style={{ justifyContent: "flex-end" }} >  {formatAmount((result?.mainTotal?.total_unitcost / result?.header?.CurrencyExchRate))}</div>
-                                        <div className='discol colpad border_right' style={{ justifyContent: "flex-end" }}>  {formatAmount((result?.mainTotal?.total_discount / result?.header?.CurrencyExchRate))} </div>
+                                        <div className='discol colpad border_right' style={{ justifyContent: "flex-end" }}>  {formatAmount((result?.mainTotal?.total_discountAmt / result?.header?.CurrencyExchRate))} </div>
                                         <div className='tlcol colpad border_right' style={{ justifyContent: "flex-end" }}>  {formatAmount((result?.mainTotal?.total_amount / result?.header?.CurrencyExchRate))}</div>
                                     </div>
 

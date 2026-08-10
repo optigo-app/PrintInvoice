@@ -914,8 +914,9 @@ const ItemWisePrintP = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 </div>
                             </div>
                         </div>
-
-                        {/* Opening Closing Balance */}
+                           
+                       { (atob(evn)?.trim()?.toLowerCase() === 'sale') &&(
+                        
                         <div
                             className={`fw-bold w-100 no_break d-flex itemWisePrintFont_11 d-flex flex-column`}
                         >
@@ -971,6 +972,9 @@ const ItemWisePrintP = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             </div>
 
                         </div>
+
+                       )}
+                        
                     </div>
                 </div>
             ) : (

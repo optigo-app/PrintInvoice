@@ -242,7 +242,7 @@ const RetailInvoiceprint4 = ({
           totals.netBalAmount -= e.amount;
         });
       setTaxes(taxValue);
-      // console.log("taxValue", taxValue);
+      console.log("taxValue", taxValue);
 
       blankArr?.forEach((e, i) => {
         if (e?.GroupJob !== "") {

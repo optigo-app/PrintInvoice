@@ -46,5 +46,6 @@ export const bagPrintConditions = [
   { printName: "stockmeltprint", componentName: "StockMeltPrint" },
   { printName: "stockmeltexcel", componentName: "StockMeltExcel" },
   { printName: "tdsprint", componentName: "TDSPrint" },
+  { printName: "matpur_tag", componentName: "MatPurTag" },
  
 ];

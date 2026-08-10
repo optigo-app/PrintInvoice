@@ -459,7 +459,7 @@
   
     .dcf-wrapper {
       width: 100% !important;
-      height: 50vh !important;
+      height: 48.5vh !important;
     }
   
     .pcf-page {
@@ -476,7 +476,7 @@
   
       /* fixes overlap, but no forced page breaks / no wasted gaps */
       height: auto !important;
-        page-break-inside: avoid;
+        /* page-break-inside: avoid; */
     }
   
     /* prevent a single box from splitting across two pages —

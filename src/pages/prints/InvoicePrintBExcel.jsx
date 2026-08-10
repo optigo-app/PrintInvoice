@@ -810,7 +810,7 @@ function InvoicePrintB({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                             <td colSpan="4" style={{ border: "1px solid #dbdbdb", padding: "5px", fontWeight: "bold", textAlign: "left", verticalAlign: "middle" }}>Total</td>
                                             <td style={{ border: "1px solid #dbdbdb", padding: "5px", textAlign: "center", fontWeight: "bold", verticalAlign: "middle" }}>{totalQty}</td>
                                             <td style={{ border: "1px solid #dbdbdb", padding: "5px", textAlign: "right", fontWeight: "bold", verticalAlign: "middle" }}>{formatAmount((result?.mainTotal?.total_unitcost / result?.header?.CurrencyExchRate))}</td>
-                                            <td style={{ border: "1px solid #dbdbdb", padding: "5px", textAlign: "right", fontWeight: "bold", verticalAlign: "middle" }}>{formatAmount((result?.mainTotal?.total_discount / result?.header?.CurrencyExchRate))}</td>
+                                            <td style={{ border: "1px solid #dbdbdb", padding: "5px", textAlign: "right", fontWeight: "bold", verticalAlign: "middle" }}>{formatAmount((result?.mainTotal?.total_discountAmt / result?.header?.CurrencyExchRate))}</td>
                                             <td style={{ border: "1px solid #dbdbdb", padding: "5px", textAlign: "right", fontWeight: "bold", verticalAlign: "middle" }}>{formatAmount((result?.mainTotal?.total_amount / result?.header?.CurrencyExchRate))}</td>
                                         </tr>
 

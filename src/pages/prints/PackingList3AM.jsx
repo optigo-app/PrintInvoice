@@ -588,6 +588,26 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     );
   }
 
+
+  const Multimetal_summary = Object.values(
+    (result?.json2 || [])
+      .filter(item => item.MasterManagement_DiamondStoneTypeid === 4 && item.IsPrimaryMetal === 0)
+      .reduce((acc, item) => {
+        if (!acc[item.ShapeName]) {
+          acc[item.ShapeName] = {
+            ShapeName: item.ShapeName,
+            TotalWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[item.ShapeName].TotalWt += item.Wt;
+        acc[item.ShapeName].TotalAmount += item.Amount;
+        return acc;
+      }, {})
+  );
+  
+  console.log(Multimetal_summary);
+
   return (
     <>
       {loader ? (
@@ -1864,6 +1884,20 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         gm
                       </div>
                     </div>
+
+                    {Multimetal_summary?.map((e, i) => {
+                      return(
+                        <div className="d-flex justify-content-between px-1">
+                        <div className="w-50 fw-bold">{e?.ShapeName}</div>
+                        <div className="w-50 end_dp10 pe-1">
+                          {(
+                            e?.TotalWt
+                          )?.toFixed(3)}{" "}
+                          gm
+                        </div>
+                      </div>
+                      )
+                    })}
                     {MetShpWise?.map((e, i) => {
                       return (
                         <div
@@ -1932,7 +1966,18 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           : ""}
                       </div>
                     </div>
-                    {result?.mainTotal?.metal?.IsNotPrimaryMetalAmount !== 0 ? (
+
+                    {Multimetal_summary?.map((e, i) => {
+                      return(
+                        <div className="d-flex justify-content-between px-1">
+                        <div className="w-50 fw-bold">{e?.ShapeName}</div>
+                        <div className="w-50 end_dp10">
+                          {rateAmount ? formatAmount(e?.TotalAmount) : ""}
+                        </div>
+                      </div>
+                      )
+                    })}
+                    {/* {result?.mainTotal?.metal?.IsNotPrimaryMetalAmount !== 0 ? (
                       <div className="d-flex justify-content-between px-1">
                         <div className="w-50 fw-bold">
                           {rateAmount ? "SILVER S925" : ""}
@@ -1942,7 +1987,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         </div>
                       </div>
                     ) : ("")
-                    }
+                    } */}
                     {MetShpWise?.map((e, i) => {
                       return (
                         <div

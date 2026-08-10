@@ -181,6 +181,25 @@ const QuotePrintL = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   
   console.log("TCL: result ", result)
 
+  const Multimetal_summary = Object.values(
+    (result?.json2 || [])
+      .filter(item => item.MasterManagement_DiamondStoneTypeid === 4 && item.IsPrimaryMetal === 0)
+      .reduce((acc, item) => {
+        if (!acc[item.ShapeName]) {
+          acc[item.ShapeName] = {
+            ShapeName: item.ShapeName,
+            TotalWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[item.ShapeName].TotalWt += item.Wt;
+        acc[item.ShapeName].TotalAmount += item.Amount;
+        return acc;
+      }, {})
+  );
+  
+  console.log(Multimetal_summary);
+
   return (
     <>
     { loader ? <Loader /> : msg === '' ? <div className="containerdp10 pab60_dp10">
@@ -754,6 +773,14 @@ const QuotePrintL = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               <div className="w-50 fw-bold fsg2dp10">GOLD IN 24KT</div>
                               <div className="w-50 end_dp10 pe-1"> {(goldNetWt * result?.mainTotal?.total_Quantity)?.toFixed(3)} gm </div>
                             </div>
+
+                            {Multimetal_summary?.map((e, i) => {
+                                <div className="d-flex justify-content-between px-1 fsg2dp10">
+                                <div className="w-50 fw-bold fsg2dp10">{e?.ShapeName}</div>
+                                <div className="w-50 end_dp10 pe-1"> {(e?.TotalWt * result?.mainTotal?.total_Quantity)?.toFixed(3)} gm </div>
+                              </div>
+                            })}
+                              
                             {
                                 otherMetal?.map((e, i) => {
                                   return (
@@ -811,6 +838,14 @@ const QuotePrintL = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 )}
                               </div>
                             </div>
+                            {Multimetal_summary?.map((e, i) => {
+                                <div className="d-flex justify-content-between px-1">
+                                <div className="w-50 fw-bold fsg2dp10">{e?.ShapeName}</div>
+                                <div className="w-50 end_dp10 fsg2dp10">
+                                  {formatAmount((e?.TotalAmount * e?.Quantity)/ result?.header?.CurrencyExchRate)}
+                                </div>
+                              </div>
+                            })}
                               {
                                 otherMetal?.map((e, i) => {
                                   return (
