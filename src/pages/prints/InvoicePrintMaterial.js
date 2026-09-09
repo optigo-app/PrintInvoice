@@ -14,6 +14,7 @@ import {
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { ToWords } from "to-words";
+import { json } from "react-router-dom";
 
 const InvoicePrintMaterial = ({
   token,
@@ -153,6 +154,7 @@ const InvoicePrintMaterial = ({
       (totalEtraTaxAmount || 0) +
       (taxAmont?.tax1Amount || 0) +
       (taxAmont?.tax2Amount || 0) +
+      (taxAmont?.deliverycharged || 0) +
       (taxAmont?.tax3Amount || 0)) - totalDiscountAMT;
 
   // console.log("taxAmont", taxAmont);
@@ -164,6 +166,10 @@ const InvoicePrintMaterial = ({
   const isFindingOrMount = Array.isArray(finalD) ? finalD.some((e) => allowedNames.includes(e?.ItemName?.toLowerCase())) : false;
 
   const allowedNamesForRate = ["Metal", "METAL", "metal", "MOUNT", "Mount", "mount", "FINDING", "Finding", "finding"];
+
+
+  
+  console.log("TCL: json0Data", json0Data)
 
   return (
     <>
@@ -508,6 +514,23 @@ const InvoicePrintMaterial = ({
                   </div>
                 )
               })}
+
+ 
+              {taxAmont?.deliverycharged > 0 &&(
+                <div className="disflx spfntbH">
+
+
+                <div className="taxwdth spbrlFt spbrRht"></div>
+                <div className="taxwdth1 spbrRht">
+                  <p className="spfntBld">{ taxAmont?.modeofdelivery }</p>
+                </div>
+                <div className="taxwdth2 spbrRht">
+                  <p className="spfntBld">{ formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                </div>
+
+              </div>
+              )}
+              
               {extraTaxAmont?.length === 0 && (
                 <div className="disflx spfntbH pagBrkIsid">
                   {isFindingOrMount ? (<div className="taxwdthlab spbrlFt spbrRht"></div>) : (<div className="taxwdth spbrlFt spbrRht"></div>)}
@@ -617,7 +640,7 @@ const InvoicePrintMaterial = ({
                 </div>
               )} */}
               {(json0Data?.Notes || json0Data?.Declaration) && (
-                <div className="brbxAll" style={{ borderTop: "none",padding:"5px" }}>
+                <div className="brbxAll" style={{ borderTop: "none", padding: "5px" }}>
                   <div
                     className="spinst"
                     dangerouslySetInnerHTML={{

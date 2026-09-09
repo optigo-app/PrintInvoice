@@ -521,7 +521,7 @@
     margin: 20px;
   }
   .summury4_col_font{
-    font-size: 5px !important;
+    font-size: 2px !important;
   }
 
   .font_15_sum4 {
@@ -573,16 +573,16 @@
   }
 
   .address_line_sum4 > p {
-    font-size: 9.5px !important;
-    line-height: 10.5px !important;
+    font-size: 9px !important;
+    line-height: 9.5px !important;
   }
 
   .sum4_table div {
-    font-size: 8px !important;
+    font-size: 6px !important;
   }
 
   .total_sgst_number_sum4 {
-    font-size: 10.5px !important;
+    font-size: 6.5px !important;
     display: flex;
     flex-direction: column;
     gap: 3px !important;
@@ -604,8 +604,8 @@
   }
 
   .sum4_table img {
-    max-width: 45px !important;
-    width: 45px !important;
+    max-width: 35px !important;
+    width: 35px !important;
   }
 
   .height34Sum4 {
@@ -621,13 +621,13 @@
   }
 
   .invoice_text_sum4 > h2 {
-    font-size: 14px;
+    font-size: 12px !important;
     line-height: 100%;
     font-weight: 400;
   }
 
   .address_para_sum4 {
-    font-size: 10px !important;
+    font-size: 9px !important;
     line-height: 90% !important;
   }
 
@@ -636,7 +636,7 @@
   }
 
   .h1_sum4 {
-    font-size: 15px !important;
+    font-size: 12px !important;
   }
 
   .no_break {
@@ -657,4 +657,18 @@
     /* border-top: 0.5px solid #dee2e6 !important; */
     page-break-inside: avoid;
   }
+  .logo_sec_sum4 > img {
+    width: 70px !important;
+  }
+  .gold_24kt_sum4 div{
+    font-size: 6px !important;
+  }
+  .sum4_table div{
+    font-size: 6px !important;
+  }
+
+  .total_sgst_sum4 p {
+    font-size: 6px !important;
+  }
+  
 }

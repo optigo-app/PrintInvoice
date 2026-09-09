@@ -150,6 +150,7 @@ const InvoicePrintSMaterial = ({
       (totalEtraTaxAmount || 0) +
       (taxAmont?.tax1Amount || 0) +
       (taxAmont?.tax2Amount || 0) +
+      (taxAmont?.deliverycharged || 0) +
       (taxAmont?.tax3Amount || 0)) - totalDiscountAMT;
 
   // console.log("taxAmont", taxAmont);
@@ -515,6 +516,21 @@ const InvoicePrintSMaterial = ({
                           </div>
                         )
                       })}
+
+                      {taxAmont?.deliverycharged > 0 &&(
+                                      <div className="disflx spfntbH">
+                      
+                      
+                                      <div className="taxwdth spbrlFt spbrRht"></div>
+                                      <div className="taxwdth1 spbrRht">
+                                        <p className="spfntBld">{ taxAmont?.modeofdelivery }</p>
+                                      </div>
+                                      <div className="taxwdth2 spbrRht">
+                                        <p className="spfntBld">{ formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                                      </div>
+                      
+                                    </div>
+                                    )}
                       {extraTaxAmont?.length === 0 && (
                         <div className="disflx spfntbH pagBrkIsid">
                           {isFindingOrMount ? (<div className="taxwdthlab spbrlFt spbrRht"></div>) : (<div className="taxwdth spbrlFt spbrRht"></div>)}

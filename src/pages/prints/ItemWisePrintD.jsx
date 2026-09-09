@@ -14,7 +14,7 @@ import Loader from "../../components/Loader";
 import { cloneDeep } from "lodash";
 import { OrganizeInvoicePrintData } from "../../GlobalFunctions/OrganizeInvoicePrintData";
 
-const ItemWisePrintP = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
+const ItemWisePrintD = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const [loader, setLoader] = useState(true);
     const [json0Data, setjson0Data] = useState({});
     const [msg, setMsg] = useState("");
@@ -986,4 +986,4 @@ const ItemWisePrintP = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     );
 };
 
-export default ItemWisePrintP;
+export default ItemWisePrintD;

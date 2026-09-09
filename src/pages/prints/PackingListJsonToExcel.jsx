@@ -133,7 +133,7 @@ const PackingListJsonToExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer
               if(obj?.QualityName?.toLowerCase() === 'cer'){
                 obj.Wt = (el?.Wt / 5);
               }
-              obj.item_name = el?.ShapeName;
+              obj.item_name = el?.ShapeName; 
               // obj.item_group = "CONSUMABLE";
               obj.desc = el?.QualityName;
               if(el?.QualityName?.toLowerCase()?.includes('cer') || el?.QualityName?.toLowerCase()?.includes('s-onx')){

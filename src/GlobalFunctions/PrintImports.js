@@ -178,6 +178,7 @@ export const printConditions = [
   { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
   { printName: 'print 1', etpType: 'print', componentName: 'Print1' },
   { printName: 'invoice print vr', etpType: 'print', componentName: 'InvoicePrintVR' },
+  { printName: 'optigo packing list x', etpType: 'print', componentName: 'OptigoPackingListX' },
  
 
 
@@ -394,6 +395,7 @@ export const EstimatePrints = [
   { printName: 'packing list 7d group', etpType: 'print', componentName: 'PackingList7DGroup' },
   { printName: 'detail print s', etpType: 'print', componentName: 'DetailPrintS' },
   { printName: 'retail invoice print s', etpType: 'print', componentName: 'RetailInvoicePrintS' },
+  { printName: 'jewellery tax summary', etpType: 'print', componentName: 'JewelleryTaxSummary' },
 ]
 
 export const HallMarkPrints = [

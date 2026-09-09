@@ -334,17 +334,17 @@ html {
     width: 75%;
 }
 .taxwdth{
-    width: 79.40%
+    width: 71%
 }
 .taxwdth1{
-    width: 12.50%;
+    width: 15%;
     text-align: end;
     padding-right: 5px;
     padding-top: 2px;
     line-height: 15px;
 }
 .taxwdth2{
-    width: 8.10%;
+    width: 14.5%;
     text-align: end;
     padding-right: 5px;
     padding-top: 2px;
@@ -475,7 +475,7 @@ html {
     .wdthHd1{
         width: 70%;
     }
-    .taxwdth{
+    /* .taxwdth{
         width: 79.40%
     }
     .taxwdth1{
@@ -483,7 +483,7 @@ html {
     }
     .taxwdth2{
         width: 8.05%;
-    }
+    } */
 
     .Sucol2_inv2{
         width: 8%;

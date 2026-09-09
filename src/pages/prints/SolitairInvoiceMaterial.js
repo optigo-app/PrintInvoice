@@ -142,6 +142,7 @@ const SolitairInvoiceMaterial = ({
     (taxAmont?.CGSTTotalAmount || 0) +
     (taxAmont?.SGSTTotalAmount || 0) +
     (taxAmont?.IGSTTotalAmount || 0) +
+    (taxAmont?.deliverycharged || 0) +
     (taxAmont?.tax1Amount || 0) +
     (taxAmont?.tax2Amount || 0) +
     (taxAmont?.tax3Amount || 0);
@@ -502,6 +503,20 @@ const SolitairInvoiceMaterial = ({
                   )}
                 </div>
               </div>
+              {taxAmont?.deliverycharged > 0 && (
+                <div className="disflx spfntbH">
+
+
+                  <div className="spbrlFt spbrRht  brBtom taxwdthIGST"></div>
+                  <div className="taxwdth1 spbrRht  brBtom taxwdth1IGST">
+                    <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                  </div>
+                  <div className="taxwdth2 spbrRht   brBtom taxwdth2IGST">
+                    <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                  </div>
+
+                </div>
+              )}
 
               {/**Grand Total */}
               <div className="disflx spfntbH2 brBtom pagBrkIsid">
@@ -525,8 +540,8 @@ const SolitairInvoiceMaterial = ({
                   <div className="spinst" dangerouslySetInnerHTML={{ __html: json0Data?.Declaration, }}></div>
                 </div>
               )} */}
-                {(json0Data?.Notes || json0Data?.Declaration) && (
-                <div className="brbxAll" style={{ borderTop: "none",padding:"5px" }}>
+              {(json0Data?.Notes || json0Data?.Declaration) && (
+                <div className="brbxAll" style={{ borderTop: "none", padding: "5px" }}>
                   <div
                     className="spinst"
                     dangerouslySetInnerHTML={{

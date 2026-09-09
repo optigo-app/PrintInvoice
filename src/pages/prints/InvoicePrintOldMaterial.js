@@ -28,9 +28,9 @@ const InvoicePrintOldMaterial = ({
   const [msg, setMsg] = useState("");
   const [finalD, setFinalD] = useState({});
   const [custAddress, setCustAddress] = useState([]);
-  const [taxAmont , setTaxAmount] = useState();
-  const [extraTaxAmont , setExtraTaxAmount] = useState();
-    const [headerss, setHeaderss] = useState(null);
+  const [taxAmont, setTaxAmount] = useState();
+  const [extraTaxAmont, setExtraTaxAmount] = useState();
+  const [headerss, setHeaderss] = useState(null);
   const toWords = new ToWords();
 
   useEffect(() => {
@@ -50,9 +50,9 @@ const InvoicePrintOldMaterial = ({
             let address =
               data?.Data?.MaterialBill_Json[0]?.Printlable?.split("\r\n");
             setCustAddress(address);
-              let headersss = HeaderComponent("3", data?.Data?.MaterialBill_Json[0],true);
-                                 setHeaderss(headersss);
-            
+            let headersss = HeaderComponent("3", data?.Data?.MaterialBill_Json[0], true);
+            setHeaderss(headersss);
+
             setJson0Data(data?.Data?.MaterialBill_Json[0]);
             const sortedItems = [...(data?.Data?.MaterialBill_Json1 || [])].sort(
               (a, b) => parseFloat(a?.ItemId || 0) - parseFloat(b?.ItemId || 0)
@@ -60,7 +60,7 @@ const InvoicePrintOldMaterial = ({
             setFinalD(sortedItems);
             setTaxAmount(data?.Data?.MaterialBill_Json2[0]);
             setExtraTaxAmount(data?.Data?.MaterialBill_Json3);
-            
+
             setLoader(false);
           } else {
             setLoader(false);
@@ -82,7 +82,7 @@ const InvoicePrintOldMaterial = ({
 
   function PrintableText({ json0Data }) {
     const htmlContent = json0Data?.Printlable?.replace(/\n/g, '');
-  
+
     return (
       <div
         dangerouslySetInnerHTML={{ __html: htmlContent }}
@@ -95,17 +95,19 @@ const InvoicePrintOldMaterial = ({
     return sum + (isNaN(Amount) ? 0 : Amount);
   }, 0);
 
-  const GrandTotal = 
+  const GrandTotal =
     (totalAmount || 0) +
     (taxAmont?.CGSTTotalAmount || 0) +
     (taxAmont?.SGSTTotalAmount || 0);
 
-  const EndGrandTotal = 
+  const EndGrandTotal =
     (totalAmount || 0) +
     (taxAmont?.CGSTTotalAmount || 0) +
     (taxAmont?.SGSTTotalAmount || 0) +
+    (taxAmont?.IGSTTotalAmount || 0) +
     (taxAmont?.tax1Amount || 0) +
     (taxAmont?.tax2Amount || 0) +
+    (taxAmont?.deliverycharged || 0) +
     (taxAmont?.tax3Amount || 0);
 
   const amountStr = formatAmount(GrandTotal, 2);
@@ -148,15 +150,15 @@ const InvoicePrintOldMaterial = ({
           <div className="w-full flex items-center justify-center">
             <div className="container_inv2">
 
-            {json0Data?.iseinvoice != 1 ? <>
-              <div className="headlineJL w-100 p-2">
-                <b style={{ fontSize: "20px" }}>
-                  {json0Data?.PrintHeadLbl}
-                </b>
-              </div>
-            </> : headerss
-          }
-            
+              {json0Data?.iseinvoice != 1 ? <>
+                <div className="headlineJL w-100 p-2">
+                  <b style={{ fontSize: "20px" }}>
+                    {json0Data?.PrintHeadLbl}
+                  </b>
+                </div>
+              </> : headerss
+              }
+
 
               {/** Bill Number & Date */}
               <div className="disflx mt-2">
@@ -181,9 +183,9 @@ const InvoicePrintOldMaterial = ({
                   <div className="disflx spacLft1"><PrintableText json0Data={json0Data} /></div>
                 </div>
                 <div className="w2_invold">
-                    <div className="disflx spacTpm"><div className="wdthHdOld spfntBld">GSTIN</div><div className="wdthHdOld1">{json0Data?.Cust_VAT_GST_No}</div></div>
-                    <div className="disflx spacTpm"><div className="wdthHdOld spfntBld">STATE CODE</div><div className="wdthHdOld1">{json0Data?.Cust_CST_STATE_No}</div></div>
-                    <div className="disflx spacTpm"><div className="wdthHdOld spfntBld">PAN NO</div><div className="wdthHdOld1">{json0Data?.customerPANno}</div></div>
+                  <div className="disflx spacTpm"><div className="wdthHdOld spfntBld">GSTIN</div><div className="wdthHdOld1">{json0Data?.Cust_VAT_GST_No}</div></div>
+                  <div className="disflx spacTpm"><div className="wdthHdOld spfntBld">STATE CODE</div><div className="wdthHdOld1">{json0Data?.Cust_CST_STATE_No}</div></div>
+                  <div className="disflx spacTpm"><div className="wdthHdOld spfntBld">PAN NO</div><div className="wdthHdOld1">{json0Data?.customerPANno}</div></div>
                 </div>
               </div>
 
@@ -204,7 +206,7 @@ const InvoicePrintOldMaterial = ({
                   <div className={`${taxAmont?.SGSTTotalAmount === 0 ? "comn_inv2NGSt" : "col6_inv2"} spfntBld spfnted`}>
                     {taxAmont?.SGSTTotalAmount === 0 ? "AMOUNT" : "HSN#"}
                   </div>
-                  {taxAmont?.SGSTTotalAmount === 0 ? "" : <> 
+                  {taxAmont?.SGSTTotalAmount === 0 ? "" : <>
                     <div className="col7_inv2 spfntBld spfnted">CGST%</div>
                     <div className="col8_inv2 spfntBld spfnted">CGST</div>
                     <div className="col9_inv2 spfntBld spfnted">SGST%</div>
@@ -233,40 +235,40 @@ const InvoicePrintOldMaterial = ({
                                           :  ""
                           } */}
                           {
-  e?.ItemName === "DIAMOND" ?  `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}` :
-  e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}` :
-  e?.ItemName === "METAL" ? (
-      e?.shape === "Gold" 
-        ? (e?.quality ? `GOLD ${e?.quality}` : "GOLD") 
-        : e?.shape === "Silver" 
-          ? "SILVER" 
-          : "METAL" // Default if it's Metal but neither Gold nor Silver
-  ) :
-  e?.ItemName === "MISC" ? "MISC" :
-  e?.ItemName === "MOUNT" ? "M:" :
-  e?.ItemName === "FINDING" ? "F:" :
-  e?.ItemName === "ALLOY" ? "ALLOY" :
-  ""
-}
+                            e?.ItemName === "DIAMOND" ? `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}` :
+                              e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}` :
+                                e?.ItemName === "METAL" ? (
+                                  e?.shape === "Gold"
+                                    ? (e?.quality ? `GOLD ${e?.quality}` : "GOLD")
+                                    : e?.shape === "Silver"
+                                      ? "SILVER"
+                                      : "METAL" // Default if it's Metal but neither Gold nor Silver
+                                ) :
+                                  e?.ItemName === "MISC" ? "MISC" :
+                                    e?.ItemName === "MOUNT" ? "M:" :
+                                      e?.ItemName === "FINDING" ? "F:" :
+                                        e?.ItemName === "ALLOY" ? "ALLOY" :
+                                          ""
+                          }
                         </div>
                         <div className={`${e?.CGSTAmount === 0 ? "comn_inv2NGSt" : "Sucol3_inv2"} spfnted`}>
-                          {e?.CGSTAmount === 0 ? e?.HSN_No === "" ?  "-"  : e?.HSN_No : fixedValues(e?.Weight === "" ? "-" : e?.Weight,3)}
+                          {e?.CGSTAmount === 0 ? e?.HSN_No === "" ? "-" : e?.HSN_No : fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3)}
                         </div>
                         <div className={`${e?.CGSTAmount === 0 ? "comn_inv2NGSt" : "Sucol4_inv2"} spfnted`}>
-                          {e?.CGSTAmount === 0 ? fixedValues(e?.Weight === "" ? "-" : e?.Weight,3) : formatAmount(e?.Rate === "" ? "-" : e?.Rate,2)}
+                          {e?.CGSTAmount === 0 ? fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3) : formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}
                         </div>
                         <div className={`${e?.CGSTAmount === 0 ? "comn_inv2NGSt" : "Sucol5_inv2"} spfnted`}>
-                          {e?.CGSTAmount === 0 ? formatAmount(e?.Rate === "" ? "-" : e?.Rate,2) : formatAmount(e?.Amount === "" ? "-" : e?.Amount,2)}
+                          {e?.CGSTAmount === 0 ? formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2) : formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}
                         </div>
                         <div className={`${e?.CGSTAmount === 0 ? "comn_inv2NGSt" : "Sucol6_inv2"} spfnted`}>
-                          {e?.CGSTAmount === 0 ? formatAmount(e?.Amount === "" ? "-" : e?.Amount,2) : e?.HSN_No === "" ?  "-"  : e?.HSN_No}
+                          {e?.CGSTAmount === 0 ? formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2) : e?.HSN_No === "" ? "-" : e?.HSN_No}
                         </div>
                         {e?.CGSTAmount === 0 ? "" : <>
-                          <div className="Sucol7_inv2 spfnted">{fixedValues(e?.CGST === "" ? "-" : e?.CGST,3)}</div>
-                          <div className="Sucol8_inv2 spfnted">{formatAmount(e?.CGSTAmount === "" ? "-" : e?.CGSTAmount,2)}</div>
-                          <div className="Sucol9_inv2 spfnted">{fixedValues(e?.SGST === "" ? "-" : e?.SGST,3)}</div>
-                          <div className="Sucol10_inv2 spfnted">{formatAmount(e?.SGSTAmount === "" ? "-" : e?.SGSTAmount,2)}</div>
-                          <div className="Sucol11_inv2 spfnted">{formatAmount(e?.Amount === "" ? "-" : e?.Amount + e?.CGSTAmount + e?.SGSTAmount,2)}</div>
+                          <div className="Sucol7_inv2 spfnted">{fixedValues(e?.CGST === "" ? "-" : e?.CGST, 3)}</div>
+                          <div className="Sucol8_inv2 spfnted">{formatAmount(e?.CGSTAmount === "" ? "-" : e?.CGSTAmount, 2)}</div>
+                          <div className="Sucol9_inv2 spfnted">{fixedValues(e?.SGST === "" ? "-" : e?.SGST, 3)}</div>
+                          <div className="Sucol10_inv2 spfnted">{formatAmount(e?.SGSTAmount === "" ? "-" : e?.SGSTAmount, 2)}</div>
+                          <div className="Sucol11_inv2 spfnted">{formatAmount(e?.Amount === "" ? "-" : e?.Amount + e?.CGSTAmount + e?.SGSTAmount, 2)}</div>
                         </>}
                       </div>
                     )
@@ -282,9 +284,9 @@ const InvoicePrintOldMaterial = ({
                   <div className={`${taxAmont?.CGSTTotalAmount === 0 ? "comn_inv2NGSt" : "FtSucol3_inv2"}`}></div>
                   <div className={`${taxAmont?.CGSTTotalAmount === 0 ? "comn_inv2NGSt" : "FtSucol4_inv2"}`}></div>
                   <div className={`${taxAmont?.CGSTTotalAmount === 0 ? "comn_inv2NGSt" : "FtSucol5_inv2"} spfnted spfntBld spVefntCen`}>
-                    {taxAmont?.CGSTTotalAmount === 0 ? "" : formatAmount(totalAmount,2)}</div>
+                    {taxAmont?.CGSTTotalAmount === 0 ? "" : formatAmount(totalAmount, 2)}</div>
                   <div className={`${taxAmont?.CGSTTotalAmount === 0 ? "comn_inv2NGSt spfnted spfntBld spVefntCen" : "FtSucol6_inv2"}`}>
-                    {taxAmont?.CGSTTotalAmount === 0 ? formatAmount(totalAmount,2) : ""}
+                    {taxAmont?.CGSTTotalAmount === 0 ? formatAmount(totalAmount, 2) : ""}
                   </div>
                   {taxAmont?.CGSTTotalAmount === 0 ? "" : <>
                     <div className="FtSucol7_inv2"></div>
@@ -298,79 +300,89 @@ const InvoicePrintOldMaterial = ({
 
               {/** Tax & Total */}
               <div className="disflx spacTpm">
-              <div className="wdthHd1Old"></div>
-              <div className="wdthHdOld brbxAll spfntbH">
-                <div className="vheit">
-                <div>
-                {taxAmont?.tax1_taxname !== "" && (
-                  <div className="disflx">
-                    <div className="taxwdth1 spacLft2">
-                      <p>{taxAmont?.tax1_taxname} @ {fixedValues(taxAmont?.tax1_value,3)} %</p>
+                <div className="wdthHd1Old"></div>
+                <div className="wdthHdOld brbxAll spfntbH">
+                  <div className="vheit">
+                    <div>
+                      {taxAmont?.tax1_taxname !== "" && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>{taxAmont?.tax1_taxname} @ {fixedValues(taxAmont?.tax1_value, 3)} %</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.tax1Amount, 2)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {taxAmont?.tax2_taxname !== "" && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>{taxAmont?.tax2_taxname} @ {fixedValues(taxAmont?.tax2_value, 3)} %</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.tax2Amount, 2)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {taxAmont?.tax3_taxname !== "" && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>{taxAmont?.tax3_taxname} @ {fixedValues(taxAmont?.tax3_value, 3)} %</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.tax3Amount, 2)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {taxAmont?.CGSTTotalAmount !== 0 && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>CGST</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.CGSTTotalAmount, 2)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {taxAmont?.SGSTTotalAmount !== 0 && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>SGST</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.SGSTTotalAmount, 2)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {taxAmont?.IGSTTotalAmount !== 0 && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>IGST</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.IGSTTotalAmount, 2)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {taxAmont?.deliverycharged !== 0 && (
+                        <div className="disflx">
+                          <div className="taxwdth1 spacLft2">
+                            <p>{taxAmont?.modeofdelivery}</p>
+                          </div>
+                          <div className="taxwdth2">
+                            <p>{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="taxwdth2">
-                      <p>{formatAmount(taxAmont?.tax1Amount,2)}</p>
+                    <div className="disflx brTpm">
+                      <div className="taxwdth1 spfntBld spacLft2" style={{ alignItems: "center" }}>GRAND TOTAL</div>
+                      <div className="taxwdth2 spfntBld">
+                        <span dangerouslySetInnerHTML={{ __html: json0Data?.CurrSymbol }} />
+                        &nbsp;{NumberWithCommas(EndGrandTotal, 2)}</div>
                     </div>
                   </div>
-                )}
-                {taxAmont?.tax2_taxname !== "" && (
-                  <div className="disflx">
-                    <div className="taxwdth1 spacLft2">
-                      <p>{taxAmont?.tax2_taxname} @ {fixedValues(taxAmont?.tax2_value,3)} %</p>
-                    </div>
-                    <div className="taxwdth2">
-                      <p>{formatAmount(taxAmont?.tax2Amount,2)}</p>
-                    </div>
-                  </div>
-                )}
-                {taxAmont?.tax3_taxname !== "" && (
-                  <div className="disflx">
-                    <div className="taxwdth1 spacLft2">
-                      <p>{taxAmont?.tax3_taxname} @ {fixedValues(taxAmont?.tax3_value,3)} %</p>
-                    </div>
-                    <div className="taxwdth2">
-                      <p>{formatAmount(taxAmont?.tax3Amount,2)}</p>
-                    </div>
-                  </div>
-                )}
-                {taxAmont?.CGSTTotalAmount !== 0 && (
-                  <div className="disflx">
-                    <div className="taxwdth1 spacLft2">
-                      <p>CGST</p>
-                    </div>
-                    <div className="taxwdth2">
-                      <p>{formatAmount(taxAmont?.CGSTTotalAmount,2)}</p>
-                    </div>
-                  </div>
-                )}
-                {taxAmont?.SGSTTotalAmount !== 0 && (
-                  <div className="disflx">
-                    <div className="taxwdth1 spacLft2">
-                      <p>SGST</p>
-                    </div>
-                    <div className="taxwdth2">
-                      <p>{formatAmount(taxAmont?.SGSTTotalAmount,2)}</p>
-                    </div>
-                  </div>
-                )}
-                {taxAmont?.IGSTTotalAmount !== 0 && (
-                  <div className="disflx">
-                    <div className="taxwdth1 spacLft2">
-                      <p>IGST</p>
-                    </div>
-                    <div className="taxwdth2">
-                      <p>{formatAmount(taxAmont?.IGSTTotalAmount,2)}</p>
-                    </div>
-                  </div>
-                )}
                 </div>
-                <div className="disflx brTpm">
-                  <div className="taxwdth1 spfntBld spacLft2" style={{ alignItems: "center" }}>GRAND TOTAL</div>
-                  <div className="taxwdth2 spfntBld">
-                    <span dangerouslySetInnerHTML={{ __html: json0Data?.CurrSymbol }} />
-                    &nbsp;{NumberWithCommas(EndGrandTotal,2)}</div>
-                </div>
-              </div>
-              </div>
               </div>
 
               {/** Total In Word */}
@@ -378,33 +390,44 @@ const InvoicePrintOldMaterial = ({
                 <span className="spfntBld">Rs.</span> <span>{convertWithAnd(Number(EndGrandTotal?.toFixed(2)))} Only</span>
               </div>
 
-              
+
               {/** Note */}
               <div className="sprmrk brbxAll spfntbH pgbrkIsd">
-                <div className="spfntBld">NOTE :</div>
+                {/* <div className="spfntBld">NOTE :</div>
                 <div>1 Graded material</div>
                 <div>2 All goods manufactured and delivered at surat (gujarat)</div>
                 <div>3 Goods once sold will not be taken back or replaced</div>
-                <div>4 Subject to Surat (Gujarat) Juridiction</div>
+                <div>4 Subject to Surat (Gujarat) Juridiction</div> */}
+
+                {(json0Data?.Notes || json0Data?.Declaration) && (
+                  <div className="" style={{ borderTop: "none", padding: "5px" }}>
+                    <div
+                      className="spinst"
+                      dangerouslySetInnerHTML={{
+                        __html: json0Data?.Notes ? json0Data.Notes : json0Data?.Declaration,
+                      }}
+                    ></div>
+                  </div>
+                )}
               </div>
-                
+
               {/** Company Details */}
               <div className="brbxAll spfntbH spbnkdtl spbrRht spacTpm pgbrkIsd">
-                  <div className="spfntBld">COMPANY DETAILS :</div>
-                  <div>GSTIN :<span>{json0Data?.Company_VAT_GST_No}</span></div>
-                  <div>STATE CODE :<span>{json0Data?.Company_CST_STATE_No}</span></div>
-                  <div>PAN NO. :</div>
-                  <div>Kindly make your payment by the name of <span className="spfntBld">"{json0Data?.accountname}"</span></div>
-                  <div>Payable at Surat (Gujarat) by cheque or DD</div>
-                  <div>Bank Detail : Bank Account No <span className="spfntBld">{json0Data?.accountnumber}</span></div>
-                  <div>Bank Name : {json0Data?.bankname}, {json0Data?.bankaddress}</div>
-                  <div>RTGS/NEFT IFSC:<span>{json0Data?.rtgs_neft_ifsc}</span></div>
+                <div className="spfntBld">COMPANY DETAILS :</div>
+                <div>GSTIN :<span>{json0Data?.Company_VAT_GST_No}</span></div>
+                <div>STATE CODE :<span>{json0Data?.Company_CST_STATE_No}</span></div>
+                <div>PAN NO. :</div>
+                <div>Kindly make your payment by the name of <span className="spfntBld">"{json0Data?.accountname}"</span></div>
+                <div>Payable at Surat (Gujarat) by cheque or DD</div>
+                <div>Bank Detail : Bank Account No <span className="spfntBld">{json0Data?.accountnumber}</span></div>
+                <div>Bank Name : {json0Data?.bankname}, {json0Data?.bankaddress}</div>
+                <div>RTGS/NEFT IFSC:<span>{json0Data?.rtgs_neft_ifsc}</span></div>
               </div>
 
               {/** Signature */}
               <div className="disflx spacTpm spfntbH pgbrkIsd">
                 <div className="spbnkdtl1 brbxAll spaceRht">
-                    <div className="spfntBld">AUTHORISED, {json0Data?.customerfirmname}</div>
+                  <div className="spfntBld">AUTHORISED, {json0Data?.customerfirmname}</div>
                 </div>
                 <div className="spbnkdtl1 brbxAll spaceLft">
                   <div className="spfntBld">AUTHORISED, {json0Data?.CompanyFullName}</div>

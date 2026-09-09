@@ -38,6 +38,7 @@ export default function WIPReport({ queries, headers }) {
     const [headerData, setHeaderData] = useState({});
     const [diaflag, setDiaFlag] = useState(true);
     const [lineflag, setLineFlag] = useState(true);
+    const [companyflag, setCompanyFlag] = useState(true);
 
     useEffect(() => {
 
@@ -45,13 +46,13 @@ export default function WIPReport({ queries, headers }) {
         const fetchData = async () => {
             try {
 
-                const body={
-                    "con": "{\"id\": \"\", \"mode\": \"WIPprint\", \"appuserid\": \""+queries?.appuserid+"\"}",
-                    "p": "{\"wip_id\": \""+queries?.wip_id+"\"}",
+                const body = {
+                    "con": "{\"id\": \"\", \"mode\": \"WIPprint\", \"appuserid\": \"" + queries?.appuserid + "\"}",
+                    "p": "{\"wip_id\": \"" + queries?.wip_id + "\"}",
                     "f": "DynamicReport ( get sp list )"
-                  }
+                }
 
-                const allDatas = await GetWipData(queries,body);
+                const allDatas = await GetWipData(queries, body);
 
 
                 setData(allDatas?.Data?.rd1 || []);
@@ -89,10 +90,35 @@ export default function WIPReport({ queries, headers }) {
             setLineFlag(true);
         }
     };
+    const handleCompanyCheckbox = () => {
+        if (companyflag) {
+            setCompanyFlag(false);
+        } else {
+            setCompanyFlag(true);
+        }
+    };
 
 
     return (
         <>
+            {companyflag && (
+                <style>{`
+                @page:first {
+                    margin-bottom: 160px;
+                }
+            `}</style>
+            )}
+
+            {diaflag && !companyflag && !lineflag && (
+                <style>{`
+                @page {
+                    margin-top: 40px;
+                }@page:first {
+                    margin-top: 20px;
+                }
+                
+            `}</style>
+            )}
             <div style={{ marginBottom: "2rem" }}>
                 {data?.length === 0 ? (
                     <Loader />
@@ -109,6 +135,22 @@ export default function WIPReport({ queries, headers }) {
 
                                 </div>
                                 <div style={{ display: "flex", alignItems: "center" }}>
+
+                                    <div>
+                                        <input
+                                            type="checkbox"
+                                            id="companyid"
+                                            className="mx-1"
+                                            checked={companyflag}
+                                            onChange={handleCompanyCheckbox}
+                                        />
+                                        <label
+                                            htmlFor="companyid"
+                                            className="me-3 user-select-none"
+                                        >
+                                            Company Details
+                                        </label>
+                                    </div>
 
                                     <div>
                                         <input
@@ -172,128 +214,134 @@ export default function WIPReport({ queries, headers }) {
                                     margin: "0 auto",
                                 }}
                             >
-                                <div
-                                    style={{
-                                        width: "100%",
 
-                                    }}
-                                    className="print_header"
-                                >
-                                    {/* Top Title Bar */}
+                                {companyflag && (
+
                                     <div
                                         style={{
-                                            background: "#9e9e9e",
-                                            color: "#fff",
-                                            fontWeight: "bold",
-                                            fontSize: "28px",
-                                            padding: "0px 15px",
-                                            letterSpacing: "1px",
+                                            width: "100%",
 
                                         }}
+                                        className="print_header"
                                     >
-                                        WIP REPORT
-                                    </div>
-
-                                    {/* Content */}
-                                    <div
-                                        style={{
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center",
-                                            padding: "0px 15px",
-                                        }}
-                                    >
-                                        {/* Left Section */}
-                                        <div>
-                                            <div
-                                                style={{
-                                                    fontSize: "24px",
-                                                    fontWeight: "bold",
-
-                                                    color: "#000",
-                                                }}
-                                            >
-                                                {headerData?.CompanyFullName || ""}
-                                            </div>
-
-                                            <div
-                                                style={{
-                                                    fontSize: "13px",
-                                                    color: "#000",
-
-                                                }}
-                                            >
-                                                {headerData?.CompanyAddress || ""}
-                                            </div>
-                                            <div
-                                                style={{
-                                                    fontSize: "13px",
-                                                    color: "#000",
-
-                                                }}
-                                            >
-                                                {headerData?.CompanyAddress2 || ""}
-                                            </div>
-
-                                            <div
-                                                style={{
-                                                    fontSize: "13px",
-                                                    color: "#000",
-
-                                                }}
-                                            >
-                                                {headerData?.CompanyCity || ""}-{headerData?.CompanyPinCode || ""}, {headerData?.CompanyState || ""}({headerData?.CompanyCountry || ""})
-                                            </div>
-
-                                            <div
-                                                style={{
-                                                    fontSize: "13px",
-                                                    color: "#000",
-
-                                                }}
-                                            >
-                                                T {headerData?.CompanyTellNo || ""}
-                                            </div>
-
-                                            <div
-                                                style={{
-                                                    fontSize: "13px",
-
-                                                }}
-                                            >
-                                                {headerData?.CompanyEmail || ""} &nbsp; {headerData?.CompanyWebsite || ""}
-                                            </div>
-                                        </div>
-
-                                        {/* Right Logo */}
+                                        {/* Top Title Bar */}
                                         <div
                                             style={{
-                                                width: "90px",
-                                                height: "90px",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
+                                                background: "#9e9e9e",
+                                                color: "#fff",
+                                                fontWeight: "bold",
+                                                fontSize: "28px",
+                                                padding: "0px 15px",
+                                                letterSpacing: "1px",
+
                                             }}
                                         >
-                                            <img
-                                                src={headerData?.PrintLogo}
-                                                alt="ring"
-                                                style={{
-                                                    width: "70px",
-                                                    objectFit: "contain",
-                                                }}
-                                            />
+                                            WIP REPORT
                                         </div>
+
+                                        {/* Content */}
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                alignItems: "center",
+                                                padding: "0px 15px",
+                                            }}
+                                        >
+                                            {/* Left Section */}
+                                            <div>
+                                                <div
+                                                    style={{
+                                                        fontSize: "24px",
+                                                        fontWeight: "bold",
+
+                                                        color: "#000",
+                                                    }}
+                                                >
+                                                    {headerData?.CompanyFullName || ""}
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        fontSize: "13px",
+                                                        color: "#000",
+
+                                                    }}
+                                                >
+                                                    {headerData?.CompanyAddress || ""}
+                                                </div>
+                                                <div
+                                                    style={{
+                                                        fontSize: "13px",
+                                                        color: "#000",
+
+                                                    }}
+                                                >
+                                                    {headerData?.CompanyAddress2 || ""}
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        fontSize: "13px",
+                                                        color: "#000",
+
+                                                    }}
+                                                >
+                                                    {headerData?.CompanyCity || ""}-{headerData?.CompanyPinCode || ""}, {headerData?.CompanyState || ""}({headerData?.CompanyCountry || ""})
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        fontSize: "13px",
+                                                        color: "#000",
+
+                                                    }}
+                                                >
+                                                    T {headerData?.CompanyTellNo || ""}
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        fontSize: "13px",
+
+                                                    }}
+                                                >
+                                                    {headerData?.CompanyEmail || ""} &nbsp; {headerData?.CompanyWebsite || ""}
+                                                </div>
+                                            </div>
+
+                                            {/* Right Logo */}
+                                            <div
+                                                style={{
+                                                    width: "90px",
+                                                    height: "90px",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                }}
+                                            >
+                                                <img
+                                                    src={headerData?.PrintLogo}
+                                                    alt="ring"
+                                                    style={{
+                                                        width: "70px",
+                                                        objectFit: "contain",
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Bottom Border */}
+                                        <div
+                                            style={{
+                                                borderTop: "2px solid #d3d3d3",
+                                                margin: "0 15px",
+                                            }}
+                                        />
                                     </div>
 
-                                    {/* Bottom Border */}
-                                    <div
-                                        style={{
-                                            borderTop: "2px solid #d3d3d3",
-                                            margin: "0 15px",
-                                        }}
-                                    />
-                                </div>
+                                )}
+
                                 {filtered.map((item, index) => (
                                     <div
                                         key={index}
@@ -306,7 +354,7 @@ export default function WIPReport({ queries, headers }) {
                                             overflow: "hidden",
                                             // marginBottom: lineflag?"5px":"",
                                             marginBottom: lineflag && diaflag
-                                                ? "5px"
+                                                ? "4px"
                                                 : diaflag
                                                     ? "0px"
                                                     : lineflag

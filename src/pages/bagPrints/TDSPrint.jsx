@@ -10,6 +10,9 @@ import { GetFgSaleData } from "../../GlobalFunctions/GetFgSaleData";
 import { GetUniquejob } from "../../GlobalFunctions/GetUniqueJob";
 
 
+
+
+
 const borderStyle = {
     top: { style: "thin", color: { rgb: "000000" } },
     bottom: { style: "thin", color: { rgb: "000000" } },

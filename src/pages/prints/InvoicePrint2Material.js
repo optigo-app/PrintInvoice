@@ -122,6 +122,7 @@ const InvoicePrint2Material = ({
     (totalEtraTaxAmount || 0) +
     (taxAmont?.tax1Amount || 0) +
     (taxAmont?.tax2Amount || 0) +
+    (taxAmont?.deliverycharged || 0) +
     (taxAmont?.tax3Amount || 0);
   const LastGrandTotal = GrandTotal + (taxAmont?.AddLess || 0);
 
@@ -304,8 +305,8 @@ const InvoicePrint2Material = ({
                   <div key={i} className="disflx spbrlFt brBtom spfntbH">
                     <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
                     <div className="Sucol2_inv2 spbrRht">
-                      {e?.ItemName === "DIAMOND" ? `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}`:
-                        e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}`:
+                      {e?.ItemName === "DIAMOND" ? `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}` :
+                        e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}` :
                           e?.ItemName === "METAL" && e?.shape === "GOLD" ? "GOLD" :
                             e?.ItemName === "METAL" && e?.shape === "gold" ? "GOLD" :
                               e?.ItemName === "METAL" && e?.shape === "Gold" ? "GOLD" :
@@ -368,6 +369,9 @@ const InvoicePrint2Material = ({
                   </div>
                 )
               })}
+
+
+
               {extraTaxAmont?.length === 0 && (
                 <div className="disflx spfntbH pagBrkIsid">
                   <div className="taxwdth spbrlFt spbrRht"></div>
@@ -447,6 +451,22 @@ const InvoicePrint2Material = ({
                 </div>
               )}
 
+
+              {taxAmont?.deliverycharged > 0 && (
+                <div className="disflx spfntbH">
+
+
+                  <div className="taxwdth spbrlFt spbrRht"></div>
+                  <div className="taxwdth1 spbrRht">
+                    <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                  </div>
+                  <div className="taxwdth2 spbrRht">
+                    <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                  </div>
+
+                </div>
+              )}
+
               {/**Grand Total */}
               <div className="disflx spfntbH">
                 <div className={`taxwdth spbrlFt spbrRht ${taxAmont?.AddLess !== 0 && ("brTpm")}`} style={{ paddingLeft: "5px", paddingTop: "5px", alignContent: "end" }}>
@@ -491,7 +511,7 @@ const InvoicePrint2Material = ({
                 //   </div>
                 // )
                 (json0Data?.Notes || json0Data?.Declaration) && (
-                  <div className="brbxAll" style={{ borderTop: "none",padding:"5px" }}>
+                  <div className="brbxAll" style={{   padding: "5px" }}>
                     <div
                       className="spinst"
                       dangerouslySetInnerHTML={{

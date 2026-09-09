@@ -142,6 +142,7 @@ const InvoicePrint1Material = ({
     (taxAmont?.CGSTTotalAmount || 0) +
     (taxAmont?.SGSTTotalAmount || 0) +
     (taxAmont?.IGSTTotalAmount || 0) +
+    (taxAmont?.deliverycharged || 0) +
     (taxAmont?.tax1Amount || 0) +
     (taxAmont?.tax2Amount || 0) +
     (taxAmont?.tax3Amount || 0) +
@@ -546,6 +547,16 @@ const InvoicePrint1Material = ({
                     </div>
                   </div>
                 )}
+                {taxAmont?.deliverycharged !== 0 && (
+                                        <div className="disflx">
+                                          <div className="taxwdth1 spacLft2">
+                                            <p>{taxAmont?.modeofdelivery}</p>
+                                          </div>
+                                          <div className="taxwdth2">
+                                            <p>{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                                          </div>
+                                        </div>
+                                      )}
                 </div>
                 <div className="disflx brTpm">
                   <div className="taxwdth1 spfntBld spacLft2" style={{ alignItems: "center" }}>GRAND TOTAL</div>

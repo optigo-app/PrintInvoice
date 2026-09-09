@@ -124,8 +124,10 @@ const InvoicePrint4Material = ({
     (totalAmount || 0) +
     (taxAmont?.CGSTTotalAmount || 0) +
     (taxAmont?.SGSTTotalAmount || 0) +
+    (taxAmont?.IGSTTotalAmount || 0) +
     (taxAmont?.tax1Amount || 0) +
     (taxAmont?.tax2Amount || 0) +
+    (taxAmont?.deliverycharged || 0) +
     (taxAmont?.tax3Amount || 0);
 
   // console.log("taxAmont", taxAmont);
@@ -396,6 +398,21 @@ const InvoicePrint4Material = ({
                   )}
                 </div>
               </div>
+
+                {taxAmont?.deliverycharged > 0 && (
+                                            <div className="disflx spfntbH">
+                            
+                            
+                                              <div className="taxwdth spbrlFt spbrRht"></div>
+                                              <div className="taxwdth1 spbrRht">
+                                                <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                                              </div>
+                                              <div className="taxwdth2 spbrRht">
+                                                <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                                              </div>
+                            
+                                            </div>
+                                          )}
 
               {/**Grand Total */}
               <div className={`disflx spfntbH2 brBtom pagBrkIsid`}>

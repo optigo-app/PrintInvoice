@@ -38,6 +38,7 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     gold24Kt: 0,
     afterTaxAmt: 0,
     MakingAmount: 0,
+    totalFindingAmount: 0,
   });
   const [header, setHeader] = useState(true);
   const [makingColumShow, setMakingColumShow] = useState(false);
@@ -149,14 +150,14 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       materialId,
       arr
     );
-  
+
     const rateSumMap = {};
-  
+
     findArr.forEach((item) => {
       const { Rate, Wt, Amount, IsSolGem } = item;
-  
+
       const key = `${Rate}_${IsSolGem}`;
-  
+
       if (!rateSumMap[key]) {
         rateSumMap[key] = {
           Rate,
@@ -165,14 +166,14 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           totalAmount: 0,
         };
       }
-  
+
       rateSumMap[key].totalWeight += Number(Wt || 0);
       rateSumMap[key].totalAmount += Number(Amount || 0);
     });
-  
+
     return Object.values(rateSumMap);
   };
-  
+
 
   const countTotalAmount = (arr) => {
     const totalSum = arr.reduce(
@@ -181,7 +182,15 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     );
     return totalSum;
   };
-
+  const countTotalFindingAmount = (arr) => {
+    const totalSum = arr
+      ?.filter(
+        (item) => Number(item?.MasterManagement_DiamondStoneTypeid) === 5
+      )
+      ?.reduce((total, item) => total + Number(item?.Amount || 0), 0);
+  
+    return totalSum;
+  };
   const countTotal = (arr, taxJson) => {
     let resultObj = { ...total };
     arr.forEach((e, i) => {
@@ -206,6 +215,7 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       resultObj.goldFine += e?.convertednetwt;
       resultObj.goldAmt += e?.MetalAmount;
       resultObj.amount += +e?.TotalAmount;
+      resultObj.totalFindingAmount += +e?.totalFindingAmount;
     });
     resultObj.diaWt = +resultObj.diaWt.toFixed(3);
     // resultObj.afterTaxAmt = Math.round(resultObj.amount + sgstMinus + cgstMinus + igstMinus - Math.abs(taxJson?.AddLess));
@@ -238,14 +248,15 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     const rateSumMap = {};
     if (materialId === 1) {
       findArr.forEach((item) => {
-        const { Rate, Wt, Amount, IsSolGem } = item;
-    
+        const { Rate, Wt, Amount, IsSolGem,Shape_Code ,Quality_Code} = item;
+
         let record = json1Arr.find(
           (e) => e.SrJobno === item?.StockBarcode
         );
-    
-        const key = `${Rate}_${IsSolGem}`; // Separate Diamond & Solitaire
-    
+
+        // const key = `${Rate}_${IsSolGem}`; // Separate Diamond & Solitaire
+        const key = `${Quality_Code}_${IsSolGem}`; // Separate Diamond & Solitaire
+
         if (!rateSumMap[key]) {
           rateSumMap[key] = {
             totalWeight: 0,
@@ -256,11 +267,11 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             IsSolGem,
           };
         }
-    
+
         rateSumMap[key].totalWeight += Number(Wt || 0);
         rateSumMap[key].totalAmount += Number(Amount || 0);
       });
-    
+
       const result = Object.values(rateSumMap).map((item) => ({
         rate: item.rate,
         totalWeight: item.totalWeight.toFixed(3),
@@ -269,14 +280,14 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         discount: item.discount,
         IsSolGem: item.IsSolGem,
       }));
-    
+
       let obj = { ...lastDiamondTableTotal };
-    
+
       result.forEach((e) => {
         obj.diaCtw += +e.totalWeight;
         obj.diamondAmount += +e.totalAmount;
       });
-    
+
       setLastDiamondTableTotal(obj);
       setLastDiamondTable(result);
     }
@@ -317,13 +328,13 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     if (materialId === 2) {
       findArr.forEach((item) => {
         const { Rate, Wt, Amount, IsSolGem } = item;
-    
+
         let record = json1Arr.find(
           (e) => e.SrJobno === item?.StockBarcode
         );
-    
+
         const key = `${Rate}_${IsSolGem}`;
-    
+
         if (!rateSumMap[key]) {
           rateSumMap[key] = {
             rate: Rate,
@@ -334,11 +345,11 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             discount: record?.Discount || 0,
           };
         }
-    
+
         rateSumMap[key].totalWeight += Number(Wt || 0);
         rateSumMap[key].totalAmount += Number(Amount || 0);
       });
-    
+
       const result = Object.values(rateSumMap).map((item) => ({
         rate: item.rate,
         totalWeight: item.totalWeight.toFixed(3),
@@ -347,14 +358,14 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         discount: item.discount,
         IsSolGem: item.IsSolGem,
       }));
-    
+
       let obj = { ...lastColorStoneTableTotal };
-    
+
       result.forEach((e) => {
         obj.clrCtw += +e.totalWeight;
         obj.colorStoneAmount += +e.totalAmount;
       });
-    
+
       setLastColorStoneTableTotal(obj);
       setLastColorStoneTable(result);
     }
@@ -365,9 +376,12 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     let json1Arr = [];
     datas?.BillPrint_Json1.forEach((e, i) => {
       let findMaterials = findMaterial(e.SrJobno, datas.BillPrint_Json2);
+      
+      console.log("TCL: loadData -> findMaterials", findMaterials)
       let diamondsRate = countDiamondRate(1, findMaterials);
       let colorStoneRate = countDiamondRate(2, findMaterials);
       let totalAmount = countTotalAmount(findMaterials);
+      let totalFindingAmount = countTotalFindingAmount(findMaterials);
       let obj = { ...e };
       obj.otherAmountDetail =
         e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling;
@@ -376,6 +390,7 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       obj.totalAmount = totalAmount;
       obj.SettingAmount = e?.SettingAmount;
       obj.SettingRate = e?.SettingRate;
+      obj.totalFindingAmount = totalFindingAmount;
       json1Arr.push(obj);
     });
 
@@ -443,6 +458,7 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           MetalAmount: key6Value,
           tunch: key7Value,
           pureWt: key8Value,
+          totalFindingAmount: obj?.totalFindingAmount,
         });
       } else {
         result[foundIndex].fineWt += key2Value;
@@ -452,6 +468,7 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         result[foundIndex].MetalAmount += key6Value;
         result[foundIndex].tunch = key7Value;
         result[foundIndex].pureWt += key8Value;
+        result[foundIndex].totalFindingAmount += obj?.totalFindingAmount;
       }
     });
     // let findGold24K = result.reduce((sum, item) => sum + item?.fineWt, 0)
@@ -486,11 +503,14 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     setMetaltype(result);
     let object = { ...metaltypeSum };
     result.forEach((e, i) => {
+      
+      console.log("TCL: loadData -> eeeeeeeeeeeeee", e)
       object.grosswt += e?.grosswt;
       object.NetWt += e?.NetWt;
       object.pureWt += e?.pureWt;
-      object.MetalAmount += e?.MetalAmount;
+      object.MetalAmount += e?.MetalAmount + Number(e?.totalFindingAmount);
       object.fineWt += e?.fineWt;
+
     });
     setMetaltypeSum(object);
     lastDiamondTableFunc(1, datas?.BillPrint_Json2, json1Arr);
@@ -708,7 +728,7 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   console.log("billPrintJson", billPrintJson);
   // console.log("summaryDetail", summaryDetail);
   // console.log("lastColorStoneTable", lastColorStoneTable);
-  // console.log("lastDiamondTable", lastDiamondTable);
+  console.log("lastDiamondTable", lastDiamondTable);
   console.log("sortedData", sortedData);
   // console.log("taxes", taxes);
 
@@ -716,47 +736,56 @@ const Summary4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
     const result = {};
     let total = {
-        Gwt: 0,
-        NetWt: 0,
-        PureWt: 0,
-        Amount: 0
+      Gwt: 0,
+      NetWt: 0,
+      PureWt: 0,
+      Amount: 0
     };
 
     BillPrint_Json1.forEach(item => {
 
-        const key = item.MetalTypePurity + "_" + item.Tunch;
+      
+      console.log("TCL: getTunchWiseSummary -> itemitemitemitemitemitemitemitemitemitem",item )
 
-        if (!result[key]) {
-            result[key] = {
-                MetalType: item.MetalTypePurity,
-                Gwt: 0,
-                NetWt: 0,
-                Tunch: item.Tunch,
-                PureWt: 0,
-                GoldAmount: 0
-            };
-        }
+      const key = item.MetalTypePurity + "_" + item.Tunch;
 
-        result[key].Gwt += Number(item.grosswt || 0);
-        result[key].NetWt += Number(item.NetWt || 0);
-        result[key].PureWt += Number(item.PureNetWt || 0);
-        result[key].GoldAmount += Number(item.MetalAmount || 0);
+      if (!result[key]) {
+        result[key] = {
+          MetalType: item.MetalTypePurity,
+          Gwt: 0,
+          NetWt: 0,
+          Tunch: item.Tunch,
+          PureWt: 0,
+          GoldAmount: 0
+        };
+      }
 
-        total.Gwt += Number(item.grosswt || 0);
-        total.NetWt += Number(item.NetWt || 0);
-        total.PureWt += Number(item.PureNetWt || 0);
-        total.Amount += Number(item.MetalAmount || 0);
+      result[key].Gwt += Number(item.grosswt || 0);
+      result[key].NetWt += Number(item.NetWt || 0);
+      // result[key].PureWt += Number(item.PureNetWt || 0);
+      result[key].PureWt += Number((Number(item.NetWt) * Number(item.Tunch))/100 || 0);
+      result[key].GoldAmount += Number(item.MetalAmount + item.totalFindingAmount || 0);
+
+      total.Gwt += Number(item.grosswt || 0);
+      total.NetWt += Number(item.NetWt || 0);
+      // total.PureWt += Number(item.PureNetWt || 0);
+      total.PureWt += Number((Number(item.NetWt) * Number(item.Tunch))/100 || 0);
+      total.Amount += Number(item.MetalAmount + item.totalFindingAmount  || 0);
     });
 
     return {
-        summary: Object.values(result),
-        total: total
+      summary: Object.values(result),
+      total: total
     };
-}
+  }
 
-const metalSummarey=getTunchWiseSummary(BillPrintJson1);
+  const metalSummarey = getTunchWiseSummary(BillPrintJson1);
+
+  const totalGSTTaxAmount =
+  taxes?.reduce((total, e) => total + Number(e?.amount || 0), 0) || 0;
 
 
+console.log("TCL: totaltotal",total )
   return (
     <>
       {loader ? (
@@ -830,7 +859,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                   <p className="address_para_sum4 lh-1 pb-1">
                     {billPrintJson?.CompanyCity}-{billPrintJson?.CompanyPinCode},{" "}
                     {billPrintJson?.CompanyState}{" "}
-                    {billPrintJson?.CompanyCountry}{" "}
+                    ({billPrintJson?.CompanyCountry}{" "})
                   </p>
                   <p className="address_para_sum4 lh-1 pb-1">
                     T {billPrintJson?.CompanyTellNo} | TOLL FREE{" "}
@@ -882,7 +911,8 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                 <div className="invoice_text_sum4">
                   <h2>
                     {" "}
-                    {atob(evn) !== "sale" && "APPROVAL"} INVOICE# :{" "}
+                    {/* {atob(evn) !== "sale" && "APPROVAL"} INVOICE# :{" "} */}
+                    {atob(evn) !== "sale" && "APPROVAL"} PKG LIST# :{" "}
                     <span>{billPrintJson?.InvoiceNo}</span>
                   </h2>
                 </div>
@@ -1005,6 +1035,8 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                       return a.J_JobNo - b.J_JobNo;
                     })
                     .map((e, i) => {
+
+                      console.log("TCL:eeeee ", e)
                       return (
                         <div className="d-flex border-bottom" key={i}>
                           <div className="border-start text-center border-end summury4_col1">
@@ -1012,13 +1044,13 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                             <p> {1 + i} </p>{" "}
                           </div>
                           <div className="border-end summury4_col2 p-1">
-                            <div style={{display:'flex',justifyContent:"space-between"}}>
-                            <p className="fw-bold">{e?.SrJobno} - </p>
-                            {e?.Categoryname && (
-                              <p className="fw-bold design_name_show" style={{wordBreak:'break-all'}}>
-                                {e?.Categoryname}
-                              </p>
-                            )}
+                            <div style={{ display: 'flex', justifyContent: "space-between",flexWrap:"wrap" }}>
+                              <p className="fw-bold">{e?.SrJobno} - </p>
+                              {e?.Categoryname && (
+                                <p className="fw-bold design_name_show" style={{ wordBreak: 'break-all' }}>
+                                  {e?.Categoryname}
+                                </p>
+                              )}
                             </div>
                             {image && (
                               <div
@@ -1074,7 +1106,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                               e.diamondsRate.map((ele, indd) => {
                                 return (
                                   <p key={indd}>
-                                    {ele?.IsSolGem===1? "S:":""}
+                                    {ele?.IsSolGem === 1 ? "S:" : ""}
                                     {fixedValues(ele?.totalWeight, 3)}
                                   </p>
                                 );
@@ -1082,11 +1114,13 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                           </div>
                           <div className={`border-end p-1 text-end ${makingColumShow ? "summury4_col5" : "summury4_col5m"}`}>
                             {" "}
+
+                            {console.log("TCL: e?.diamondsRate", e?.diamondsRate)}
                             {e?.diamondsRate.length > 0 &&
                               e.diamondsRate.map((ele, indd) => {
                                 return (
                                   <p key={indd}>
-                                    {NumberWithCommas(ele?.rate, 2)}
+                                    {NumberWithCommas(ele?.Rate, 2)}
                                   </p>
                                 );
                               })}
@@ -1126,7 +1160,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                               e.colorStoneRate.map((ele, indd) => {
                                 return (
                                   <p key={indd}>
-                                    {ele?.IsSolGem===1? "G:":""}
+                                    {ele?.IsSolGem === 1 ? "G:" : ""}
                                     {fixedValues(ele?.totalWeight, 3)}
                                   </p>
                                 );
@@ -1186,7 +1220,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                             <p>
                               {" "}
                               {e?.MetalAmount !== undefined &&
-                                NumberWithCommas(e?.MetalAmount, 2)}{" "}
+                                NumberWithCommas(e?.MetalAmount + e?.totalFindingAmount, 2)}{" "}
                             </p>{" "}
                           </div>
                           <div
@@ -1317,7 +1351,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                     style={{ display: "flex", justifyContent: "flex-end" }}
                   >
                     {" "}
-                    <p> {NumberWithCommas(total.goldAmt, 2)} </p>{" "}
+                    <p> {NumberWithCommas(total.goldAmt + total.totalFindingAmount, 2)} </p>{" "}
                   </div>
                   <div
                     className={`p-1 pe-2 border-end text-end bg_total_sum4 fw-bold  ${makingColumShow ? "summury4_col17" : "summury4_col17m"
@@ -1329,30 +1363,31 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                   </div>
                 </div>
                 <div className="d-flex mb-1">
-                  <div className="sgst_sec_sum4 border">
+                  <div className="sgst_sec_sum4 border" style={{ width: "100%" }}>
                     <div className="bg_total_sum4 fw-bold ps-1 border-bottom mb-2 Summary_Detail_title">
                       Summary Detail
                     </div>
-                    <div className="d-flex flex-wrap">
+                    <div className="d-flex " style={{ gap: "10px" }}>
                       {summaryDetail?.length > 0 &&
-                        summaryDetail?.map((elem, ind) => {
-                          return (
-                            <div
-                              className="amazon_sum4 d-flex ps-2 pb-2"
-                              key={ind}
-                            >
+                        [...summaryDetail]
+                          .sort((a, b) => Number(a.value) - Number(b.value))
+                          .map((elem, ind) => {
+                            return (
                               <div
-                                className="amazon_text_sum4 pe-1"
-                                style={{ minWidth: "100px" }}
+                                className="d-flex ps-2 pb-2"
+                                style={{ gap: "5px" }}
+                                key={ind}
                               >
-                                {elem.name}
+                                <div className="amazon_text_sum4 pe-1">
+                                  {elem.name}
+                                </div>
+
+                                <div className="fw-bold amazon_number_sum4">
+                                  : {elem.value}
+                                </div>
                               </div>
-                              <div className="fw-bold amazon_number_sum4">
-                                : {elem.value}
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
                     </div>
                   </div>
 
@@ -1385,7 +1420,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                 <div className="total_sgst_sum4 mt-1 w-100 border bg_total_sum4 mb-1  d-flex">
                   <div className="total_sgst_text_sum4">
                     <p
-                      className="fw-bold summury4_total_font"
+                      className="fw-bold summury4_total_font sum4_table div"
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -1397,15 +1432,15 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                     </p>
                   </div>
                   <div className="total_sgst_number_sum4">
-                    <div className="d-flex justify-content-between">
-                      <p className="ps-2">CASH :</p>
-                      <p className="pe-2 fw-bold">
+                    <div className="d-flex justify-content-between sum4_table div">
+                      <p className="ps-2 sum4_table div">CASH :</p>
+                      <p className="pe-2 fw-bold sum4_table div">
                         {NumberWithCommas(total?.afterTaxAmt, 2)}
                       </p>
                     </div>
                     <div className="d-flex justify-content-between">
-                      <p className="ps-2">Gold in 24K :</p>
-                      <p className="pe-2 fw-bold">
+                      <p className="ps-2 sum4_table div">Gold in 24K :</p>
+                      <p className="pe-2 fw-bold sum4_table div">
                         {billPrintJson?.MetalRate24K == 0
                           ? fixedValues(total.goldFine, 3)
                           : // fixedValues(totalSummary?.gold24Kt, 3)
@@ -1467,29 +1502,29 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                         <div className="d-flex w-100">
                           <div className="w-50 fw-bold ps-2">DIAMOND WT</div>
                           <div className="w-50 text-end pe-2">
-                             {NumberWithCommas(result?.mainTotal?.diamonds?.Pcs -result?.mainTotal?.solitaire?.Pcs, 0)} / {NumberWithCommas(result?.mainTotal?.diamonds?.Wt - result?.mainTotal?.solitaire?.Wt, 3)} cts
-                                                   
+                            {NumberWithCommas(result?.mainTotal?.diamonds?.Pcs - result?.mainTotal?.solitaire?.Pcs, 0)} / {NumberWithCommas(result?.mainTotal?.diamonds?.Wt - result?.mainTotal?.solitaire?.Wt, 3)} cts
+
                           </div>
                         </div>
                         <div className="d-flex w-100">
                           <div className="w-50 fw-bold ps-2">SOLITAIRE WT</div>
                           <div className="w-50 text-end pe-2">
-                          {result?.mainTotal?.solitaire?.Pcs  } /{" "}
-                          {result?.mainTotal?.solitaire?.Wt?.toFixed(3)} cts
+                            {result?.mainTotal?.solitaire?.Pcs} /{" "}
+                            {result?.mainTotal?.solitaire?.Wt?.toFixed(3)} cts
                           </div>
                         </div>
                         <div className="d-flex w-100">
                           <div className="w-60 fw-bold ps-2">STONE WT</div>
                           <div className="w-40 text-end pe-2">
-                          {result?.mainTotal?.colorstone?.Pcs - result?.mainTotal?.gemstone?.Pcs} /{" "}
-                          {(result?.mainTotal?.colorstone?.Wt - result?.mainTotal?.gemstone?.Wt)?.toFixed(3)} cts
+                            {result?.mainTotal?.colorstone?.Pcs - result?.mainTotal?.gemstone?.Pcs} /{" "}
+                            {(result?.mainTotal?.colorstone?.Wt - result?.mainTotal?.gemstone?.Wt)?.toFixed(3)} cts
                           </div>
                         </div>
                         <div className="d-flex w-100 mb-1">
                           <div className="w-50 fw-bold ps-2">GEMSTONE WT</div>
                           <div className="w-50 text-end pe-2">
-                          {result?.mainTotal?.gemstone?.Pcs} /{" "}
-                          {result?.mainTotal?.gemstone?.Wt?.toFixed(3)} cts
+                            {result?.mainTotal?.gemstone?.Pcs} /{" "}
+                            {result?.mainTotal?.gemstone?.Wt?.toFixed(3)} cts
                           </div>
                         </div>
                       </div>
@@ -1498,7 +1533,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                           <div className="w-50 fw-bold ps-2">GOLD</div>
                           <div className="w-50 text-end pe-2">
                             {NumberWithCommas(
-                              total.goldAmt,
+                              total.goldAmt + total.totalFindingAmount,
                               2
                             )}
                           </div>
@@ -1518,37 +1553,37 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                         <div className="d-flex w-100">
                           <div className="w-50 fw-bold ps-2">DIAMOND</div>
                           <div className="w-50 text-end pe-2">
-                           {formatAmount(
-                                                       result?.mainTotal?.diamonds?.Amount - result?.mainTotal?.solitaire?.Amount /
-                                                       result?.header?.CurrencyExchRate
-                               ,2)}
+                            {formatAmount(
+                              result?.mainTotal?.diamonds?.Amount - result?.mainTotal?.solitaire?.Amount /
+                              result?.header?.CurrencyExchRate
+                              , 2)}
                           </div>
                         </div>
                         <div className="d-flex w-100">
                           <div className="w-50 fw-bold ps-2">SOLITAIRE</div>
                           <div className="w-50 text-end pe-2">
-                             {formatAmount(
-                                                        result?.mainTotal?.solitaire?.Amount /
-                                                        result?.header?.CurrencyExchRate
-                                                      ,2)}
+                            {formatAmount(
+                              result?.mainTotal?.solitaire?.Amount /
+                              result?.header?.CurrencyExchRate
+                              , 2)}
                           </div>
                         </div>
                         <div className="d-flex w-100">
                           <div className="w-50 fw-bold ps-2">CST</div>
                           <div className="w-50 text-end pe-2">
-                             {formatAmount(
-                                                       result?.mainTotal?.colorstone?.Amount - result?.mainTotal?.gemstone?.Amount/
-                                                       result?.header?.CurrencyExchRate
-                                                     ,2)}
+                            {formatAmount(
+                              result?.mainTotal?.colorstone?.Amount - result?.mainTotal?.gemstone?.Amount /
+                              result?.header?.CurrencyExchRate
+                              , 2)}
                           </div>
                         </div>
                         <div className="d-flex w-100">
                           <div className="w-50 fw-bold ps-2">GEMSTONE</div>
                           <div className="w-50 text-end pe-2">
                             {formatAmount(
-                                                        result?.mainTotal?.gemstone?.Amount /
-                                                        result?.header?.CurrencyExchRate
-                                                      ,2)}
+                              result?.mainTotal?.gemstone?.Amount /
+                              result?.header?.CurrencyExchRate
+                              , 2)}
                           </div>
                         </div>
                         <div className="d-flex w-100">
@@ -1561,6 +1596,12 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                           <div className="w-50 fw-bold ps-2">OTHER</div>
                           <div className="w-50 text-end pe-2">
                             {NumberWithCommas(total.otherAmt, 2)}
+                          </div>
+                        </div>
+                        <div className="d-flex w-100 mb-2">
+                          <div className="w-50 fw-bold ps-2">GST</div>
+                          <div className="w-50 text-end pe-2">
+                            {NumberWithCommas(totalGSTTaxAmount, 2)}
                           </div>
                         </div>
                         <div className="d-flex w-100 mb-2">
@@ -1788,7 +1829,7 @@ const metalSummarey=getTunchWiseSummary(BillPrintJson1);
                         </div>
                         <div className="goldPriceSum4 border-end d-flex align-items-center justify-content-center pe-2 fw-bold"></div>
                         <div className="goldAmtSum4 d-flex align-items-center justify-content-center pe-2 fw-bold">
-                          {NumberWithCommas(metaltypeSum?.MetalAmount, 2)}
+                          {NumberWithCommas(metaltypeSum?.MetalAmount , 2)}
                         </div>
                       </div>
                     </div>

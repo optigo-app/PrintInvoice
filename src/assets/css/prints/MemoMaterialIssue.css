@@ -58,13 +58,18 @@
   .bold {
     font-weight: bold;
   }
-
+.font-print{
+  font-size: 13px ;
+}
   @media print {
     .containerMemo {
         width: 100% !important;
     }
     .print_btn{
         display: none !important;
+    }
+    .font-print{
+      font-size: 11px !important;
     }
 
   }

@@ -182,7 +182,7 @@ const TaxInvoiceAMaterial = ({
   
   
 
-  const amount = Number(summary?.totalAmount + totalEtraTaxAmount || 0);
+  const amount = Number(summary?.totalAmount + totalEtraTaxAmount + taxAmont?.deliverycharged || 0);
   const rupees = Math.floor(amount);
   const paise = Math.round((amount - rupees) * 100);
   const rupeesInWords = toWords.convert(rupees);
@@ -754,6 +754,14 @@ const TaxInvoiceAMaterial = ({
                       </div>
                     )}
 
+{taxAmont?.deliverycharged  !== 0 && (
+                      <div style={{display: "flex", justifyContent: "space-between", borderBottom: "1px solid green", paddingRight: "10px",}}> 
+                        <p style={{ fontSize: "9px", paddingTop: "1.5px"}}>{taxAmont?.modeofdelivery}</p>
+                        <p style={{ fontWeight: "bold" }}>{formatAmount(taxAmont?.deliverycharged,2)}</p>
+                      </div>
+                    )}
+
+ 
                     <div
                       style={{
                         display: "flex",
@@ -766,7 +774,7 @@ const TaxInvoiceAMaterial = ({
                         <b>
                           {" "}
                           {formatAmount(
-                            summary?.totalAmount + totalEtraTaxAmount + taxAmont?.totaltaxAmount -totalDiscountAMT
+                            summary?.totalAmount + totalEtraTaxAmount + taxAmont?.deliverycharged+taxAmont?.totaltaxAmount -totalDiscountAMT
                           )}
                         </b>
                       </p>
