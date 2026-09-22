@@ -27,6 +27,16 @@ const AllDesignBagPrint2 = () => {
     rfbag: queryParams?.rfbag,
     spno: queryParams?.spno,
     wip_id: queryParams?.wip_id,
+    DP_OrderBy1: queryParams?.DP_OrderBy1,
+    DP_PageSize1: queryParams?.DP_PageSize1,
+    DP_CurrentPage1: queryParams?.DP_CurrentPage1,
+    WhereClause1: queryParams?.WhereClause1,
+    apiurl: queryParams?.apiurl,
+    etp: queryParams?.etp,
+    companyname: queryParams?.companyname,
+    manufacturer: queryParams?.manufacturer,
+    fromdate: queryParams?.fromdate,
+    todate: queryParams?.todate,
   };
   const headers = {
     "Content-Type": "application/json",

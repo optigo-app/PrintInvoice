@@ -27,6 +27,7 @@ const DetailPrint10 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const [loader, setLoader] = useState(true);
   const [diamondWise, setDiamondWise] = useState([]);
   const [imgFlag, setImgFlag] = useState(true);
+  const [remarksFlag, setRemarksFlag] = useState(false);
   const [findingRateFlag, setFindingRateFlag] = useState(false);
 
   const [findingFlag, setFindingFlag] = useState(false);
@@ -223,6 +224,13 @@ const DetailPrint10 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       setImgFlag(true);
     }
   };
+  const handleCheckboxRemarks = () => {
+    if (remarksFlag) {
+      setRemarksFlag(false);
+    } else {
+      setRemarksFlag(true);
+    }
+  };
 
   const handleCheckboxFindingRate = () => {
     if (findingRateFlag) {
@@ -317,6 +325,19 @@ const DetailPrint10 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             <>
               <div className="containerdp10 pab60_dp10">
                 <div className="d-flex justify-content-end align-items-center hidebtndp10 mb-4">
+                <input
+                    type="checkbox"
+                    id="imghideshow"
+                    className="mx-1"
+                    checked={remarksFlag}
+                    onChange={handleCheckboxRemarks}
+                  />
+                  <label
+                    htmlFor="imghideshow"
+                    className="me-3 user-select-none"
+                  >
+                   Remarks
+                  </label>
                   <input
                     type="checkbox"
                     id="imghideshow"
@@ -865,16 +886,21 @@ const DetailPrint10 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                   })}
                                 </div>
                               )}
-                              <div className="p-2 px-1">
-                                {e?.JobRemark !== "" ? (
-                                  <>
-                                    <b className="fsgdp10">Remark : </b>{" "}
-                                    {e?.JobRemark}
-                                  </>
-                                ) : (
-                                  ""
-                                )}{" "}
-                              </div>
+
+                              {remarksFlag &&(
+                                 <div className="p-2 px-1">
+                                 {e?.QuoteRemark !== "" ? (
+                                   <>
+                                     <b className="fsgdp10">Remark : </b>{" "}
+                                     {e?.QuoteRemark}
+                                   </>
+                                 ) : (
+                                   ""
+                                 )}{" "}
+                               </div>
+
+                              )}
+                             
                             </div>
                             <div
                               className="tbcol3dp10"

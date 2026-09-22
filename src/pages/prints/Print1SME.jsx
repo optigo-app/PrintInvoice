@@ -27,6 +27,7 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const [loader, setLoader] = useState(true);
     const [summary, setsummary_details] = useState([]);
     const [removeclass, setremoveclass] = useState(null);
+    const [moreDetails, setMoreDetails] = useState(false);
 
     useEffect(() => {
         const sendData = async () => {
@@ -68,9 +69,9 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         );
         let arr = [];
         datas?.resultArray?.forEach((a) => {
-            let obj = {...a};
+            let obj = { ...a };
             obj?.metal?.forEach((al) => {
-                if(obj?.SrJobno === al?.StockBarcode){
+                if (obj?.SrJobno === al?.StockBarcode) {
                     obj.metal_color_code = al?.MetalColorCode
                 }
             })
@@ -128,24 +129,52 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         }, 0);
     };
 
-  
+    const handleChangeMoreDetails = (e) => {
+        moreDetails ? setMoreDetails(false) : setMoreDetails(true);
+    };
+
+
     return (
         <>
             {loader ? <Loader /> : msg === '' ? <div><div className='container_qp1'>
                 <div className='d_flex_qp1 flex_direction_colum_qp1 main_qp1'>
-                    <div className='d_flex_qp1 print_btn_qp1'>
-                        <div className='printbtn_qp1 print_btn_qp1 br_btn1_smp' onClick={handlePrintwithoutprice}>Print WithOut Price</div>
-                        <div className='printbtn2_qp1 print_btn_qp1 br_btn2_smp' onClick={handlePrintwithprice}>Print With Price</div>
-                    </div>
-                    <div className='d_flex_qp1 pb-1 pt-1 ps-4'>
-                        <div>{(atob(evn))?.toUpperCase() === 'SALE' ? 'INVOICE NO' : (atob(evn))?.toUpperCase()}# :</div>
-                        <div className='quoteno_qp1 font_bold_qp1'>{result?.header?.InvoiceNo?.toUpperCase()}</div>
-                        <div>Customer :</div>
-                        <div className='quoteno_qp1 font_bold_qp1'>{result?.header?.Customercode}</div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div>
+                            <div className='d_flex_qp1 print_btn_qp1'>
+                                <div className='printbtn_qp1 print_btn_qp1 br_btn1_smp' onClick={handlePrintwithoutprice}>Print WithOut Price</div>
+                                <div className='printbtn2_qp1 print_btn_qp1 br_btn2_smp' onClick={handlePrintwithprice}>Print With Price</div>
+                            </div>
+                            <div className='d_flex_qp1 pb-1 pt-1 ps-4'>
+                                <div>{(atob(evn))?.toUpperCase() === 'SALE' ? 'INVOICE NO' : (atob(evn))?.toUpperCase()}# :</div>
+                                <div className='quoteno_qp1 font_bold_qp1'>{result?.header?.InvoiceNo?.toUpperCase()}</div>
+                                <div>Customer :</div>
+                                <div className='quoteno_qp1 font_bold_qp1'>{result?.header?.Customercode}</div>
+                            </div>
+                        </div>
+                        <div>
+                            {/* <div className="form-check pe-3 d-none-print">
+                                <input
+                                    className="form-check-input"
+                                    id="companyDetails"
+                                    type="checkbox"
+                                    checked={moreDetails}
+                                    onChange={handleChangeMoreDetails}
+                                />
+                                <label
+                                    className="form-check-label pt-1"
+                                    htmlFor="flexCheckDefault"
+                                    for="companyDetails"
+                                >
+                                    More Details
+                                </label>
+                            </div> */}
+
+                        </div>
                     </div>
                     <div className='d-flex flex-wrap justify-content-start card_container_qp1'>
                         {result?.resultArray?.map((res, i) => {
-                            
+
+
                             return (
                                 <div className='main_div_qp1' key={i}>
                                     <div className='itemdiv_qp1 b_t_qp1'>
@@ -160,7 +189,7 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             />
                                         </div>
                                         <div className='d_flex_qp1 justify_between_qp1'>
-                                            <div>Sr.No. { i + 1}</div>
+                                            <div>Sr.No. {i + 1}</div>
                                             <div>{res?.designno}</div>
                                         </div>
                                         <div className={removeclass === false ? "j_h_qp1 d_flex_qp1 font_bold_qp1 main_width_qp1 text_center_qp1" : 'd_flex_qp1 font_bold_qp1 main_width_qp1 text_center_qp1'}>
@@ -170,9 +199,9 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         </div>
                                         <div>
                                             <div className={removeclass === false ? "j_qp1 d_flex_qp1 text_end_qp1" : 'd_flex_qp1 text_end_qp1'}>
-                                            <div  className='child1_w_qp1 text_start_qp1'>
-                                                {res?.MetalType} {res?.MetalPurity} &nbsp;
-                                                {(res?.metal_color_code === '' || res?.metal_color_code === undefined) ? res?.MetalColor : res?.metal_color_code}</div>
+                                                <div className='child1_w_qp1 text_start_qp1'>
+                                                    {res?.MetalType} {res?.MetalPurity} &nbsp;
+                                                    {(res?.metal_color_code === '' || res?.metal_color_code === undefined) ? res?.MetalColor : res?.metal_color_code}</div>
                                                 {/* {res?.metal?.map((m, ind) => {
                                                     return (
                                                         <div key={ind} className='child1_w_qp1 text_start_qp1'>{res?.MetalType} {res?.MetalPurity} {m?.MetalColorCode}</div>
@@ -185,24 +214,58 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             </div>
                                             <div className={removeclass === false ? "j_qp1 d_flex_qp1 text_end_qp1" : 'd_flex_qp1 text_end_qp1'}>
                                                 <div className='child1_w_qp1 text_start_qp1'>Diamond</div>
-                                                <div className='child2_w_qp1'>{res.totals?.diamonds?.Wt?.toFixed(2)}</div>
+                                                <div className='child2_w_qp1'>{res.totals?.diamonds?.Wt?.toFixed(2)} / {res?.totals?.diamonds?.Pcs}</div>
                                                 <div className={removeclass === false ? "print_btn_qp1" : ""}><div className='child3_w_qp1'>{formatAmount((res?.totals?.diamonds?.Amount / result?.header?.CurrencyExchRate))}</div></div>
                                             </div>
                                             <div className={removeclass === false ? "j_qp1 d_flex_qp1 text_end_qp1" : 'd_flex_qp1 text_end_qp1'}>
                                                 <div className='child1_w_qp1 text_start_qp1'>Color Stone</div>
-                                                <div className='child2_w_qp1'>{res.totals?.colorstone?.Wt?.toFixed(2)}</div>
+                                                <div className='child2_w_qp1'>{res.totals?.colorstone?.Wt?.toFixed(2)} / {res?.totals?.colorstone?.Pcs}</div>
                                                 <div className={removeclass === false ? "print_btn_qp1" : ""}><div className=' child3_w_qp1'>{formatAmount((res?.totals?.colorstone?.Amount / result?.header?.CurrencyExchRate))}</div></div>
                                             </div>
-                                            <div className='d_flex_qp1 text_end_qp1'>
-                                                <div className='child1_w_qp1 text_start_qp1'>Labour</div>
-                                                <div className='child2_w_qp1'></div>
-                                                <div className='child3_w_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{formatAmount(((res?.MakingAmount + res?.totals?.colorstone?.SettingAmount + res?.totals?.diamonds?.SettingAmount) / result?.header?.CurrencyExchRate))}</div></div>
-                                            </div>
-                                            <div className='d_flex_qp1 text_end_qp1'>
-                                                <div className='child1_w_qp1 text_start_qp1'>Other</div>
-                                                <div className='child2_w_qp1'></div>
-                                                <div className='child3_w_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{formatAmount(((res?.OtherCharges +  res?.TotalDiamondHandling + res?.MiscAmount) / result?.header?.CurrencyExchRate))}</div></div>
-                                            </div>
+                                            {moreDetails && (
+                                                <>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Po</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{res?.PO}</div></div>
+                                                    </div>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Pro.id</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{res?.productid}</div></div>
+                                                    </div>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Lineid</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1 font_bold_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{res?.lineid}</div></div>
+                                                    </div>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Cert</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1 font_bold_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{res?.CertificateNo}</div></div>
+                                                    </div>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Size</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1 font_bold_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{res?.Size}</div></div>
+                                                    </div>
+                                                </>
+                                            )}
+                                            {!moreDetails && (
+                                                <>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Labour</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{formatAmount(((res?.MakingAmount + res?.totals?.colorstone?.SettingAmount + res?.totals?.diamonds?.SettingAmount) / result?.header?.CurrencyExchRate))}</div></div>
+                                                    </div>
+                                                    <div className='d_flex_qp1 text_end_qp1'>
+                                                        <div className='child1_w_qp1 text_start_qp1'>Other</div>
+                                                        <div className='child2_w_qp1'></div>
+                                                        <div className='child3_w_qp1'><div className={removeclass === false ? "print_btn_qp1" : ""}>{formatAmount(((res?.OtherCharges + res?.TotalDiamondHandling + res?.MiscAmount) / result?.header?.CurrencyExchRate))}</div></div>
+                                                    </div>
+
+                                                </>
+                                            )}
                                             <div className='d_flex_qp1 text_end_qp1'>
                                                 <div className='child1_w_qp1 text_start_qp1'>Total</div>
                                                 <div className='child2_w_qp1'></div>
@@ -262,11 +325,11 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                         <p>{result?.header?.AddLess >= 0 ? "Add" : "Less"}</p>
                                                     </div>
                                                     <div className='padding_right_qp1 text_end_qp1'>
-                                                        <p>{formatAmount(((result?.mainTotal?.MetalAmount + result?.mainTotal?.finding?.Amount)/result?.header?.CurrencyExchRate))}</p>
+                                                        <p>{formatAmount(((result?.mainTotal?.MetalAmount + result?.mainTotal?.finding?.Amount) / result?.header?.CurrencyExchRate))}</p>
                                                         <p>{formatAmount((result?.mainTotal?.diamonds?.Amount / result?.header?.CurrencyExchRate))}</p>
                                                         <p>{formatAmount((result?.mainTotal?.colorstone?.Amount / result?.header?.CurrencyExchRate))}</p>
-                                                        <p>{formatAmount(((result?.mainTotal?.total_labour?.labour_amount + result?.mainTotal?.colorstone?.SettingAmount + result?.mainTotal?.diamonds?.SettingAmount)/result?.header?.CurrencyExchRate))}</p>
-                                                        <p>{formatAmount(((result?.mainTotal?.total_other_charges + result?.mainTotal?.misc?.Amount + result?.mainTotal?.total_diamondHandling)/result?.header?.CurrencyExchRate))}</p>
+                                                        <p>{formatAmount(((result?.mainTotal?.total_labour?.labour_amount + result?.mainTotal?.colorstone?.SettingAmount + result?.mainTotal?.diamonds?.SettingAmount) / result?.header?.CurrencyExchRate))}</p>
+                                                        <p>{formatAmount(((result?.mainTotal?.total_other_charges + result?.mainTotal?.misc?.Amount + result?.mainTotal?.total_diamondHandling) / result?.header?.CurrencyExchRate))}</p>
                                                         <p>{formatAmount((result?.header?.AddLess / result?.header?.CurrencyExchRate))}</p>
                                                     </div>
                                                 </div>
@@ -276,34 +339,34 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                     <p>TOTAL</p>
                                                 </div>
                                                 <div className='padding_right_qp1 text_end_qp1'>
-                                                    <p>{formatAmount(((result?.mainTotal?.total_amount+result?.header?.AddLess) / result?.header?.CurrencyExchRate))}</p>
+                                                    <p>{formatAmount(((result?.mainTotal?.total_amount + result?.header?.AddLess) / result?.header?.CurrencyExchRate))}</p>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                           
+
                         </div>
                         <div className=' d_flex_qp1'>
-                                <div className='summary3_w_qp1 br_black_qp1'>
-                                    <div className='background_qp1 font_bold_qp1 text_center_qp1 br_bottom_qp1'>SUMMARY</div>
-                                    <div>
-                                        {
-                                            summary?.map((el, ind) => {
-                                                return <div className='d-flex justify-content-between align-items-center px-1' key={ind}>
-                                                            <div>{el.Categoryname}</div>
-                                                            <div>{el.Categoryname_value}</div>
-                                                        </div>
-                                            })
-                                        }
-                                    </div>
+                            <div className='summary3_w_qp1 br_black_qp1'>
+                                <div className='background_qp1 font_bold_qp1 text_center_qp1 br_bottom_qp1'>SUMMARY</div>
+                                <div>
+                                    {
+                                        summary?.map((el, ind) => {
+                                            return <div className='d-flex justify-content-between align-items-center px-1' key={ind}>
+                                                <div>{el.Categoryname}</div>
+                                                <div>{el.Categoryname_value}</div>
+                                            </div>
+                                        })
+                                    }
                                 </div>
-                                <div className='d_flex_qp1 summary_check_qp1 br_black_qp1 check_w_qp1'>
-                                    <div className='padding_bottom_qp1'>
-                                        Checked By
-                                    </div>
+                            </div>
+                            <div className='d_flex_qp1 summary_check_qp1 br_black_qp1 check_w_qp1'>
+                                <div className='padding_bottom_qp1'>
+                                    Checked By
                                 </div>
+                            </div>
                         </div>
                     </div>
                 </div>

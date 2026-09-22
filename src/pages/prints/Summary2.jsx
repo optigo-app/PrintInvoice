@@ -326,6 +326,10 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         {result?.header?.customerpincode}
                       </div>
                       <div>Phno:-{result?.header?.customermobileno}</div>
+                      {result?.header?.aadharno &&(
+
+                      <div>Aadhar no:-{result?.header?.aadharno}</div>
+                      )}
                       <div>
 
                         {(result?.header?.Cust_VAT_GST_No || result?.header?.CustGstNo) && (

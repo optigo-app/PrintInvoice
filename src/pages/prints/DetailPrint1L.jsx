@@ -1482,7 +1482,7 @@ const DetailPrint1L = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   </div>
                   <div className="col-2 text-end paddingRightDetailPrint1">
                     <p className="fw-bold">
-                      {NumberWithCommas(finalD?.mainTotal?.metal?.Wt, 3)}
+                    {NumberWithCommas(finalD?.mainTotal?.metal?.Weight + finalD?.mainTotal?.finding?.Wt, 3)}
                       {/* {NumberWithCommas(finalD?.mainTotal?.netwt, 3)} */}
                     </p>
                   </div>

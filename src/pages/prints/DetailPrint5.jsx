@@ -439,18 +439,21 @@ const DetailPrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
   // const totalWeightNl = data?.reduce((acc, ele) => acc + (ele?.netWtLoss || 0), 0);
   
-  const totalWeightMetal = data?.map((e) =>
-    e?.metals ?.reduce((acc, metl) => {
-      console.log("TCL: loadData -> totalWeightMetal", metl)
+  const totalWeightMetal = data?.reduce((total, e) => {
+    const itemWeight = e?.metals?.reduce((acc, metl) => {
+      console.log("TCL: loadData -> totalWeightMetal", metl);
       return acc + (metl?.Weight || 0);
-    }, 0) || 0
-  );
+    }, 0) || 0;
+    
+    return total + itemWeight;
+  }, 0) || 0;
 
-  const totalWeightFinding = data?.map((e) =>
-    e?.findings ?.reduce((acc, metl) => acc + (metl?.Wt || 0), 0) || 0
-  );
-
-
+  const totalWeightFinding = (data?.map((e) =>
+    e?.findings?.reduce((acc, metl) => acc + (metl?.Wt || 0), 0) || 0
+  ) || [])[0] || 0;
+  
+  
+  
   function PrintableText({ headerData }) {
     const htmlContent = headerData?.Printlable?.replace(/\n/g, '<br />');
 

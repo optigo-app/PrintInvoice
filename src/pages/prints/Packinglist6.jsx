@@ -12,6 +12,8 @@ import {
     isObjectEmpty,
     NumberWithCommas,
     otherAmountDetail,
+    mergeMetals,
+    mergeFindings
 } from "../../GlobalFunctions";
 import { taxGenrator } from "./../../GlobalFunctions";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
@@ -166,6 +168,54 @@ const Packinglist6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         sendData();
     }, []);
 
+    const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+        let remainingFindings = [...findings];
+
+        const updatedMetals = metals.map((metal) => {
+            if (metal.IsPrimaryMetal !== 1) return metal;
+
+            // findings that match this primary metal on Quality + Size + Rate
+            const matched = remainingFindings.filter(
+                (f) =>
+                    f?.QualityName === metal?.QualityName &&
+                    f?.SizeName === metal?.SizeName &&
+                    f?.Rate === metal?.Rate &&
+                    f?.Supplier === metal?.Supplier
+            );
+
+            if (matched.length === 0) return metal;
+
+            // remove the matched findings from the pool so they aren't reused
+            // by another primary metal row and won't appear in the final findings list
+            remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+            const totals = matched.reduce(
+                (acc, f) => ({
+                    Pcs: acc.Pcs + (f.Pcs || 0),
+                    Wt: acc.Wt + (f.Wt || 0),
+                    FineWt: acc.FineWt + (f.FineWt || 0),
+                    Amount: acc.Amount + (f.Amount || 0),
+                    RMwt: acc.RMwt + (f.RMwt || 0),
+                    Weight: acc.Weight + (f.Weight || 0),
+                }),
+                { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+            );
+
+            return {
+                ...metal,
+                Pcs: (metal.Pcs || 0) + totals.Pcs,
+                Wt: (metal.Wt || 0) + totals.Wt,
+                FineWt: (metal.FineWt || 0) + totals.FineWt,
+                Amount: (metal.Amount || 0) + totals.Amount,
+                RMwt: (metal.RMwt || 0) + totals.RMwt,
+                Weight: (metal.Weight || 0) + totals.Weight,
+            };
+        });
+
+        return { findings: remainingFindings, metals: updatedMetals };
+    };
+
+
     return (
         loader ? <Loader /> : msg === "" ? <>
             <div className={`container max_width_container ${style?.Packinglist6} pad_60_allPrint px-1 mt-1`}>
@@ -184,7 +234,7 @@ const Packinglist6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                             onError={handleImageErrors} height={120} width={150} />)}
                     <p className={`fw-bold text-center pt-1 ${style?.font_12}`}>{headerData?.CompanyAddress} {headerData?.CompanyAddress2} {headerData?.CompanyCity}-{headerData?.CompanyPinCode}</p>
                     {headerData?.PrintHeadLabel !== "" && <p className={` ${style?.font_18} fw-bold`}>{headerData?.PrintHeadLabel}</p>}
-                    {headerData?.PrintRemark !== '' && <p className={`fw-bold text-center pt-2 ${style?.font_11}`} dangerouslySetInnerHTML={{__html:headerData?.PrintRemark}}></p>}
+                    {headerData?.PrintRemark !== '' && <p className={`fw-bold text-center pt-2 ${style?.font_11}`} dangerouslySetInnerHTML={{ __html: headerData?.PrintRemark }}></p>}
                     <div className={`d-flex justify-content-between`}>
                         <p className={` ${style?.font_14}`}><span className="fw-bold">Party :  </span>{headerData?.customerfirmname}</p>
                         <div className={` ${style?.font_12}`}>
@@ -262,6 +312,11 @@ const Packinglist6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
                         {/* table data */}
                         {data?.resultArray?.map((e, i) => {
+                            const mergedMetals = mergeMetals(e?.metal);
+                            const mergedFindings = mergeFindings(e?.finding);
+
+                            const { findings: finalFindings, metals: finalMetals } =
+                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
                             return <tr key={i} className="">
                                 <td>
                                     <div className={`border-start border-end border-black no_break ${style?.font_1_12} ${style?.rowWisePad}  ${i === 0 && "border-top mt-1"}`}>
@@ -276,62 +331,73 @@ const Packinglist6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 <p className="text-center">{e?.lineid}</p>
                                             </div>
                                             <div className={`${style?.Metal} border-end`}>
-                                                {e?.JobRemark !== "" ? <> <div className="d-flex border-bottom">
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
-                                                        <div>
-                                                            <p className={`${style?.min_height_9_6}`} style={{ wordBreak: "normal" }}>{e?.metalShapeName} {e?.metalQualityName}</p>
+
+
+                                                {finalMetals?.map((ele, ind) => {
+                                                    return (
+                                                        <div className="d-flex border-bottom">
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
+                                                                <div>
+                                                                    <p className={`${style?.min_height_9_6}`} style={{ wordBreak: "normal" }}>{ele?.ShapeName} {ele?.QualityName}</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
+                                                                <div className="">
+                                                                    <p className={`${style?.min_height_9_6} text-end`}>{ele?.IsPrimaryMetal === 1 ? NumberWithCommas(e?.grosswt, 3) : ""} </p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
+                                                                <div className="pt-1">
+                                                                    <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(ele?.Weight, 3)} </p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
+                                                                <div className="pt-1">
+                                                                    <p className={`${style?.min_height_9_6} text-end`} >{NumberWithCommas(ele?.Rate, 2)} </p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} d-flex justify-content-between flex-column`}>
+                                                                <div className="pt-1">
+                                                                    <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)} </p>
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
-                                                        <div className="">
-                                                            <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(e?.grosswt, 3)} </p>
+                                                    )
+                                                })}
+
+                                                {finalFindings?.map((ele, ind) => {
+                                                    return (
+                                                        <div className="d-flex border-bottom">
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
+                                                                <div>
+                                                                    <p className={`${style?.min_height_9_6}`} style={{ wordBreak: "normal" }}>{e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename + " " + ele?.QualityName}</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
+                                                                <div className="">
+                                                                    <p className={`${style?.min_height_9_6} text-end`}>  </p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
+                                                                <div className="pt-1">
+                                                                    <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(ele?.Weight, 3)} </p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
+                                                                <div className="pt-1">
+                                                                    <p className={`${style?.min_height_9_6} text-end`} >{NumberWithCommas(ele?.Rate, 2)} </p>
+                                                                </div>
+                                                            </div>
+                                                            <div className={`${style?.w_20} d-flex justify-content-between flex-column`}>
+                                                                <div className="pt-1">
+                                                                    <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)} </p>
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
-                                                        <div className="pt-1">
-                                                            <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(e?.metalWts, 3)} </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
-                                                        <div className="pt-1">
-                                                            <p className={`${style?.min_height_9_6} text-end`} >{NumberWithCommas(e?.metalRates, 2)} </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} d-flex justify-content-between flex-column`}>
-                                                        <div className="pt-1">
-                                                            <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(e?.metalAmounts / headerData?.CurrencyExchRate, 2)} </p>
-                                                        </div>
-                                                    </div>
-                                                </div><div>
-                                                        <p>Remark:</p>
-                                                        <p className="fw-bold">{e?.JobRemark}</p>
-                                                    </div></> : <div className="d-flex h-100">
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
-                                                        <div>
-                                                            <p className={`${style?.min_height_9_6}`} style={{ wordBreak: "normal" }}>{e?.metalShapeName} {e?.metalQualityName}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column pt-1`}>
-                                                        <div className="">
-                                                            <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(e?.grosswt, 3)} </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
-                                                        <div className="pt-1">
-                                                            <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(e?.metalWts, 3)} </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
-                                                        <div className="pt-1">
-                                                            <p className={`${style?.min_height_9_6} text-end`} >{NumberWithCommas(e?.metalRates, 2)} </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className={`${style?.w_20} d-flex justify-content-between flex-column`}>
-                                                        <div className="pt-1">
-                                                            <p className={`${style?.min_height_9_6} text-end`}>{NumberWithCommas(e?.metalAmounts, 2)} </p>
-                                                        </div>
-                                                    </div>
-                                                </div>}
+                                                    )
+                                                })}
+
+
                                             </div>
                                             <div className={`${style?.Stone} border-end d-flex`}>
                                                 <div className=" col-3 border-end text-end d-flex justify-content-between flex-column">
@@ -446,14 +512,14 @@ const Packinglist6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 </div>
                                                 <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
                                                     <p className={` text-end  fw-bold`}>
-                                                        {NumberWithCommas(e?.metalWts, 3)}
+                                                         {NumberWithCommas((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}
                                                     </p>
                                                 </div>
                                                 <div className={`${style?.w_20} border-end  d-flex justify-content-between flex-column`}>
                                                     <p className={` text-end  fw-bold`}></p>
                                                 </div>
                                                 <div className={`${style?.w_20} d-flex justify-content-between flex-column`}>
-                                                    <p className=" text-end fw-bold">{NumberWithCommas((e?.metalAmounts) / headerData?.CurrencyExchRate, 2)}</p>
+                                                    <p className=" text-end fw-bold">{NumberWithCommas((e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) / headerData?.CurrencyExchRate, 2)}</p>
                                                 </div>
                                             </div>
                                             <div className={`${style?.Stone} lightGrey border-end d-flex`}>
@@ -527,9 +593,9 @@ const Packinglist6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                         <div className={`${style?.Metal} border-end d-flex`}>
                                             <p className={`fw-bold border-end text-center ${style?.w_20} px_1`}></p>
                                             <p className={`fw-bold border-end text-end ${style?.w_20} px_1 d-flex justify-content-end align-items-center`}>{NumberWithCommas(data?.mainTotal?.grosswt, 3)}</p>
-                                            <p className={`fw-bold border-end text-end ${style?.w_20} px_1 d-flex justify-content-end align-items-center`}>{NumberWithCommas(total?.metalWt, 3)}</p>
+                                            <p className={`fw-bold border-end text-end ${style?.w_20} px_1 d-flex justify-content-end align-items-center`}>{NumberWithCommas(data?.mainTotal?.metal?.Weight + data?.mainTotal?.finding?.Wt, 3)}</p>
                                             <p className={`fw-bold border-end text-end ${style?.w_20} px_1`}></p>
-                                            <p className={`fw-bold text-end ${style?.w_20} px_1 d-flex justify-content-end align-items-center`}>{NumberWithCommas(total?.metalAmount / headerData?.CurrencyExchRate, 2)}</p>
+                                            <p className={`fw-bold text-end ${style?.w_20} px_1 d-flex justify-content-end align-items-center`}> {NumberWithCommas((data?.mainTotal?.metal?.Amount + data?.mainTotal?.finding?.Amount) / headerData?.CurrencyExchRate, 2)}</p>
                                         </div>
                                         <div className={`${style?.Stone} border-end d-flex`}>
                                             <p className="fw-bold col-3 border-end px_1"></p>

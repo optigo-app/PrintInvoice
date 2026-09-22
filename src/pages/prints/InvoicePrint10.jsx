@@ -1019,7 +1019,9 @@ const InvoicePrint_10_11 = ({
                 </div>
               );
             })}
-            <div className="d-flex">
+
+            {mainData?.labour?.makingAmount !=0 && mainData?.labour?.totalAmount!=0 &&(
+               <div className="d-flex">
               <div
                 style={{ minWidth: "17%", width: "17%" }}
                 className="px-1 text-uppercase"
@@ -1077,6 +1079,9 @@ const InvoicePrint_10_11 = ({
                 </p>
               </div>
             </div>
+
+            )}
+           
 
             {mainData?.otherCharges?.map((e, i) => {
               return (<>

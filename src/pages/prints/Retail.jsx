@@ -555,6 +555,7 @@ const Retail = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               <p className="line_height_110 ft_12_retailPrint">
                 {jsonData1?.Cust_CST_STATE}-{jsonData1?.Cust_CST_STATE_No}
               </p>
+              
             </div>
             <div className="col-4 p-1 border-end">
               <p className="line_height_110 ft_12_retailPrint">Ship To, </p>

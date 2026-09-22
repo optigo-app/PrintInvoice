@@ -7,6 +7,8 @@ import {
   handleImageError,
   isObjectEmpty,
   NumberWithCommas,
+  mergeMetals,
+  mergeFindings
 } from "../../GlobalFunctions";
 import { OrganizeInvoicePrintData } from "../../GlobalFunctions/OrganizeInvoicePrintData";
 import Loader from "../../components/Loader";
@@ -19,6 +21,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
   const [loader, setLoader] = useState(true);
   const [isImageWorking, setIsImageWorking] = useState(true);
   const [total, setTotal] = useState([]);
+  const [json2Data, setJson2Data] = useState([]);
   const [headerData, setHeaderData] = useState({});
   const [brokarage, setBrokarage] = useState([]);
   const [discount, setDiscount] = useState(0);
@@ -59,7 +62,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
 
   const loadData = (data) => {
     setHeaderData(data?.BillPrint_Json[0]);
-
+    setJson2Data(data?.BillPrint_Json2);
     let Discount = data?.BillPrint_Json1.reduce(
       (sum, item) => sum + item.DiscountAmt,
       0
@@ -403,6 +406,81 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
     setIsImageWorking(false);
   };
 
+  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+    let remainingFindings = [...findings];
+
+    const updatedMetals = metals.map((metal) => {
+      if (metal.IsPrimaryMetal !== 1) return metal;
+
+      // findings that match this primary metal on Quality + Size + Rate
+      const matched = remainingFindings.filter(
+        (f) =>
+          f?.QualityName === metal?.QualityName &&
+          f?.SizeName === metal?.SizeName &&
+          f?.Rate === metal?.Rate &&
+          f?.Supplier === metal?.Supplier
+      );
+
+      if (matched.length === 0) return metal;
+
+      // remove the matched findings from the pool so they aren't reused
+      // by another primary metal row and won't appear in the final findings list
+      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+      const totals = matched.reduce(
+        (acc, f) => ({
+          Pcs: acc.Pcs + (f.Pcs || 0),
+          Wt: acc.Wt + (f.Wt || 0),
+          FineWt: acc.FineWt + (f.FineWt || 0),
+          Amount: acc.Amount + (f.Amount || 0),
+          RMwt: acc.RMwt + (f.RMwt || 0),
+          Weight: acc.Weight + (f.Weight || 0),
+        }),
+        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+      );
+
+      return {
+        ...metal,
+        Pcs: (metal.Pcs || 0) + totals.Pcs,
+        Wt: (metal.Wt || 0) + totals.Wt,
+        FineWt: (metal.FineWt || 0) + totals.FineWt,
+        Amount: (metal.Amount || 0) + totals.Amount,
+        RMwt: (metal.RMwt || 0) + totals.RMwt,
+        Weight: (metal.Weight || 0) + totals.Weight,
+      };
+    });
+
+    return { findings: remainingFindings, metals: updatedMetals };
+  };
+
+
+
+  const MetalData = Object.values(
+    json2Data
+      ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+      ?.reduce((acc, item) => {
+        const shape = item.ShapeName;
+        const size = parseFloat(item.SizeName) || 0;
+        const purewt = (item.Weight * size) / 100;
+
+        if (!acc[shape]) {
+          acc[shape] = {
+            ShapeName: shape,
+            TotalPcs: 0,
+            TotalWt: 0,
+            TotalPureWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[shape].TotalPcs += item.Pcs || 0;
+        acc[shape].TotalWt += item.Wt || 0;
+        acc[shape].TotalPureWt += purewt;
+        acc[shape].TotalAmount += item.Amount || 0;
+
+        return acc;
+      }, {})
+  );
+
   console.log("result", result);
   return (
     <div className="packList_3a_main">
@@ -634,6 +712,11 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
 
                 <div>
                   {result?.resultArray?.map((data, ind) => {
+                    const mergedMetals = mergeMetals(data?.metal);
+                    const mergedFindings = mergeFindings(data?.finding);
+                    const { findings: finalFindings, metals: finalMetals } =
+                      mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
                     return (
                       <div className="paking3a_table_Data_box">
                         <div className="paking3a_tabledata_col1">
@@ -828,7 +911,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                               width: "100%",
                             }}
                           >
-                            {data?.metal?.map((data2, index) => {
+                            {finalMetals?.map((data2, index) => {
                               return (
                                 <div
                                   className="paking3a_col4_sub_div"
@@ -846,11 +929,11 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                     {data2?.ShapeName} {data2?.QualityName}
                                   </p>
                                   <p className="paking3a_col4_sub_div_finalValus">
-                                    {index == 0 && data?.grosswt?.toFixed(2)}
+                                    {data2?.IsPrimaryMetal == 1 && data?.grosswt?.toFixed(3)}
                                   </p>
                                   <p className="paking3a_col4_sub_div_finalValus">
                                     {/* {(data2?.Wt + data?.LossWt)?.toFixed(3)} */}
-                                    {data2?.Wt?.toFixed(3)}
+                                    {data2?.Weight?.toFixed(3)}
                                   </p>
                                   <p className="paking3a_col4_sub_div_finalValus">
                                     {data2?.Rate?.toFixed(2)}
@@ -863,11 +946,53 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                       width: "19%",
                                     }}
                                   >
-                                    <b> {data2?.Amount?.toFixed(2)}</b>
+                                    <b> {(data2?.Amount / result?.header?.CurrencyExchRate)?.toFixed(2)}</b>
                                   </p>
                                 </div>
                               );
                             })}
+
+                            {finalFindings?.map((data2, index) => {
+                              return (
+                                <div
+                                  className="paking3a_col4_sub_div"
+                                  key={index}
+                                >
+                                  <p
+                                    className="paking3a_col4_sub_div_finalValus"
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "flex-start",
+                                      textAlign: "left",
+                                    }}
+                                  >
+                                    {" "}
+                                    {data?.GroupJob !== '' ? "FINDING ACCESSORIES" : data2?.FindingTypename + " " + data2?.QualityName}
+                                  </p>
+                                  <p className="paking3a_col4_sub_div_finalValus">
+                                    
+                                  </p>
+                                  <p className="paking3a_col4_sub_div_finalValus">
+                                    {/* {(data2?.Wt + data?.LossWt)?.toFixed(3)} */}
+                                    {data2?.Weight?.toFixed(3)}
+                                  </p>
+                                  <p className="paking3a_col4_sub_div_finalValus">
+                                    {data2?.Rate?.toFixed(2)}
+                                  </p>
+                                  <p
+                                    className="paking3a_col4_sub_div_finalValus_amount"
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "flex-end",
+                                      width: "19%",
+                                    }}
+                                  >
+                                    <b> {(data2?.Amount / result?.header?.CurrencyExchRate)?.toFixed(2)}</b>
+                                  </p>
+                                </div>
+                              );
+                            })}
+
 
                             {/* <div className="paking3a_col4_sub_div">
                               <p
@@ -936,7 +1061,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                 justifyContent: "flex-end",
                               }}
                             >
-                              <b>{(data?.NetWt + data?.LossWt)?.toFixed(3)}</b>
+                              <b>{formatAmount((data?.totals?.metal?.Weight + data?.totals?.finding?.Wt), 3)}</b>
                             </p>
                             <p
                               className="paking3a_col4_sub_div_finalValus_total4"
@@ -945,7 +1070,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                 justifyContent: "flex-end",
                               }}
                             >
-                              <b>{formatAmount(data?.totals?.metal?.Amount)}</b>
+                              <b>{formatAmount((data?.totals?.metal?.Amount + data?.totals?.finding?.Amount) / headerData?.CurrencyExchRate, 2)}</b>
                             </p>
                           </div>
                         </div>
@@ -1189,7 +1314,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                   {formatAmount(
                                     (data?.totals?.diamonds?.SettingAmount +
                                       data?.totals?.colorstone?.SettingAmount) /
-                                      result?.header?.CurrencyExchRate
+                                    result?.header?.CurrencyExchRate
                                   )}
                                 </p>
                               </div>
@@ -1219,10 +1344,10 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                             >
                               {formatAmount(
                                 data?.MakingAmount +
-                                  data?.other_details_array_amount +
-                                  data?.TotalDiamondHandling +
-                                  data?.totals?.diamonds?.SettingAmount +
-                                  data?.totals?.colorstone?.SettingAmount
+                                data?.other_details_array_amount +
+                                data?.TotalDiamondHandling +
+                                data?.totals?.diamonds?.SettingAmount +
+                                data?.totals?.colorstone?.SettingAmount
                               )}
                             </p>
                           </div>
@@ -1238,7 +1363,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           <p className="paking3a_second_box_Title paking3a_end">
                             {formatAmount(
                               data?.TotalAmount /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
 
@@ -1252,7 +1377,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           >
                             {formatAmount(
                               data?.TotalAmount /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
                         </div>
@@ -1321,10 +1446,9 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           }}
                         >
                           <b>
-                            {(
-                              result?.mainTotal?.NetWt +
-                              result?.mainTotal?.LossWt
-                            )?.toFixed(3)}
+                            {formatAmount(
+                              result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3
+                            )}
                           </b>
                         </p>
                         <p
@@ -1337,8 +1461,8 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           <b>
                             {" "}
                             {formatAmount(
-                              result?.mainTotal?.metal?.Amount /
-                                result?.header?.CurrencyExchRate
+                              (result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) /
+                              result?.header?.CurrencyExchRate, 2
                             )}
                           </b>
                         </p>
@@ -1413,7 +1537,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                         >
                           {formatAmount(
                             result?.mainTotal?.MakingAmount /
-                              result?.header?.CurrencyExchRate
+                            result?.header?.CurrencyExchRate
                           )}
                         </p>
                       </div>
@@ -1422,7 +1546,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                       <p className="paking3a_second_box_Title paking3a_end">
                         {formatAmount(
                           (result?.mainTotal?.TotalAmount + discount) /
-                            result?.header?.CurrencyExchRate
+                          result?.header?.CurrencyExchRate
                         )}
                       </p>
                     </div>
@@ -1447,7 +1571,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                       <p>Total Amount</p>
                       {formatAmount(
                         result?.mainTotal?.TotalAmount /
-                          result?.header?.CurrencyExchRate
+                        result?.header?.CurrencyExchRate
                       )}
                     </div>
                     {result?.allTaxes?.map((data, index) => {
@@ -1483,7 +1607,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                             result?.header?.AddLess +
                             result?.header?.FreightCharges +
                             result?.allTaxesTotal) /
-                            result?.header?.CurrencyExchRate
+                          result?.header?.CurrencyExchRate
                         )}
                       </b>
                     </div>
@@ -1512,7 +1636,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           padding: "3px",
                         }}
                       >
-                        <div className="paking3a__bottomSection_Box1_subBox1_summury">
+                        {/* <div className="paking3a__bottomSection_Box1_subBox1_summury">
                           <p>
                             <b>GOLD IN 24KT </b>
                           </p>
@@ -1523,14 +1647,18 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                             <b>SILVER</b>
                           </p>
                           <p>
-                            {/* {result?.resultArray?.map((j1, i) => {
-                                            return (
-                                                <div>{(j1?.NetWt + j1?.LossWt).toFixed(3)}</div>
-                                            )
-                                        })} */}
+                            
                             {result?.mainTotal?.PureNetWt} gm
                           </p>
-                        </div>
+                        </div> */}
+                        {
+                                                                                                               MetalData?.map((e, i) => {
+                                                                                                                 return <div className="paking3a__bottomSection_Box1_subBox1_summury" key={i}>
+                                                                                                                   <p className="fw-bold px-1">FINE {e?.ShapeName}</p>
+                                                                                                                   <p className="px-1"> {NumberWithCommas(e?.TotalPureWt, 3)} gm </p>
+                                                                                                                 </div>
+                                                                                                               })
+                                                                                                             }
                         <div className="paking3a__bottomSection_Box1_subBox1_summury">
                           <p>
                             <b>GROSS WT</b>
@@ -1590,14 +1718,14 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           padding: "3px",
                         }}
                       >
-                        <div className="paking3a__bottomSection_Box1_subBox1_summury">
+                        {/* <div className="paking3a__bottomSection_Box1_subBox1_summury">
                           <p>
                             <b>GOLD </b>
                           </p>
                           <p>
                             {formatAmount(
                               result?.mainTotal?.MetalAmount /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
                         </div>
@@ -1606,7 +1734,18 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                             <b>SILVER</b>
                           </p>
                           <p>{total[1]?.amount?.toFixed(2)}</p>
-                        </div>
+                        </div> */}
+                         {MetalData?.map((e, i) => {
+                                                                                                            return (
+                                                                                                              <div key={i} className="paking3a__bottomSection_Box1_subBox1_summury">
+                                                                                                                <p className="fw-bold px-1">{e?.ShapeName}</p>
+                                                                                                                <p className="px-1">
+                                                                                                                  {" "}
+                                                                                                                  {NumberWithCommas(e?.TotalAmount / headerData?.CurrencyExchRate, 2)}
+                                                                                                                </p>
+                                                                                                              </div>
+                                                                                                            )
+                                                                                                          })}
                         <div className="paking3a__bottomSection_Box1_subBox1_summury">
                           <p>
                             <b>DIAMOND</b>
@@ -1615,7 +1754,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                             {" "}
                             {formatAmount(
                               result?.mainTotal?.diamonds?.Amount /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
                         </div>
@@ -1626,7 +1765,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           <p>
                             {formatAmount(
                               result?.mainTotal?.colorstone?.Amount /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
                         </div>
@@ -1637,7 +1776,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                           <p>
                             {formatAmount(
                               result?.mainTotal?.misc?.IsHSCODE_0_amount /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
                         </div>
@@ -1650,7 +1789,7 @@ function PackingList3A({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                               (result?.mainTotal?.MakingAmount +
                                 result?.mainTotal?.diamonds?.SettingAmount +
                                 result?.mainTotal?.colorstone?.SettingAmount) /
-                                result?.header?.CurrencyExchRate
+                              result?.header?.CurrencyExchRate
                             )}
                           </p>
                         </div>

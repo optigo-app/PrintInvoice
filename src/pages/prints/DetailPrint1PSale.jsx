@@ -1244,7 +1244,7 @@ const DetailPrint1PSale = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =
                               {/* fixedValues(e?.totals?.metal?.Wt + (e?.totals?.diamonds?.Wt / 5), 3)} */}
                             </p>
                             <p className="Wdth1 text-end fw-bold d-flex justify-content-end align-items-center paddingRightDetailPrint1" style={{ width: "17%" }}>
-                              {e?.NetWt !== 0 && fixedValues(e?.NetWt + e?.LossWt, 3)}
+                               {fixedValues((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}
                             </p>
                             <p className="Wdth1 text-end paddingRightDetailPrint1"></p>
                             <p className="Wdth1 text-end fw-bold d-flex justify-content-end align-items-center  paddingRightDetailPrint1 " style={{ width: "26%" }}>
@@ -1740,7 +1740,7 @@ const DetailPrint1PSale = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =
 
                     {/* Amounts */}
                     <div className="col-6 position-relative SpacAtTp summaryPadBotDetailPrint1 d-flex flex-column">
-                      <div className="d-flex justify-content-between">
+                      {/* <div className="d-flex justify-content-between">
                         <p className="fw-bold px-1">GOLD</p>
                         <p className="px-1">
                           {" "}
@@ -1757,8 +1757,8 @@ const DetailPrint1PSale = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =
                           </p>
                         </div>
                         )
-                      })}
-                      {
+                      })} */}
+                      {/* {
                         MetShpWise?.map((e, i) => {
                           return <div className="d-flex justify-content-between">
                             <React.Fragment key={i}><p className="fw-bold px-1">{e?.ShapeName}</p>
@@ -1769,7 +1769,18 @@ const DetailPrint1PSale = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =
                             </React.Fragment>
                           </div>
                         })
-                      }
+                      } */}
+                      {MetalData?.map((e, i) => {
+                                                                                            return (
+                                                                                              <div key={i} className="d-flex justify-content-between">
+                                                                                                <p className="fw-bold px-1">{e?.ShapeName}</p>
+                                                                                                <p className="px-1">
+                                                                                                  {" "}
+                                                                                                  {NumberWithCommas(e?.TotalAmount / json0Data?.CurrencyExchRate, 2)}
+                                                                                                </p>
+                                                                                              </div>
+                                                                                            )
+                                                                                          })}
                       <div className="d-flex justify-content-between">
                         <p className="fw-bold px-1">DIAMOND</p>
                         <p className="px-1">

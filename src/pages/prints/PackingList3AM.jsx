@@ -34,7 +34,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const [checkBoxNew, setCheckBoxNew] = useState("Single Stone");
   const [diamondDetails, setDiamondDetails] = useState([]);
   const [diamondWise, setDiamondWise] = useState([]);
-
+  const [json2Data, setJson2Data] = useState([]);
 
   useEffect(() => {
     const sendData = async () => {
@@ -75,7 +75,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     // console.log("data", data);
     let address = data?.BillPrint_Json[0]?.Printlable?.split("\r\n");
     data.BillPrint_Json[0].address = address;
-
+    setJson2Data(data?.BillPrint_Json2);
     const datas = OrganizeInvoicePrintData(
       data?.BillPrint_Json[0],
       data?.BillPrint_Json1,
@@ -605,8 +605,88 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         return acc;
       }, {})
   );
-  
+
   console.log(Multimetal_summary);
+
+
+
+
+
+
+  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+    let remainingFindings = [...findings];
+
+    const updatedMetals = metals.map((metal) => {
+      if (metal.IsPrimaryMetal !== 1) return metal;
+
+      // findings that match this primary metal on Quality + Size + Rate
+      const matched = remainingFindings.filter(
+        (f) =>
+          f?.QualityName === metal?.QualityName &&
+          f?.SizeName === metal?.SizeName &&
+          f?.Rate === metal?.Rate &&
+          f?.Supplier === metal?.Supplier
+      );
+
+      if (matched.length === 0) return metal;
+
+      // remove the matched findings from the pool so they aren't reused
+      // by another primary metal row and won't appear in the final findings list
+      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+      const totals = matched.reduce(
+        (acc, f) => ({
+          Pcs: acc.Pcs + (f.Pcs || 0),
+          Wt: acc.Wt + (f.Wt || 0),
+          FineWt: acc.FineWt + (f.FineWt || 0),
+          Amount: acc.Amount + (f.Amount || 0),
+          RMwt: acc.RMwt + (f.RMwt || 0),
+          Weight: acc.Weight + (f.Weight || 0),
+        }),
+        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+      );
+
+      return {
+        ...metal,
+        Pcs: (metal.Pcs || 0) + totals.Pcs,
+        Wt: (metal.Wt || 0) + totals.Wt,
+        FineWt: (metal.FineWt || 0) + totals.FineWt,
+        Amount: (metal.Amount || 0) + totals.Amount,
+        RMwt: (metal.RMwt || 0) + totals.RMwt,
+        Weight: (metal.Weight || 0) + totals.Weight,
+      };
+    });
+
+    return { findings: remainingFindings, metals: updatedMetals };
+  };
+
+
+
+  const MetalData = Object.values(
+    json2Data
+      ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+      ?.reduce((acc, item) => {
+        const shape = item.ShapeName;
+        const size = parseFloat(item.SizeName) || 0;
+        const purewt = (item.Weight * size) / 100;
+
+        if (!acc[shape]) {
+          acc[shape] = {
+            ShapeName: shape,
+            TotalPcs: 0,
+            TotalWt: 0,
+            TotalPureWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[shape].TotalPcs += item.Pcs || 0;
+        acc[shape].TotalWt += item.Wt || 0;
+        acc[shape].TotalPureWt += purewt;
+        acc[shape].TotalAmount += item.Amount || 0;
+
+        return acc;
+      }, {})
+  );
 
   return (
     <>
@@ -888,7 +968,11 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
               {result?.resultArray?.map((e, i) => {
                 const mergedMetals = mergeMetals(e?.metal);
                 const mergedFindings = mergeFindings(e?.finding);
-                { }
+
+
+
+                const { findings: finalFindings, metals: finalMetals } =
+                  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
 
                 return (
                   <div
@@ -1090,7 +1174,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                     <div className="col4_pcls  d-flex flex-column justify-content-between bright_pcls">
                       <div>
-                        {mergedMetals?.map((el, ind) => {
+                        {finalMetals?.map((el, ind) => {
 
                           const findingWtForThisJob =
                             e?.finding
@@ -1105,10 +1189,22 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     {el?.ShapeName + " " + el?.QualityName}
                                   </div>
                                   <div className="mcol2_pcls end_pcls pdr_pcls">
-                                    {e?.grosswt?.toFixed(3)}
+                                    {/* {e?.grosswt?.toFixed(3)} */}
+                                    {
+                                      el?.IsPrimaryMetal == 1
+                                        ? (
+                                          ind === 0
+                                            ? formatAmount(
+                                              e?.grosswt,
+                                              3
+                                            )
+                                            : formatAmount(el?.Weight, 3)
+                                        )
+                                        : ""
+                                    }
                                   </div>
                                   <div className="mcol3_pcls end_pcls pdr_pcls">
-                                    {e?.specialFinding?.FindingTypename?.toLowerCase()?.includes(
+                                    {/* {e?.specialFinding?.FindingTypename?.toLowerCase()?.includes(
                                       "chain"
                                     ) ||
                                       e?.specialFinding?.FindingTypename?.toLowerCase()?.includes(
@@ -1117,24 +1213,24 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                       ? (
                                         e?.NetWt - e?.totals?.finding?.Wt
                                       )?.toFixed(3)
-                                      : (el?.Wt - findingWtForThisJob)?.toFixed(3)
-                                    }
+                                      : (el?.Weight)?.toFixed(3)
+                                    } */}
                                     {/* // : (
                                       //   el?.Wt - e?.totals?.finding?.Wt
                                       // )?.toFixed(3)} */}
+                                    {formatAmount(el?.Weight, 3)}
                                   </div>
                                   <div className="mcol4_pcls end_pcls pdr_pcls">
                                     {rateAmount
                                       ? formatAmount(
-                                        el?.Rate /
-                                        result?.header?.CurrencyExchRate
+                                        el?.Rate
                                       )
                                       : ""}
                                   </div>
                                   <div className="mcol5_pcls end_pcls pdr_pcls fw-bold">
                                     {
                                       formatAmount(
-                                        (el?.Rate * (el?.Wt - findingWtForThisJob))
+                                        el?.Amount
                                         /
                                         result?.header
                                           ?.CurrencyExchRate
@@ -1148,14 +1244,14 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                   </div>
                                   <div className="mcol2_pcls end_pcls pdr_pcls"></div>
                                   <div className="mcol3_pcls end_pcls pdr_pcls">
-                                    {el?.Wt?.toFixed(3)}
+                                    {el?.Weight?.toFixed(3)}
                                   </div>
                                   <div className="mcol4_pcls end_pcls pdr_pcls">
                                     {rateAmount ? formatAmount(el?.Rate) : ""}
                                   </div>
                                   <div className="mcol5_pcls end_pcls pdr_pcls fw-bold">
                                     {rateAmount
-                                      ? formatAmount(el?.Wt * el?.Rate)
+                                      ? formatAmount((el?.Amount / result?.header?.CurrencyExchRate), 2)
                                       : ""}
                                   </div>
                                 </div>
@@ -1164,9 +1260,9 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           );
                         })}
 
-                        {mergedFindings?.length > 0 && mergedFindings?.map((el, ind) => {
+                        {finalFindings?.length > 0 && finalFindings?.map((el, ind) => {
                           // if (el?.IsPrimaryMetal === 1) {
-                          const nonPrimaryTotalWt = mergedMetals
+                          const nonPrimaryTotalWt = finalMetals
                             ?.filter((m) => m?.IsPrimaryMetal === 0)
                             ?.reduce((sum, m) => sum + (m?.Wt || 0), 0);
 
@@ -1209,7 +1305,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     justifyContent: "flex-end",
                                   }}
                                 >
-                                  {formatAmount(metalRate, 2)}
+                                  {formatAmount(el?.Rate, 2)}
                                   {/* {rateAmount ? formatAmount(el?.Rate) : ""} */}
                                 </div>
 
@@ -1226,7 +1322,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                       el?.Rate * finalFindingWt
                                     )
                                     : ""} */}
-                                  {formatAmount(el?.Wt * metalRate, 2)}
+                                  {formatAmount((el?.Amount / result?.header?.CurrencyExchRate), 2)}
                                 </div>
                               </div>
                             </div>
@@ -1274,11 +1370,13 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       <div className="d-flex w-100 btop_pcls bg_pcls fw-bold">
                         <div className="mcol1_pcls ">&nbsp;</div>
                         <div className="mcol2_pcls end_pcls pdr_pcls">
-                          {e?.grosswt !== 0 && e?.grosswt?.toFixed(3)}
+                          {/* {e?.grosswt !== 0 && e?.grosswt?.toFixed(3)} */}
+                          {fixedValues(e?.grosswt, 3)}
                         </div>
                         <div className="mcol3_pcls end_pcls pdr_pcls">
-                          {e?.NetWt + e?.LossWt !== 0 &&
-                            (e?.NetWt + e?.LossWt)?.toFixed(3)}
+                          {/* {e?.NetWt + e?.LossWt !== 0 &&
+                            (e?.NetWt + e?.LossWt)?.toFixed(3)} */}
+                          {fixedValues((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}
                         </div>
                         <div
                           className="end_pcls pdr_pcls"
@@ -1419,7 +1517,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             <div className="lcol1_pcls end_pcls pdr_pcls">
 
                               {rateAmount
-                                ? e?.MakingChargeDiscount !== 0 ? `${fixedValues(e?.MakingChargeDiscount, 2)} ${e?.ismakingchargelabourondiscount ==2 ? "%":""}` : `${formatAmount(e?.MaKingCharge_Unit)} `
+                                ? e?.MakingChargeDiscount !== 0 ? `${fixedValues(e?.MakingChargeDiscount, 2)} ${e?.ismakingchargelabourondiscount == 2 ? "%" : ""}` : `${formatAmount(e?.MaKingCharge_Unit)} `
                                 : ""}
                             </div>
                             <div className="lcol1_pcls end_pcls pdr_pcls">
@@ -1659,7 +1757,8 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   <div className="d-flex w-100">
                     <div className="mcol1_pcls  "></div>
                     <div className="mcol2_pcls end_pcls pdr_pcls ">
-                      {result?.mainTotal?.grosswt?.toFixed(3)}
+                      {/* {result?.mainTotal?.grosswt?.toFixed(3)} */}
+                      {fixedValues((result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt), 3)}
                     </div>
                     <div className="mcol3_pcls end_pcls pdr_pcls ">
                       {(
@@ -1670,12 +1769,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       className="end_pcls pdr_pcls"
                       style={{ width: "45%" }}
                     >
-                      {rateAmount
-                        ? formatAmount(
-                          result?.mainTotal?.metal?.Amount /
-                          result?.header?.CurrencyExchRate
-                        )
-                        : ""}
+                      {formatAmount((result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) / result?.header?.CurrencyExchRate, 2)}
                     </div>
                   </div>
                 </div>
@@ -1754,8 +1848,8 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       <div
                         style={{ width: "50%" }}
                         className="end_pcls pdr_pcls"
-                      >
-                        Total Discount
+                      >Total Discount
+                        
                       </div>
                       <div
                         style={{ width: "50%" }}
@@ -1875,7 +1969,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 </div>
                 <div className="d-flex w-100 fsgdp10">
                   <div className="w-50 bright_dp10  bl_dp10">
-                    <div className="d-flex justify-content-between px-1">
+                    {/* <div className="d-flex justify-content-between px-1">
                       <div className="w-50 fw-bold">GOLD IN 24KT</div>
                       <div className="w-50 end_dp10 pe-1">
                         {(
@@ -1883,8 +1977,8 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         )?.toFixed(3)}{" "}
                         gm
                       </div>
-                    </div>
-
+                    </div> */}
+                    {/* 
                     {Multimetal_summary?.map((e, i) => {
                       return(
                         <div className="d-flex justify-content-between px-1">
@@ -1897,8 +1991,8 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         </div>
                       </div>
                       )
-                    })}
-                    {MetShpWise?.map((e, i) => {
+                    })} */}
+                    {/* {MetShpWise?.map((e, i) => {
                       return (
                         <div
                           className="d-flex justify-content-between px-1"
@@ -1910,7 +2004,15 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                         </div>
                       );
-                    })}
+                    })} */}
+                    {
+                      MetalData?.map((e, i) => {
+                        return <div className="d-flex justify-content-between px-1" key={i}>
+                          <p className="w-50 fw-bold tb_fs_pcls">FINE {e?.ShapeName}</p>
+                          <p className="w-50 end_dp10 pe-1 tb_fs_pcls"> {fixedValues(e?.TotalPureWt, 3)} gm </p>
+                        </div>
+                      })
+                    }
                     <div className="d-flex justify-content-between px-1">
                       <div className="w-50 fw-bold tb_fs_pcls">GROSS WT</div>
                       <div className="w-50 end_dp10 pe-1 tb_fs_pcls">
@@ -1920,9 +2022,9 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className="d-flex justify-content-between px-1">
                       <div className="w-50 fw-bold tb_fs_pcls">NET WT</div>
                       <div className="w-50 end_dp10 pe-1 tb_fs_pcls">
-                        {(
+                        {/* {(
                           result?.mainTotal?.NetWt + result?.mainTotal?.LossWt
-                        )?.toFixed(3)}{" "}
+                        )?.toFixed(3)}{" "} */}{fixedValues(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3)}
                         gm
                       </div>
                     </div>
@@ -1955,7 +2057,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     </div>
                   </div>
                   <div className="w-50 bright_dp10 tb_fs_pcls">
-                    <div className="d-flex justify-content-between px-1">
+                    {/* <div className="d-flex justify-content-between px-1">
                       <div className="w-50 fw-bold">
                         {rateAmount ? "GOLD" : ""}
                       </div>
@@ -1965,18 +2067,18 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           )
                           : ""}
                       </div>
-                    </div>
+                    </div> */}
 
-                    {Multimetal_summary?.map((e, i) => {
-                      return(
+                    {/* {Multimetal_summary?.map((e, i) => {
+                      return (
                         <div className="d-flex justify-content-between px-1">
-                        <div className="w-50 fw-bold">{e?.ShapeName}</div>
-                        <div className="w-50 end_dp10">
-                          {rateAmount ? formatAmount(e?.TotalAmount) : ""}
+                          <div className="w-50 fw-bold">{e?.ShapeName}</div>
+                          <div className="w-50 end_dp10">
+                            {rateAmount ? formatAmount(e?.TotalAmount) : ""}
+                          </div>
                         </div>
-                      </div>
                       )
-                    })}
+                    })} */}
                     {/* {result?.mainTotal?.metal?.IsNotPrimaryMetalAmount !== 0 ? (
                       <div className="d-flex justify-content-between px-1">
                         <div className="w-50 fw-bold">
@@ -1988,7 +2090,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       </div>
                     ) : ("")
                     } */}
-                    {MetShpWise?.map((e, i) => {
+                    {/* {MetShpWise?.map((e, i) => {
                       return (
                         <div
                           className="d-flex justify-content-between px-1"
@@ -2002,6 +2104,17 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                         </div>
                       );
+                    })} */}
+                    {MetalData?.map((e, i) => {
+                      return (
+                        <div key={i} className="d-flex justify-content-between px-1">
+                          <p className="w-50 fw-bold">{e?.ShapeName}</p>
+                          <p className="w-50 end_dp10">
+                            {" "}
+                            {fixedValues(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
+                          </p>
+                        </div>
+                      )
                     })}
                     <div className="d-flex justify-content-between px-1">
                       <div className="w-50 fw-bold">

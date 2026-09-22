@@ -422,6 +422,10 @@
     word-break: normal !important;        /* Do NOT break words */
     overflow-wrap: break-word !important; /* Wrap only if needed */
 }
+
+.min-signature-height{
+    min-height: 90px;
+}
 @media print {
     .trowJL {
         page-break-inside: avoid;

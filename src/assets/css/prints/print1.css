@@ -130,13 +130,13 @@
 }
 
 .child1_w_qp1 {
-    min-width: 100px;
-    max-width: 100px;
+    min-width: 90px;
+    max-width: 90px;
 }
 
 .child2_w_qp1 {
-    min-width: 40px;
-    max-width: 40px;
+    min-width: 55px;
+    max-width: 55px;
 }
 
 .child3_w_qp1 {
@@ -295,6 +295,9 @@
     }
     .pad_l_qp1{
         padding-left: 30px !important;
+    }
+    .d-none-print{
+        display: none !important;
     }
     @page {
         margin: 10mm 1mm 1mm 1mm;

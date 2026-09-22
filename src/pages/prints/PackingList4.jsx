@@ -9,6 +9,8 @@ import {
     isObjectEmpty,
     NumberWithCommas,
     otherAmountDetail,
+    mergeMetals,
+    mergeFindings
 } from "../../GlobalFunctions";
 import { taxGenrator } from "./../../GlobalFunctions";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
@@ -18,6 +20,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     const [msg, setMsg] = useState("");
     const [data, setData] = useState([]);
     const [loader, setLoader] = useState(true);
+    const [json2Data, setJson2Data] = useState([]);
     const [total, setTotal] = useState({
         netWt: 0,
         metalAmount: 0
@@ -28,6 +31,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     };
     const loadData = (data) => {
         setHeaderData(data?.BillPrint_Json[0]);
+        setJson2Data(data?.BillPrint_Json2);
         let datas = OrganizeDataPrint(data?.BillPrint_Json[0], data?.BillPrint_Json1, data?.BillPrint_Json2);
         let resultArr = [];
         let netWts = 0;
@@ -117,7 +121,83 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour', disAmount: "LabourDiscountAmount" },
         { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire', disAmount: "SolitaireDiscountAmount1" },
         { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc', disAmount: "MiscDiscountAmount" },
-      ];
+    ];
+
+
+    const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+        let remainingFindings = [...findings];
+
+        const updatedMetals = metals.map((metal) => {
+            if (metal.IsPrimaryMetal !== 1) return metal;
+
+            // findings that match this primary metal on Quality + Size + Rate
+            const matched = remainingFindings.filter(
+                (f) =>
+                    f?.QualityName === metal?.QualityName &&
+                    f?.SizeName === metal?.SizeName &&
+                    f?.Rate === metal?.Rate &&
+                    f?.Supplier === metal?.Supplier
+            );
+
+            if (matched.length === 0) return metal;
+
+            // remove the matched findings from the pool so they aren't reused
+            // by another primary metal row and won't appear in the final findings list
+            remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+            const totals = matched.reduce(
+                (acc, f) => ({
+                    Pcs: acc.Pcs + (f.Pcs || 0),
+                    Wt: acc.Wt + (f.Wt || 0),
+                    FineWt: acc.FineWt + (f.FineWt || 0),
+                    Amount: acc.Amount + (f.Amount || 0),
+                    RMwt: acc.RMwt + (f.RMwt || 0),
+                    Weight: acc.Weight + (f.Weight || 0),
+                }),
+                { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+            );
+
+            return {
+                ...metal,
+                Pcs: (metal.Pcs || 0) + totals.Pcs,
+                Wt: (metal.Wt || 0) + totals.Wt,
+                FineWt: (metal.FineWt || 0) + totals.FineWt,
+                Amount: (metal.Amount || 0) + totals.Amount,
+                RMwt: (metal.RMwt || 0) + totals.RMwt,
+                Weight: (metal.Weight || 0) + totals.Weight,
+            };
+        });
+
+        return { findings: remainingFindings, metals: updatedMetals };
+    };
+
+
+
+    const MetalData = Object.values(
+        json2Data
+            ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+            ?.reduce((acc, item) => {
+                const shape = item.ShapeName;
+                const size = parseFloat(item.SizeName) || 0;
+                const purewt = (item.Weight * size) / 100;
+
+                if (!acc[shape]) {
+                    acc[shape] = {
+                        ShapeName: shape,
+                        TotalPcs: 0,
+                        TotalWt: 0,
+                        TotalPureWt: 0,
+                        TotalAmount: 0
+                    };
+                }
+                acc[shape].TotalPcs += item.Pcs || 0;
+                acc[shape].TotalWt += item.Wt || 0;
+                acc[shape].TotalPureWt += purewt;
+                acc[shape].TotalAmount += item.Amount || 0;
+
+                return acc;
+            }, {})
+    );
 
     return (
         <>
@@ -137,7 +217,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     </div>
                                 </div>
                                 {/* company details */}
-                                <div className={`text-center ${style?.font_12}`} style={{display:"flex",flexDirection:"column", alignItems: "center"}}>
+                                <div className={`text-center ${style?.font_12}`} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                                     {/* <img src={headerData?.PrintLogo} alt="" className='imgWidth' style={{ maxWidth: "115px" }} /> */}
                                     {isImageWorking && (headerData?.PrintLogo !== "" &&
                                         <img src={headerData?.PrintLogo} alt=""
@@ -145,7 +225,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                             onError={handleImageErrors} />)}
                                     <p className="fw-medium fw-bold">{headerData?.CompanyAddress} {headerData?.CompanyAddress2} {headerData?.CompanyCity}-{headerData?.CompanyPinCode}</p>
                                     <p className=" fw-bold" style={{ fontSize: "18px" }}>{headerData?.PrintHeadLabel}</p>
-                                    <p className="fw-medium fw-bold" style={{ fontSize: "11px" }} dangerouslySetInnerHTML={{__html:headerData?.PrintRemark}}></p>
+                                    <p className="fw-medium fw-bold" style={{ fontSize: "11px" }} dangerouslySetInnerHTML={{ __html: headerData?.PrintRemark }}></p>
                                 </div>
                                 <div className={`d-flex justify-content-between`} >
                                     <div className={`${style?.font_14}`}>
@@ -225,16 +305,25 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     <tbody>
                                         {/* table data */}
                                         {data?.resultArray?.map((e, i) => {
-                                             const discountDisplay = discountCriteria
-                                             .filter(({ key }) => e?.[key] > 0)
-                                             .map(({ key, isAmountKey, label, disAmount }) => {
-                                               const num = Number(e[key]);
-                                               const am = Number(e[disAmount])
-                                               const decimals = e[isAmountKey] === 1 ? 3 : 2;
-                                               const val = num.toFixed(decimals);
-                                               return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
-                                             })
-                                             .join(', ');
+                                            const discountDisplay = discountCriteria
+                                                .filter(({ key }) => e?.[key] > 0)
+                                                .map(({ key, isAmountKey, label, disAmount }) => {
+                                                    const num = Number(e[key]);
+                                                    const am = Number(e[disAmount])
+                                                    const decimals = e[isAmountKey] === 1 ? 3 : 2;
+                                                    const val = num.toFixed(decimals);
+                                                    return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
+                                                })
+                                                .join(', ');
+
+                                            const mergedMetals = mergeMetals(e?.metal);
+                                            const mergedFindings = mergeFindings(e?.finding);
+                                         
+                                            const { findings: finalFindings, metals: finalMetals } =
+                                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+                                                const totalMetals = finalMetals?.length || 0;
+                                                const totalFindings = finalFindings?.length || 0;
+                                            
                                             return <tr key={i}>
                                                 <td className=''>
                                                     <div className='border-top'>
@@ -304,50 +393,115 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                     </div>
                                                                 </div>
                                                                 <div className={`border-end ${style?.metal}`}>
-                                                                    <div className={`d-flex ${e?.JobRemark === "" ? "h-100" : "border-bottom"}`}>
-                                                                        <div className={`border-end ${style?.w_20}`}>
-                                                                            <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <div>
-                                                                                    {
-                                                                                        e?.metal?.map((ele, ind) => {
-                                                                                            return ind === 0 && <p key={ind}>{ele?.ShapeName} {ele?.QualityName}</p>
-                                                                                        })
-                                                                                    }
+                                                                    {finalMetals?.map((ele, ind) => {
+                                                                        const isAbsoluteLast = (totalFindings === 0) && (ind === totalMetals - 1);
+
+                                                                        return (
+                                                                            <div key={ind} className={`d-flex ${e?.JobRemark === "" ? " " : "border-bottom"}`}>
+
+                                                                                {/* Col 1 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p>{ele?.ShapeName} {ele?.QualityName}</p>
+                                                                                        </div>
+                                                                                    </div>
                                                                                 </div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className={`border-end ${style?.w_20}`}>
-                                                                            <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <div><p className=' text-end'>{NumberWithCommas(e?.grosswt, 3)}</p></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className={`border-end ${style?.w_20}`}>
-                                                                            <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <div>
-                                                                                    {/* e?.metal?.length === 1 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : ( )*/}
-                                                                                    <p className=' text-end'>{NumberWithCommas(e?.netWtss, 3)}</p>
+
+                                                                                {/* Col 2 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{ele?.IsPrimaryMetal === 1 ? NumberWithCommas(e?.grosswt, 3) : ""}</p>
+                                                                                        </div>
+                                                                                    </div>
                                                                                 </div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className={`border-end ${style?.w_20}`}>
-                                                                            <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <div>
-                                                                                    {
-                                                                                        e?.metal?.map((ele, ind) => {
-                                                                                            return <p key={ind} className='text-end'>{ele.IsPrimaryMetal==1?  NumberWithCommas(ele?.Rate, 2):""} </p>
-                                                                                        })
-                                                                                    }
+
+                                                                                {/* Col 3 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{finalMetals?.length === 1 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : NumberWithCommas(ele?.Weight, 3)}</p>
+                                                                                        </div>
+                                                                                    </div>
                                                                                 </div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className={`${style?.w_20}`}>
-                                                                            <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <div>
-                                                                                    <p className="text-end">{NumberWithCommas(e?.metalAmounts / headerData?.CurrencyExchRate, 2)}</p>
+
+                                                                                {/* Col 4 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{NumberWithCommas(ele?.Rate, 2)}</p>
+                                                                                        </div>
+                                                                                    </div>
                                                                                 </div>
+
+                                                                                {/* Col 5 */}
+                                                                                <div className={`${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+
                                                                             </div>
-                                                                        </div>
-                                                                    </div>
+                                                                        );
+                                                                    })}
+
+                                                                    {finalFindings?.map((ele, ind) => {
+                                                                        const isAbsoluteLast = ind === totalFindings - 1;
+
+                                                                        return (
+                                                                            <div key={ind} className={`d-flex ${e?.JobRemark === "" ? " " : "border-bottom"} ${isAbsoluteLast ? "h-100" : ""}`}>
+
+                                                                                {/* Col 1 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p>{e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename + " " + ele?.QualityName}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Col 2 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end"></p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Col 3 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{NumberWithCommas(ele?.Weight, 3)}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Col 4 */}
+                                                                                <div className={`border-end ${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{NumberWithCommas(ele?.Rate, 2)}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Col 5 */}
+                                                                                <div className={`${style?.w_20}`}>
+                                                                                    <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
+                                                                                        <div>
+                                                                                            <p className="text-end">{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                            </div>
+                                                                        );
+                                                                    })}
                                                                     {e?.JobRemark !== "" && <div className="">
                                                                         <p>Remark:</p>
                                                                         <p className='fw-bold'>{e?.JobRemark}</p>
@@ -510,7 +664,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                         </div>
                                                                         <div className={`border-end ${style?.w_20}`}>
                                                                             <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <p className={`fw-semibold text-end`}>{(e?.netWtss > 0) && NumberWithCommas(e?.netWtss, 3)}</p>
+                                                                                <p className={`fw-semibold text-end`}> {NumberWithCommas((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}</p>
                                                                             </div>
                                                                         </div>
                                                                         <div className={`border-end ${style?.w_20}`}>
@@ -520,7 +674,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                         </div>
                                                                         <div className={`${style?.w_20}`}>
                                                                             <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <p className={`fw-semibold text-end`}>{e?.metalAmounts > 0 && NumberWithCommas(e?.metalAmounts / headerData?.CurrencyExchRate, 2)}</p>
+                                                                                <p className={`fw-semibold text-end`}>{NumberWithCommas((e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) / headerData?.CurrencyExchRate, 2)}</p>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -713,13 +867,15 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                     <p className='  fw-semibold text-end min_height_13'>{data?.mainTotal?.grosswt > 0 && NumberWithCommas(data?.mainTotal?.grosswt, 3)}</p>
                                                                 </div>
                                                                 <div className={`border-end ${style?.w_20} d-flex align-items-center justify-content-end`}>
-                                                                    <p className='  fw-semibold text-end min_height_13'>{total?.netWt > 0 && NumberWithCommas(total?.netWt, 3)}</p>
+                                                                    {/* <p className='  fw-semibold text-end min_height_13'>{total?.netWt > 0 && NumberWithCommas(total?.netWt, 3)}</p> */}
+                                                                    <p className='  fw-semibold text-end min_height_13'>{NumberWithCommas(data?.mainTotal?.metal?.Weight + data?.mainTotal?.finding?.Wt, 3)}</p>
                                                                 </div>
                                                                 <div className={`border-end ${style?.w_20}`}>
                                                                     <p className='  fw-semibold text-end min_height_13'></p>
                                                                 </div>
                                                                 <div className={`${style?.w_20} d-flex align-items-center justify-content-end`}>
-                                                                    <p className='  fw-semibold text-end min_height_13'>{total?.metalAmount > 0 && NumberWithCommas(total?.metalAmount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                    {/* <p className='  fw-semibold text-end min_height_13'>{total?.metalAmount > 0 && NumberWithCommas(total?.metalAmount / headerData?.CurrencyExchRate, 2)}</p> */}
+                                                                    <p className='  fw-semibold text-end min_height_13'>{NumberWithCommas((data?.mainTotal?.metal?.Amount + data?.mainTotal?.finding?.Amount) / headerData?.CurrencyExchRate, 2)}</p>
                                                                 </div>
                                                             </div>
                                                         </div>

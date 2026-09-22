@@ -6,7 +6,9 @@ import {
     NumberWithCommas,
     handlePrint,
     handleImageError,
-    checkMsg
+    checkMsg,
+    mergeMetals,
+    mergeFindings,
 } from "../../GlobalFunctions";
 import style from "../../assets/css/prints/PackingList2.module.css";
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
@@ -17,6 +19,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     const [loader, setLoader] = useState(true);
     const [msg, setMsg] = useState("");
     const [data, setData] = useState({});
+    const [json2Data, setJson2Data] = useState([]);
     const [summary, setSummary] = useState([]);
     const [headerData, setHeaderData] = useState({});
     const toWords = new ToWords();
@@ -31,6 +34,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             data?.BillPrint_Json1,
             data?.BillPrint_Json2
         );
+        setJson2Data(data?.BillPrint_Json2);
         let resultArr = [];
         let netWtTotal = 0;
         datas?.resultArray?.forEach((e, i) => {
@@ -53,8 +57,8 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 }
             }
             let OtherMetalLength = 0;
-            let otherMiscAmount = e?.misc?.reduce((acc, cObj) => cObj?.IsHSCOE === 0 ? acc+cObj?.Amount : acc, 0);
-            
+            let otherMiscAmount = e?.misc?.reduce((acc, cObj) => cObj?.IsHSCOE === 0 ? acc + cObj?.Amount : acc, 0);
+
             // obj.PrimaryWt = e?.metal?.reduce((acc, cObj) => cObj?.IsPrimaryMetal === 1 ? acc + cObj?.Wt : acc, 0);
             let PrimaryWt = 0;
             let PrimaryAmount = 0;
@@ -113,14 +117,89 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
 
     const discountCriteria = [
-        { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond' ,disAmount:"DiamondDiscountAmount" },
-        { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal' ,disAmount:"MetalDiscountAmount" },
-        { key: 'StoneDiscount', isAmountKey: 'IsStoneDiscInAmount', label: 'Colorstone' ,disAmount:"StoneDiscountAmount" },
-        { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour' ,disAmount:"LabourDiscountAmount" },
-        { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire' ,disAmount:"SolitaireDiscountAmount1" },
-        { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc' ,disAmount:"MiscDiscountAmount" },
-      ];
-      
+        { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond', disAmount: "DiamondDiscountAmount" },
+        { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal', disAmount: "MetalDiscountAmount" },
+        { key: 'StoneDiscount', isAmountKey: 'IsStoneDiscInAmount', label: 'Colorstone', disAmount: "StoneDiscountAmount" },
+        { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour', disAmount: "LabourDiscountAmount" },
+        { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire', disAmount: "SolitaireDiscountAmount1" },
+        { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc', disAmount: "MiscDiscountAmount" },
+    ];
+    const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+        let remainingFindings = [...findings];
+
+        const updatedMetals = metals.map((metal) => {
+            if (metal.IsPrimaryMetal !== 1) return metal;
+
+            // findings that match this primary metal on Quality + Size + Rate
+            const matched = remainingFindings.filter(
+                (f) =>
+                    f?.QualityName === metal?.QualityName &&
+                    f?.SizeName === metal?.SizeName &&
+                    f?.Rate === metal?.Rate &&
+                    f?.Supplier === metal?.Supplier
+            );
+
+            if (matched.length === 0) return metal;
+
+            // remove the matched findings from the pool so they aren't reused
+            // by another primary metal row and won't appear in the final findings list
+            remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+            const totals = matched.reduce(
+                (acc, f) => ({
+                    Pcs: acc.Pcs + (f.Pcs || 0),
+                    Wt: acc.Wt + (f.Wt || 0),
+                    FineWt: acc.FineWt + (f.FineWt || 0),
+                    Amount: acc.Amount + (f.Amount || 0),
+                    RMwt: acc.RMwt + (f.RMwt || 0),
+                    Weight: acc.Weight + (f.Weight || 0),
+                }),
+                { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+            );
+
+            return {
+                ...metal,
+                Pcs: (metal.Pcs || 0) + totals.Pcs,
+                Wt: (metal.Wt || 0) + totals.Wt,
+                FineWt: (metal.FineWt || 0) + totals.FineWt,
+                Amount: (metal.Amount || 0) + totals.Amount,
+                RMwt: (metal.RMwt || 0) + totals.RMwt,
+                Weight: (metal.Weight || 0) + totals.Weight,
+            };
+        });
+
+        return { findings: remainingFindings, metals: updatedMetals };
+    };
+
+
+
+    const MetalData = Object.values(
+        json2Data
+            ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+            ?.reduce((acc, item) => {
+                const shape = item.ShapeName;
+                const size = parseFloat(item.SizeName) || 0;
+                const purewt = (item.Weight * size) / 100;
+
+                if (!acc[shape]) {
+                    acc[shape] = {
+                        ShapeName: shape,
+                        TotalPcs: 0,
+                        TotalWt: 0,
+                        TotalPureWt: 0,
+                        TotalAmount: 0
+                    };
+                }
+                acc[shape].TotalPcs += item.Pcs || 0;
+                acc[shape].TotalWt += item.Wt || 0;
+                acc[shape].TotalPureWt += purewt;
+                acc[shape].TotalAmount += item.Amount || 0;
+
+                return acc;
+            }, {})
+    );
+
+
 
     return loader ? (
         <Loader />
@@ -146,7 +225,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 {/* <img src={headerData?.PrintLogo} alt="" className='logoimg mb-1' /> */}
                 <p className={`fw-bold pb-1 ${style?.font_12}`}>{headerData?.CompanyAddress} {headerData?.CompanyAddress2} {headerData?.CompanyCity}-{headerData?.CompanyPinCode}</p>
                 <p className={`fw-bold pb-1 ${style?.font_18}`}>{headerData?.PrintHeadLabel}</p>
-                <p className={`fw-bold ${style?.font_11}`} dangerouslySetInnerHTML={{__html:headerData?.PrintRemark}}></p>
+                <p className={`fw-bold ${style?.font_11}`} dangerouslySetInnerHTML={{ __html: headerData?.PrintRemark }}></p>
             </div>
             {/* customer details */}
             <div className={`d-flex justify-content-between no_break `}>
@@ -290,15 +369,22 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     {
                         data?.resultArray?.map((e, i) => {
                             const discountDisplay = discountCriteria
-                .filter(({ key }) => e?.[key] > 0)
-                .map(({ key, isAmountKey, label,disAmount }) => {
-                  const num = Number(e[key]);  
-                  const am= Number(e[disAmount])
-                  const decimals = e[isAmountKey] === 1 ? 3 : 2;  
-                  const val = num.toFixed(decimals);  
-                  return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
-                })
-                .join(', ');
+                                .filter(({ key }) => e?.[key] > 0)
+                                .map(({ key, isAmountKey, label, disAmount }) => {
+                                    const num = Number(e[key]);
+                                    const am = Number(e[disAmount])
+                                    const decimals = e[isAmountKey] === 1 ? 3 : 2;
+                                    const val = num.toFixed(decimals);
+                                    return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
+                                })
+                                .join(', ');
+
+                            const mergedFindings = mergeFindings(e?.finding);
+
+                            const mergedMetals = mergeMetals(e?.metal);
+
+                            const { findings: finalFindings, metals: finalMetals } =
+                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
                             return <tr key={i}>
                                 <td className=''>
                                     <div className={`${i === 0 && "border-black border-top"}`}>
@@ -323,9 +409,9 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                 })}
                                                             </div>
                                                             <div className={`${style?.w_20} border-end`} >
-                                                                {console.log("e?.diamonds",e?.diamonds)}
+                                                                {console.log("e?.diamonds", e?.diamonds)}
                                                                 {e?.diamonds?.map((ele, ind) => {
-                                                                    return <p className=" text-center" key={ind}>{  ele?.SizeName =="Custom"? "C:"+ele?.CustomSize:  ele?.SizeName}</p>
+                                                                    return <p className=" text-center" key={ind}>{ele?.SizeName == "Custom" ? "C:" + ele?.CustomSize : ele?.SizeName}</p>
                                                                 })}
                                                             </div>
                                                             <div className={`${style?.w_20} border-end`}>
@@ -347,64 +433,97 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                     </div>
                                                 </div>
                                                 <div className={`${style?.Metal} border-end`}>
-                                                    {e?.JobRemark === "" ? <div className="d-grid h-100">
-                                                        <div className="d-flex" >
-                                                            <div style={{ width: "18%" }} className={` border-end`}>
-                                                                {e?.metal.map((ele, ind) => {
-                                                                    return ele?.IsPrimaryMetal === 1 && <p className="" key={ind} style={{ wordBreak: "break-word" }}>{ele?.ShapeName} {ele?.QualityName}</p>
-                                                                })}
-                                                            </div>
-                                                            <div style={{ width: "20%" }} className={` border-end`}>
-                                                                {e?.metal.map((ele, ind) => {
-                                                                    return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{NumberWithCommas(e?.grosswt, 3)}</p>
-                                                                })}
-                                                            </div>
-                                                            <div style={{ width: "20%" }} className={` border-end`}>
-                                                                {e?.metal.map((ele, ind) => {
-                                                                    return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{e?.OtherMetalLength === 0 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : NumberWithCommas(ele?.Wt, 3)}</p>
-                                                                })}
-                                                            </div>
-                                                            <div style={{ width: "20%" }} className={` border-end`}>
-                                                                {e?.metal.map((ele, ind) => {
-                                                                    return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{NumberWithCommas(ele?.Rate, 2)}</p>
-                                                                })}
-                                                            </div>
-                                                            <div style={{ width: "22%" }} className={``}>
-                                                                {e?.metal.map((ele, ind) => {
-                                                                    return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
-                                                                })}
-                                                            </div>
+                                                    {e?.JobRemark === "" ? (
+                                                        <div className="d-grid  ">
+                                                            {finalMetals.map((ele, ind) => (
+                                                                 (
+                                                                    <div className="d-flex" key={ind}>
+                                                                        <div style={{ width: "18%" }} className="border-end">
+                                                                            <p style={{ wordBreak: "break-word" }}>{ele?.ShapeName} {ele?.QualityName}</p>
+                                                                        </div>
+                                                                        <div style={{ width: "20%" }} className="border-end">
+                                                                            <p className="text-end">{ ele?.IsPrimaryMetal===1? NumberWithCommas(e?.grosswt, 3):""}</p>
+                                                                        </div>
+                                                                        <div style={{ width: "20%" }} className="border-end">
+                                                                            <p className="text-end">
+                                                                                { NumberWithCommas(ele?.Weight, 3)}
+                                                                            </p>
+                                                                        </div>
+                                                                        <div style={{ width: "20%" }} className="border-end">
+                                                                            <p className="text-end">{NumberWithCommas(ele?.Rate, 2)}</p>
+                                                                        </div>
+                                                                        <div style={{ width: "22%" }}>
+                                                                            <p className="text-end">{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                        </div>
+                                                                    </div>
+                                                                )
+                                                            ))}
                                                         </div>
-                                                    </div> : <div> <div className="d-flex border-bottom" >
-                                                        <div style={{ width: "18%" }} className={` border-end`}>
-                                                            {e?.metal.map((ele, ind) => {
-                                                                return ele?.IsPrimaryMetal === 1 && <p className="" key={ind} style={{ wordBreak: "normal" }}>{ele?.ShapeName} {ele?.QualityName}</p>
-                                                            })}
+                                                    ) : (
+                                                        <div>
+                                                            {finalMetals.map((ele, ind) => (
+                                                                 (
+                                                                    <React.Fragment key={ind}>
+                                                                        <div className="d-flex border-bottom">
+                                                                            <div style={{ width: "18%" }} className="border-end">
+                                                                                <p style={{ wordBreak: "normal" }}>{ele?.ShapeName} {ele?.QualityName}</p>
+                                                                            </div>
+                                                                            <div style={{ width: "20%" }} className="border-end">
+                                                                                <p className="text-end">{ele?.IsPrimaryMetal===1? NumberWithCommas(e?.grosswt, 3):""}</p>
+                                                                            </div>
+                                                                            <div style={{ width: "20%" }} className="border-end">
+                                                                                <p className="text-end">
+                                                                                { NumberWithCommas(ele?.Weight, 3)}
+                                                                                </p>
+                                                                            </div>
+                                                                            <div style={{ width: "20%" }} className="border-end">
+                                                                                <p className="text-end">{NumberWithCommas(ele?.Rate, 2)}</p>
+                                                                            </div>
+                                                                            <div style={{ width: "22%" }}>
+                                                                                <p className="text-end">{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div>
+                                                                            <p>Remark:</p>
+                                                                            <p className="fw-bold">{e?.JobRemark}</p>
+                                                                        </div>
+                                                                    </React.Fragment>
+                                                                )
+                                                            ))}
                                                         </div>
-                                                        <div style={{ width: "20%" }} className={` border-end`}>
-                                                            {e?.metal.map((ele, ind) => {
-                                                                return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{NumberWithCommas(e?.grosswt, 3)}</p>
-                                                            })}
-                                                        </div>
-                                                        <div style={{ width: "20%" }} className={` border-end`}>
-                                                            {e?.metal.map((ele, ind) => {
-                                                                return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{e?.OtherMetalLength === 0 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : NumberWithCommas(ele?.Wt, 3)}</p>
-                                                            })}
-                                                        </div>
-                                                        <div style={{ width: "20%" }} className={` border-end`}>
-                                                            {e?.metal.map((ele, ind) => {
-                                                                return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{NumberWithCommas(ele?.Rate, 2)}</p>
-                                                            })}
-                                                        </div>
-                                                        <div style={{ width: "22%" }} className={``}>
-                                                            {e?.metal.map((ele, ind) => {
-                                                                return ele?.IsPrimaryMetal === 1 && <p className="text-end" key={ind}>{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
-                                                            })}
-                                                        </div>
-                                                    </div><div className={``}>
-                                                            <p className="">Remark:</p>
-                                                            <p className="fw-bold">{e?.JobRemark}</p>
-                                                        </div></div>}
+                                                    )}
+
+
+                                                    {finalFindings?.length >0 &&(
+                                                        <div>
+                                                        {finalFindings.map((ele, ind) => (
+                                                             (
+                                                                <React.Fragment key={ind}>
+                                                                    <div className="d-flex border-bottom">
+                                                                        <div style={{ width: "18%" }} className="border-end">
+                                                                            <p style={{ wordBreak: "normal" }}> {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename}</p>
+                                                                        </div>
+                                                                        <div style={{ width: "20%" }} className="border-end">
+                                                                            <p className="text-end"> </p>
+                                                                        </div>
+                                                                        <div style={{ width: "20%" }} className="border-end">
+                                                                            <p className="text-end">
+                                                                            { NumberWithCommas(ele?.Weight, 3)}
+                                                                            </p>
+                                                                        </div>
+                                                                        <div style={{ width: "20%" }} className="border-end">
+                                                                            <p className="text-end">{NumberWithCommas(ele?.Rate, 2)}</p>
+                                                                        </div>
+                                                                        <div style={{ width: "22%" }}>
+                                                                            <p className="text-end">{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                        </div>
+                                                                    </div>
+                                                                    
+                                                                </React.Fragment>
+                                                            )
+                                                        ))}
+                                                    </div>
+                                                    )}
                                                 </div>
                                                 <div className={`${style?.Stone} border-end`}>
                                                     <div className="d-grid h-100">
@@ -449,7 +568,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                     </div>
                                                 </div>
                                                 <div className={`${style?.Other} border-end ${style?.no_word_break}`}>
-                                                
+
                                                     {
                                                         e?.misc?.map((ele, ind) => {
                                                             return (ele?.IsHSCOE !== 0 && ele?.Amount !== 0) && <div className="d-flex" key={ind}>
@@ -458,7 +577,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                             </div>
                                                         })
                                                     }
-                                                        {
+                                                    {
                                                         (e?.otherMiscAmount !== 0) && <div className="d-flex justify-content-between">
                                                             <p className='col-8'>Other</p>
                                                             <p className='col-4 text-end'>{NumberWithCommas(e?.otherMiscAmount / headerData?.CurrencyExchRate, 2)}</p>
@@ -484,7 +603,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                             <div className={`d-flex`}>
                                                 <div className={`${style?.Sr} border-end`}></div>
                                                 <div className={`${style?.Jewelcode} border-end p-1`}>
-                                           
+
                                                 </div>
                                                 <div className={`${style?.Diamond} border-end lightGrey border-top`}>
                                                     <div className="d-grid h-100">
@@ -517,13 +636,17 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                 <p className="text-end fw-bold">{e?.grosswt !== 0 && NumberWithCommas(e?.grosswt, 3)}</p>
                                                             </div>
                                                             <div style={{ width: "20%" }} className={`border-end`}>
-                                                                <p className="text-end fw-bold">{e?.OtherMetalLength === 0 ? (e?.NetWt + e?.LossWt !== 0 && NumberWithCommas(e?.NetWt + e?.LossWt, 3)) : NumberWithCommas(e?.PrimaryWt, 3)}</p>
+                                                                <p className="text-end fw-bold"> {NumberWithCommas((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}</p>
                                                             </div>
                                                             <div style={{ width: "20%" }} className={`border-end`}>
                                                                 <p className="text-end fw-bold"></p>
                                                             </div>
                                                             <div style={{ width: "22%" }} className={``}>
-                                                                <p className="text-end fw-bold">{e?.PrimaryAmount !== 0 && NumberWithCommas(e?.PrimaryAmount / headerData?.CurrencyExchRate, 2)}</p>
+                                                                <p className="text-end fw-bold">{e?.totals?.metal?.Amount + e?.totals?.finding?.Amount !== 0 &&
+                                                                                                                             NumberWithCommas(
+                                                                                                                               (e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) /
+                                                                                                                               headerData?.CurrencyExchRate
+                                                                                                                            ,2 )}</p>
                                                             </div>
                                                         </div>
                                                     </div>

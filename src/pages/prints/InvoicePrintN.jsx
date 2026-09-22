@@ -47,6 +47,7 @@ const InvoicePrintN = ({
 
 
   const [retail, setRetail] = useState(true);
+  const [companyDetails, setCompanyDetails] = useState(false);
   const [customerAddress, setCustomerAddress] = useState([]);
   const [total, setTotal] = useState({
     gwt: 0,
@@ -705,6 +706,9 @@ const InvoicePrintN = ({
   const handleChangeRetail = (e) => {
     retail ? setRetail(false) : setRetail(true);
   };
+  const handleChangeCompanyDetails = (e) => {
+    companyDetails ? setCompanyDetails(false) : setCompanyDetails(true);
+  };
 
   const totalConverted =
     (result?.mainTotal?.total_amount /
@@ -915,7 +919,7 @@ const InvoicePrintN = ({
               >
                 <div
                   className={`btnpcl align-items-baseline position-absolute right-0 top-0 m-0 ${style?.right_retailInvoicePrintsBtn} d-flex`}
-                  style={{ right: "-330px" }}
+                  style={{ right: "-400px" }}
                 >
 
                   <div className="form-check pe-3">
@@ -932,6 +936,23 @@ const InvoicePrintN = ({
                       for="retail"
                     >
                       Retail
+                    </label>
+                  </div>
+
+                  <div className="form-check pe-3">
+                    <input
+                      className="form-check-input"
+                      id="companyDetails"
+                      type="checkbox"
+                      checked={companyDetails}
+                      onChange={handleChangeCompanyDetails}
+                    />
+                    <label
+                      className="form-check-label pt-1"
+                      htmlFor="flexCheckDefault"
+                      for="companyDetails"
+                    >
+                      Company Details
                     </label>
                   </div>
 
@@ -969,7 +990,7 @@ const InvoicePrintN = ({
                   <Button />
                 </div>
                 <div className="pt-2 d-flex flex-column">
-                  <div className="headlineJL w-100 p-2">
+                  <div className="headlineJL w-100 p-2" style={{"justifyContent": companyDetails?"flex-start":"center","marginBottom": companyDetails?"0":"10px"}}>
                     {" "}
                     <b style={{ fontSize: "20px" }}>
                       {" "}
@@ -977,7 +998,9 @@ const InvoicePrintN = ({
                       {retail ? "RETAIL INVOICE" : "TAX INVOICE"}
                     </b>{" "}
                   </div>
-                  <div className="d-flex w-100">
+
+                  {companyDetails &&(
+                    <div className="d-flex w-100">
                     <div className="col-10 p-2">
                       <div className="fslhJL">
                         <h5>
@@ -1033,6 +1056,9 @@ const InvoicePrintN = ({
                       )}
                     </div>
                   </div>
+
+                  )}
+                  
                   {/* header data */}
                   <div className="d-flex border w-100 no_break">
                     <div className={`col-${!retail ? 4 : 8} p-2 b border-end`}>
@@ -1097,6 +1123,25 @@ const InvoicePrintN = ({
 
 
                     <div className="col-4 p-2 position-relative">
+                      {result?.header?.Company_VAT_GST_No !== "" && (
+                        <div className="d-flex">
+                          <div className="col-6">
+                            <b className="JL13">GSTIN </b>
+                          </div>
+                          <div className="col-6">{result?.header?.Company_VAT_GST_No}</div>
+                        </div>
+                      )}
+
+                      {result?.header?.Company_CST_STATE_No !== "" && (
+                        <div className="d-flex">
+                          <div className="col-6">
+                            <b className="JL13">STATE CODE</b>
+                          </div>
+                          <div className="col-6">{result?.header?.Company_CST_STATE_No}</div>
+                        </div>
+                      )}
+
+
                       <div className="d-flex">
                         <div className="col-6">
                           <b className="JL13">Bill No</b>
@@ -1109,18 +1154,7 @@ const InvoicePrintN = ({
                         </div>
                         <div className="col-6">{result?.header?.EntryDate}</div>
                       </div>
-                      <div className="d-flex">
-                        <div className="col-6">
-                          <b className="JL13">DUE DATE</b>
-                        </div>
-                        <div className="col-6">{result?.header?.DueDate}</div>
-                      </div>
-                      <div className="d-flex">
-                        <div className="col-6">
-                          <b className="JL13">DUE DAYS</b>
-                        </div>
-                        <div className="col-6">{result?.header?.DueDays}</div>
-                      </div>
+
                       {/* <div className="d-flex">
                         <div className="col-6">
                           <b className="JL13">HSN</b>
@@ -2463,22 +2497,49 @@ const InvoicePrintN = ({
                   </div>
                   {/* bank detail */}
                   <div className="border-start border-end border-bottom d-flex no_break">
-                    <div className="col-4 p-2 border-end">
-                      <p className="fw-bold">Bank Detail</p>
-                      <p>Bank name: {result?.header?.bankname}</p>
-                      <p style={{ wordBreak: "normal" }}>
-                        Branch: {result?.header?.bankaddress}
-                      </p>
-                      {/* <p>{result?.header?.PinCode}</p> */}
-                      <p>Account Name: {result?.header?.accountname}</p>
-                      <p>Account No: {result?.header?.accountnumber}</p>
-                      <p>RTGS NEFT IFSC: {result?.header?.rtgs_neft_ifsc}</p>
-                    </div>
-                    <div className="col-4 p-2 border-end d-flex justify-content-between flex-column">
+                    {/* Render the outer div only if at least one bank detail value exists */}
+                    {(result?.header?.bankname ||
+                      result?.header?.bankaddress ||
+                      result?.header?.accountname ||
+                      result?.header?.accountnumber ||
+                      result?.header?.rtgs_neft_ifsc) && (
+                        <div className="col-4 p-2 border-end">
+                          <p className="fw-bold">Bank Detail</p>
+
+                          {result?.header?.bankname && (
+                            <p>Bank name: {result.header.bankname}</p>
+                          )}
+
+                          {result?.header?.bankaddress && (
+                            <p style={{ wordBreak: "normal" }}>
+                              Branch: {result.header.bankaddress}
+                            </p>
+                          )}
+
+                          {/* {result?.header?.PinCode && <p>{result.header.PinCode}</p>} */}
+
+                          {result?.header?.accountname && (
+                            <p>Account Name: {result.header.accountname}</p>
+                          )}
+
+                          {result?.header?.accountnumber && (
+                            <p>Account No: {result.header.accountnumber}</p>
+                          )}
+
+                          {result?.header?.rtgs_neft_ifsc && (
+                            <p>RTGS NEFT IFSC: {result.header.rtgs_neft_ifsc}</p>
+                          )}
+                        </div>
+                      )}
+                    <div className={`${result?.header?.bankname ||
+                      result?.header?.bankaddress ||
+                      result?.header?.accountname ||
+                      result?.header?.accountnumber ||
+                      result?.header?.rtgs_neft_ifsc? "col-4": "col-6"} p-2 border-end d-flex justify-content-between flex-column min-signature-height`} style={{alignItems:"center"}}>
                       <p>Signature</p>
                       <p className="fw-bold">{result?.header?.CustName}</p>
                     </div>
-                    <div className="col-4 p-2 d-flex justify-content-between flex-column">
+                    <div className="col-4 p-2 d-flex justify-content-between flex-column" style={{alignItems:"center"}}>
                       <p>Signature</p>
                       <p className="fw-bold">{result?.header?.CompanyFullName}</p>
                     </div>

@@ -8,6 +8,8 @@ import {
   handleImageError,
   handlePrint,
   isObjectEmpty,
+  mergeMetals,
+  mergeFindings,
 } from "../../GlobalFunctions";
 import Loader from "./../../components/Loader";
 import cloneDeep from "lodash/cloneDeep";
@@ -24,7 +26,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const [headerflag, setHeaderflag] = useState(false);
   const [jobWIseTotal, setJobWiseTotal] = useState(null);
   const [jobwisemisc, setJobwisemisc] = useState(0);
-
+  const [json2Data, setJson2Data] = useState([]);
   const [MetShpWise, setMetShpWise] = useState([]);
   const [notGoldMetalTotal, setNotGoldMetalTotal] = useState(0);
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
@@ -63,7 +65,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const loadData = (data) => {
     let address = data?.BillPrint_Json[0]?.Printlable?.split("\r\n");
     data.BillPrint_Json[0].address = address;
-
+    setJson2Data(data?.BillPrint_Json2);
     const datas = OrganizeDataPrint(
       data?.BillPrint_Json[0],
       data?.BillPrint_Json1,
@@ -366,17 +368,16 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
       let metarr = [];
       e?.metal?.forEach((a) => {
-        if (a?.IsPrimaryMetal === 1) {
 
-          let findrec = metarr?.findIndex((el) => el?.ShapeName === a?.ShapeName)
-          if (findrec === -1) {
-            let obj = { ...a };
-            obj.metamt = a?.Amount;
-            metarr.push(obj);
-          } else {
-            metarr[findrec].metamt += a?.Amount;
-          }
+        let findrec = metarr?.findIndex((el) => el?.ShapeName === a?.ShapeName)
+        if (findrec === -1) {
+          let obj = { ...a };
+          obj.metamt = a?.Amount;
+          metarr.push(obj);
+        } else {
+          metarr[findrec].metamt += a?.Amount;
         }
+
       })
 
       e.metal = metarr;
@@ -508,16 +509,98 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   };
 
 
+
+
+
+
+
+
+  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+    let remainingFindings = [...findings];
+
+    const updatedMetals = metals.map((metal) => {
+      if (metal.IsPrimaryMetal !== 1) return metal;
+
+      // findings that match this primary metal on Quality + Size + Rate
+      const matched = remainingFindings.filter(
+        (f) =>
+          f?.QualityName === metal?.QualityName &&
+          f?.SizeName === metal?.SizeName &&
+          f?.Rate === metal?.Rate &&
+          f?.Supplier === metal?.Supplier
+      );
+
+      if (matched.length === 0) return metal;
+
+      // remove the matched findings from the pool so they aren't reused
+      // by another primary metal row and won't appear in the final findings list
+      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+      const totals = matched.reduce(
+        (acc, f) => ({
+          Pcs: acc.Pcs + (f.Pcs || 0),
+          Wt: acc.Wt + (f.Wt || 0),
+          FineWt: acc.FineWt + (f.FineWt || 0),
+          Amount: acc.Amount + (f.Amount || 0),
+          RMwt: acc.RMwt + (f.RMwt || 0),
+          Weight: acc.Weight + (f.Weight || 0),
+        }),
+        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+      );
+
+      return {
+        ...metal,
+        Pcs: (metal.Pcs || 0) + totals.Pcs,
+        Wt: (metal.Wt || 0) + totals.Wt,
+        FineWt: (metal.FineWt || 0) + totals.FineWt,
+        Amount: (metal.Amount || 0) + totals.Amount,
+        RMwt: (metal.RMwt || 0) + totals.RMwt,
+        Weight: (metal.Weight || 0) + totals.Weight,
+      };
+    });
+
+    return { findings: remainingFindings, metals: updatedMetals };
+  };
+
+
+
+  const MetalData = Object.values(
+    json2Data
+      ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+      ?.reduce((acc, item) => {
+        const shape = item.ShapeName;
+        const size = parseFloat(item.SizeName) || 0;
+        const purewt = (item.Weight * size) / 100;
+
+        if (!acc[shape]) {
+          acc[shape] = {
+            ShapeName: shape,
+            TotalPcs: 0,
+            TotalWt: 0,
+            TotalPureWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[shape].TotalPcs += item.Pcs || 0;
+        acc[shape].TotalWt += item.Wt || 0;
+        acc[shape].TotalPureWt += purewt;
+        acc[shape].TotalAmount += item.Amount || 0;
+
+        return acc;
+      }, {})
+  );
+
+
   const discountCriteria = [
-    { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond' ,disAmount:"DiamondDiscountAmount" },
-    { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal' ,disAmount:"MetalDiscountAmount" },
-    { key: 'StoneDiscount', isAmountKey: 'IsStoneDiscInAmount', label: 'Colorstone' ,disAmount:"StoneDiscountAmount" },
-    { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour' ,disAmount:"LabourDiscountAmount" },
-    { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire' ,disAmount:"SolitaireDiscountAmount1" },
-    { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc' ,disAmount:"MiscDiscountAmount" },
+    { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond', disAmount: "DiamondDiscountAmount" },
+    { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal', disAmount: "MetalDiscountAmount" },
+    { key: 'StoneDiscount', isAmountKey: 'IsStoneDiscInAmount', label: 'Colorstone', disAmount: "StoneDiscountAmount" },
+    { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour', disAmount: "LabourDiscountAmount" },
+    { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire', disAmount: "SolitaireDiscountAmount1" },
+    { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc', disAmount: "MiscDiscountAmount" },
   ];
 
- 
+
   return (
     <>
       {loader ? (
@@ -558,42 +641,42 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   </button>
                 </div>
               </div>
-             
+
               <div>
                 <div className="headlabeldp4 fw-bold">
                   {result?.header?.PrintHeadLabel}
                 </div>
-                 {/* header */}
-              {
-              headerflag &&(
-                <div className="d-flex align-items-center pb-2 border-bottom recordDetailPrint1" style={{marginBottom:"10px"}}>
-                <div className="col-6 headerfontsize" style={{lineHeight:"0.9"}}>
-                  <h2 className="fw-bold detailPrint1L_font_16 pb-1">{result?.header?.CompanyFullName}</h2>
-                  {result?.header?.CompanyAddress !== "" && (<p className="lhDetailPrint1 pb-1">{result?.header?.CompanyAddress}</p>)}
-                  {result?.header?.CompanyAddress2 !== "" && (<p className="lhDetailPrint1 pb-1">{result?.header?.CompanyAddress2}</p>)}
-                  <p className="lhDetailPrint1 pb-1">
-                    {result?.header?.CompanyCity !== "" && `${result?.header?.CompanyCity}`}{result?.header?.CompanyPinCode !== "" && `-${result?.header?.CompanyPinCode},`}
-                    {result?.header?.CompanyState !== "" && `${result?.header?.CompanyState}`}{result?.header?.CompanyCountry !== "" && `${(result?.header?.CompanyCountry)}`}
-                  </p>
-                  {result?.header?.CompanyTellNo !== "" && (<p className="lhDetailPrint1 pb-1">T {result?.header?.CompanyTellNo}</p>)}
-                  <p className="lhDetailPrint1 pb-1">
-                    {result?.header?.CompanyEmail} {result?.header?.CompanyWebsite !== "" && `| ${result?.header?.CompanyWebsite}`}
-                  </p>
-                  <p className="lhDetailPrint1 pb-1">
-                    {result?.header?.Company_VAT_GST_No} 
-                    {result?.header?.Company_CST_STATE_No !== "" && `| ${result?.header?.Company_CST_STATE}`}
-                    {result?.header?.Company_CST_STATE_No !== "" && `-${result?.header?.Company_CST_STATE_No}`} {result?.header?.Pannumber !== "" && `| PAN-${result?.header?.Pannumber}`}
-                  </p>
-                </div>
-                <div className="col-6">
-                  {isImageWorking && (result?.header?.PrintLogo !== "" &&
-                    <img src={result?.header?.PrintLogo} alt=""
-                      className='w-25 h-auto ms-auto d-block object-fit-contain'
-                      onError={handleImageErrors} height={120} width={150} />)}
-                </div>
-              </div>
-              )
-            }
+                {/* header */}
+                {
+                  headerflag && (
+                    <div className="d-flex align-items-center pb-2 border-bottom recordDetailPrint1" style={{ marginBottom: "10px" }}>
+                      <div className="col-6 headerfontsize" style={{ lineHeight: "0.9" }}>
+                        <h2 className="fw-bold detailPrint1L_font_16 pb-1">{result?.header?.CompanyFullName}</h2>
+                        {result?.header?.CompanyAddress !== "" && (<p className="lhDetailPrint1 pb-1">{result?.header?.CompanyAddress}</p>)}
+                        {result?.header?.CompanyAddress2 !== "" && (<p className="lhDetailPrint1 pb-1">{result?.header?.CompanyAddress2}</p>)}
+                        <p className="lhDetailPrint1 pb-1">
+                          {result?.header?.CompanyCity !== "" && `${result?.header?.CompanyCity}`}{result?.header?.CompanyPinCode !== "" && `-${result?.header?.CompanyPinCode},`}
+                          {result?.header?.CompanyState !== "" && `${result?.header?.CompanyState}`}{result?.header?.CompanyCountry !== "" && `${(result?.header?.CompanyCountry)}`}
+                        </p>
+                        {result?.header?.CompanyTellNo !== "" && (<p className="lhDetailPrint1 pb-1">T {result?.header?.CompanyTellNo}</p>)}
+                        <p className="lhDetailPrint1 pb-1">
+                          {result?.header?.CompanyEmail} {result?.header?.CompanyWebsite !== "" && `| ${result?.header?.CompanyWebsite}`}
+                        </p>
+                        <p className="lhDetailPrint1 pb-1">
+                          {result?.header?.Company_VAT_GST_No}
+                          {result?.header?.Company_CST_STATE_No !== "" && `| ${result?.header?.Company_CST_STATE}`}
+                          {result?.header?.Company_CST_STATE_No !== "" && `-${result?.header?.Company_CST_STATE_No}`} {result?.header?.Pannumber !== "" && `| PAN-${result?.header?.Pannumber}`}
+                        </p>
+                      </div>
+                      <div className="col-6">
+                        {isImageWorking && (result?.header?.PrintLogo !== "" &&
+                          <img src={result?.header?.PrintLogo} alt=""
+                            className='w-25 h-auto ms-auto d-block object-fit-contain'
+                            onError={handleImageErrors} height={120} width={150} />)}
+                      </div>
+                    </div>
+                  )
+                }
                 <div className="d-flex justify-content-between align-items-center fs_dp4">
                   <div className="w-25">
                     <div className="ps-2">To,</div>
@@ -618,7 +701,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         {result?.header?.EntryDate}
                       </div>
                     </div>
-                    {result?.header?.HSN_No !== "" && ( 
+                    {result?.header?.HSN_No !== "" && (
                       <div className="d-flex w-100">
                         <div className="w-50 end_dp4">
                           {result?.header?.HSN_No_Label}&nbsp;&nbsp;&nbsp;:
@@ -728,17 +811,26 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 {/* table body */}
                 <div>
                   {result?.resultArray?.map((e, i) => {
-                     const discountDisplay = discountCriteria
-                     .filter(({ key }) => e?.[key] > 0)
-                     .map(({ key, isAmountKey, label,disAmount }) => {
-                       const num = Number(e[key]);  
-                       const am= Number(e[disAmount])
-                       const decimals = e[isAmountKey] === 1 ? 3 : 2;  
-                       const val = num.toFixed(decimals);  
-                       return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
-                     })
-                     .join(', ');
-         
+                    const discountDisplay = discountCriteria
+                      .filter(({ key }) => e?.[key] > 0)
+                      .map(({ key, isAmountKey, label, disAmount }) => {
+                        const num = Number(e[key]);
+                        const am = Number(e[disAmount])
+                        const decimals = e[isAmountKey] === 1 ? 3 : 2;
+                        const val = num.toFixed(decimals);
+                        return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
+                      })
+                      .join(', ');
+
+
+                    const mergedMetals = mergeMetals(e?.metal);
+                    const mergedFindings = mergeFindings(e?.finding);
+
+
+                    const { findings: finalFindings, metals: finalMetals } =
+                      mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+                    console.log("TCL: mergedFindings", e?.metal)
+
                     return (
                       <div className="fs_dp4" key={i}>
                         <div className="d-flex border-secondary border-start border-end border-bottom w-100">
@@ -783,7 +875,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                       {formatAmount((el?.damt / (el?.isRateOnPcs === 1 ? (el?.dpcs === 0 ? 1 : el?.dpcs) : (el?.dwt === 0 ? 1 : el?.dwt)))) + (el?.isRateOnPcs ? "/PC" : "")}
                                     </div>
                                     <div className="dia_col_w_dp4 end_dp4 fw-bold lh_dp4_amt">
-                                      {formatAmount(el?.damt)}
+                                      {formatAmount(el?.damt / result?.header?.CurrencyExchRate)}
                                     </div>
                                   </div>
                                 );
@@ -793,23 +885,68 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           <div className="col4_dp4 border-secondary border-end">
                             <div>
                               {
-                                e?.metal?.map((el, ind) => {
+                                finalMetals?.map((el, ind) => {
 
                                   return (
                                     <div key={ind}>
                                       {
-                                        el?.IsPrimaryMetal === 1 ? <div className="d-flex border-secondary border-bottom" >
+                                        <div className="d-flex border-secondary border-bottom" >
                                           <div className="dia_col_w_dp4 start_dp3 d-flex align-items-center" style={{ width: '18%', wordBreak: 'break-word', lineHeight: '11px' }}>{e?.MetalTypePurity}</div>
                                           {/* <div className="dia_col_w_dp4 end_dp3">{e?.grosswt?.toFixed(3)}</div> */}
 
-                                          <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt" style={{ width: '19%' }}>{(((e?.totals?.diamonds?.Wt) / 5) + e?.NetWt)?.toFixed(3)}</div>
+                                          <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt" style={{ width: '19%' }}> {
+                                            el?.IsPrimaryMetal == 1
+                                              ? (
+                                                ind === 0
+                                                  ? formatAmount(
+                                                    e?.NetWt + (e?.totals?.diamonds?.Wt / 5),
+                                                    3
+                                                  )
+                                                  : formatAmount(el?.Weight, 3)
+                                              )
+                                              : ""
+                                          }</div>
                                           {/* <div className="dia_col_w_dp4 end_dp3">{(e?.NetWt + e?.LossWt)?.toFixed(3)}</div> */}
-                                          <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt">{((e?.NetWt + e?.LossWt) - e?.totals?.metal?.WithOutPrimaryMetal)?.toFixed(3)}</div>
+                                          <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt">  {formatAmount(el?.Weight, 3)}</div>
                                           {/* <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center">{(e?.totals?.metal?.IsPrimaryMetal)?.toFixed(3)}</div> */}
                                           {/* <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center">{(el?.Wt)?.toFixed(3)}</div> */}
-                                          <div className="dia_col_w_dp4 d-flex justify-content-end align-items-center lh_dp4_amt">{formatAmount((el?.metamt / (e?.NetWt === 0 ? 1 : e?.NetWt)))}</div>
-                                          <div className="dia_col_w_dp4 d-flex justify-content-end align-items-center fw-bold lh_dp4_amt" style={{ width: '22%' }}>{formatAmount(el?.metamt)}</div>
-                                        </div> : ''
+                                          <div className="dia_col_w_dp4 d-flex justify-content-end align-items-center lh_dp4_amt">{formatAmount(el?.Rate)}</div>
+                                          <div className="dia_col_w_dp4 d-flex justify-content-end align-items-center fw-bold lh_dp4_amt" style={{ width: '22%' }}>{formatAmount(el?.Amount / result?.header?.CurrencyExchRate)}</div>
+                                        </div>
+                                      }
+
+                                    </div>
+                                  )
+                                })
+                              }
+                              {
+                                finalFindings?.map((el, ind) => {
+
+                                  return (
+                                    <div key={ind}>
+                                      {
+                                        <div className="d-flex border-secondary border-bottom" >
+                                          <div className="dia_col_w_dp4 start_dp3 d-flex align-items-center" style={{ width: '18%', wordBreak: 'break-word', lineHeight: '11px' }}>{e?.GroupJob !== '' ? "FINDING ACCESSORIES" : el?.FindingTypename + " " + el?.QualityName}</div>
+                                          {/* <div className="dia_col_w_dp4 end_dp3">{e?.grosswt?.toFixed(3)}</div> */}
+
+                                          <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt" style={{ width: '19%' }}> </div>
+                                          {/* <div className="dia_col_w_dp4 end_dp3">{(e?.NetWt + e?.LossWt)?.toFixed(3)}</div> */}
+                                          <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt">  {formatAmount(el?.Wt, 3)}</div>
+                                          {/* <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center">{(e?.totals?.metal?.IsPrimaryMetal)?.toFixed(3)}</div> */}
+                                          {/* <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center">{(el?.Wt)?.toFixed(3)}</div> */}
+                                          <div className="dia_col_w_dp4 d-flex justify-content-end align-items-center lh_dp4_amt"> {e?.GroupJob !== ''
+                                            ? e?.metal
+                                              ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
+                                              ?.Rate?.toFixed(2)
+                                            : el?.Rate?.toFixed(2)
+                                          }</div>
+                                          <div className="dia_col_w_dp4 d-flex justify-content-end align-items-center fw-bold lh_dp4_amt" style={{ width: '22%' }}>{e?.GroupJob !== ''
+                                            ? (e?.metal
+                                              ?.filter((m) => (m?.IsPrimaryMetal === 1)[0]
+                                                ?.Rate * (parseFloat(el?.Wt) / result?.header?.CurrencyExchRate) || 0))?.toFixed(2)
+                                            : el?.Amount / result?.header?.CurrencyExchRate?.toFixed(2)
+                                          }</div>
+                                        </div>
                                       }
 
                                     </div>
@@ -854,7 +991,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 return (
                                   <div className="d-flex fs_dp4" key={ind}>
                                     <div className="dia_col_w_dp4 start_dp4 lh_dp4_amt" style={{ width: "35%" }} >
-                                    {el?.isSolGem ? "G:" : ""}  {el?.QualityName} {el?.Colorname}
+                                      {el?.isSolGem ? "G:" : ""}  {el?.QualityName} {el?.Colorname}
                                     </div>
                                     <div className="dia_col_w_dp4 end_dp4 lh_dp4_amt" style={{ width: "10%" }} >
                                       {el?.cspcs}
@@ -866,7 +1003,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                       {formatAmount(((el?.csamt) / (el?.isRateOnPcs === 1 ? (el?.cspcs === 0 ? 1 : el?.cspcs) : (el?.cswt === 0 ? 1 : el?.cswt)))) + (el?.isRateOnPcs ? "/PC" : "")}
                                     </div>
                                     <div className="dia_col_w_dp4 end_dp4 fw-bold lh_dp4_amt">
-                                      {formatAmount(el?.csamt)}
+                                      {formatAmount(el?.csamt / result?.header?.CurrencyExchRate)}
                                     </div>
                                   </div>
                                 );
@@ -884,12 +1021,12 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         {(el?.IsHSCOE === 1 || el?.IsHSCOE === 2 || el?.IsHSCOE === 3) ? el?.servwt_cert?.toFixed(3) : el?.mswt?.toFixed(3)}
                                       </div>
                                       <div className="dia_col_w_dp4 end_dp4 lh_dp4_amt">
-                                        {el?.ShapeName?.includes("Certification") ? formatAmount((el?.isRateOnPcs === 0 ? (el?.msamt / (el?.servwt_cert === 0 ? 1 : el?.servwt_cert)) : (el?.msamt / (el?.servwt_cert === 0 ? 1 : el?.servwt_cert)))) : formatAmount((el?.isRateOnPcs === 0 ? (el?.msamt / (el?.mswt === 0 ? 1 : el?.mswt)) : (el?.msamt / (el?.mspcs === 0 ? 1 : el?.mspcs)))) }
+                                        {el?.ShapeName?.includes("Certification") ? formatAmount((el?.isRateOnPcs === 0 ? (el?.msamt / (el?.servwt_cert === 0 ? 1 : el?.servwt_cert)) : (el?.msamt / (el?.servwt_cert === 0 ? 1 : el?.servwt_cert)))) : formatAmount((el?.isRateOnPcs === 0 ? (el?.msamt / (el?.mswt === 0 ? 1 : el?.mswt)) : (el?.msamt / (el?.mspcs === 0 ? 1 : el?.mspcs))))}
 
-                                        { el?.isRateOnPcs==1? "/PC":""}
+                                        {el?.isRateOnPcs == 1 ? "/PC" : ""}
                                       </div>
                                       <div className="dia_col_w_dp4 end_dp4 fw-bold lh_dp4_amt">
-                                        {formatAmount(el?.msamt)}
+                                        {formatAmount(el?.msamt / result?.header?.CurrencyExchRate)}
                                       </div>
                                     </div>
                                   )
@@ -899,9 +1036,9 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                           <div className="col6_dp4 border-secondary border-end end_top_dp4">
                             {formatAmount(
-                              e?.OtherCharges +
-                              e?.totals?.misc?.isHSCODE123_amt +
-                              e?.TotalDiamondHandling
+                              (e?.OtherCharges +
+                                e?.totals?.misc?.isHSCODE123_amt +
+                                e?.TotalDiamondHandling) / result?.header?.CurrencyExchRate
                             )}
                             {/* {formatAmount(
                               ((e?.OtherCharges + e?.TotalDiamondHandling))
@@ -916,7 +1053,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           <div className="col7_dp4 border-secondary border-end fs_dp4">
                             <div className="d-flex">
                               <div className=" end_top_dp4 fs_dp4" style={{ width: '36%' }}>
-                                { e?.MakingChargeDiscount > 0 ? formatAmount(e?.MakingChargeDiscount, 2)+" %"   : formatAmount(e?.MaKingCharge_Unit)}
+                                {e?.MakingChargeDiscount > 0 ? formatAmount(e?.MakingChargeDiscount, 2) + " %" : formatAmount(e?.MaKingCharge_Unit)}
                               </div>
                               <div className=" end_top_dp4 fs_dp4" style={{ width: '65%' }}>
                                 {formatAmount((((e?.MakingAmount + e?.totals?.diamonds?.SettingAmount + e?.totals?.colorstone?.SettingAmount))))}
@@ -927,7 +1064,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             </div>
                           </div>
                           <div className="col8_dp4 end_top_dp4 fs_dp4 fw-bold">
-                            {formatAmount((e?.TotalAmount + e?.DiscountAmt))}
+                            {formatAmount((e?.TotalAmount + e?.DiscountAmt) / result?.header?.CurrencyExchRate)}
                           </div>
                         </div>
                         {/* table row wise total */}
@@ -951,7 +1088,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 {/* <div className="dia_col_w_dp4 end_dp4">
                                 </div> */}
                                 <div className="dia_col_w_dp4 end_dp4" style={{ width: '40%' }}>
-                                  {e?.totals?.diamonds?.Amount === 0 ? '' : formatAmount(e?.totals?.diamonds?.Amount)}
+                                  {e?.totals?.diamonds?.Amount === 0 ? '' : formatAmount(e?.totals?.diamonds?.Amount / result?.header?.CurrencyExchRate)}
                                 </div>
                               </div>
                             </div>
@@ -965,13 +1102,17 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                   {(((e?.totals?.diamonds?.Wt) / 5) + e?.NetWt)?.toFixed(3)}
                                 </div>
                                 <div className="dia_col_w_dp4 end_dp4 lh_dp4_amt">
-                                  {((e?.NetWt + e?.LossWt) - e?.totals?.metal?.WithOutPrimaryMetal)?.toFixed(3)}
+                                  {formatAmount((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}
                                 </div>
                                 {/* <div className="dia_col_w_dp4 end_dp4">
                                   
                                 </div> */}
                                 <div className="dia_col_w_dp4 end_dp4 lh_dp4_amt" style={{ width: '43%' }}>
-                                  {formatAmount(e?.totals?.metal?.IsPrimaryMetal_Amount)}
+                                  {e?.totals?.metal?.Amount + e?.totals?.finding?.Amount !== 0 &&
+                                    formatAmount(
+                                      (e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) /
+                                      result?.header?.CurrencyExchRate
+                                      , 2)}
                                 </div>
                               </div>
                             </div>
@@ -995,7 +1136,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 {/* <div className="dia_col_w_dp4 end_dp4"></div> */}
                                 <div className="dia_col_w_dp4 end_dp4" style={{ width: '40%' }}>
                                   {/* {(e?.totals?.colorstone?.Amount + e?.totals?.misc?.withouthscode1_2_amount) === 0 ? '' : formatAmount((e?.totals?.colorstone?.Amount + e?.totals?.misc?.withouthscode1_2_amount ))} */}
-                                  {(e?.totals?.colorstone?.Amount + e?.totals?.misc?.Amount) === 0 ? '' : formatAmount((e?.totals?.colorstone?.Amount + e?.totals?.misc?.Amount))}
+                                  {(e?.totals?.colorstone?.Amount + e?.totals?.misc?.Amount) === 0 ? '' : formatAmount((e?.totals?.colorstone?.Amount + e?.totals?.misc?.Amount) / result?.header?.CurrencyExchRate)}
                                 </div>
                               </div>
                             </div>
@@ -1010,9 +1151,9 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               ((e?.OtherCharges + e?.TotalDiamondHandling))
                             )} */}
                             {formatAmount(
-                              e?.OtherCharges +
-                              e?.totals?.misc?.isHSCODE123_amt +
-                              e?.TotalDiamondHandling
+                              (e?.OtherCharges +
+                                e?.totals?.misc?.isHSCODE123_amt +
+                                e?.TotalDiamondHandling) / result?.header?.CurrencyExchRate
                             )}
                             {/* {formatAmount(
                               e?.OtherCharges +
@@ -1030,7 +1171,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                           <div className="col8_dp4 end_top_dp4 fs_dp4">
                             {/* {formatAmount(e?.TotalAmount + e?.DiscountAmt)} */}
-                            {formatAmount(e?.TotalAmount + e?.DiscountAmt)}
+                            {formatAmount((e?.TotalAmount + e?.DiscountAmt) / result?.header?.CurrencyExchRate)}
                           </div>
                         </div>
                         {/* job wise discount */}
@@ -1084,12 +1225,12 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               <div className="d-flex">
                                 <div className="w-50 end_top_dp4"></div>
                                 <div className="w-50 end_top_dp4">
-                                  {formatAmount(e?.DiscountAmt)}
+                                  {formatAmount((e?.DiscountAmt) / result?.header?.CurrencyExchRate)}
                                 </div>
                               </div>
                             </div>
                             <div className="col8_dp4 end_top_dp4">
-                              {formatAmount(e?.TotalAmount)}
+                              {formatAmount(e?.TotalAmount / result?.header?.CurrencyExchRate)}
                             </div>
                           </div>
                         )}
@@ -1145,7 +1286,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         {/* <div className="dia_col_w_dp4 end_dp4">
                         </div> */}
                         <div className="dia_col_w_dp4 end_dp4" style={{ width: "40%" }}>
-                          {formatAmount(result?.mainTotal?.diamonds?.Amount)}
+                          {formatAmount(result?.mainTotal?.diamonds?.Amount / result?.header?.CurrencyExchRate)}
                         </div>
                       </div>
                     </div>
@@ -1160,12 +1301,12 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         </div>
                         <div className="dia_col_w_dp4 end_dp4" style={{ width: '25%' }}>
                           {/* {result?.mainTotal?.metal?.Wt?.toFixed(3)} */}
-                          {result?.mainTotal?.metal?.IsPrimaryMetal?.toFixed(3)}
+                          {formatAmount(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3)}
                         </div>
                         {/* <div className="dia_col_w_dp4 end_dp4" style={{width:'5%'}}>
                         </div> */}
                         <div className="dia_col_w_dp4 end_dp4" style={{ width: '43%' }}>
-                          {formatAmount(result?.mainTotal?.metal?.IsPrimaryMetal_Amount)}
+                          {formatAmount((result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) / result?.header?.CurrencyExchRate, 2)}
                         </div>
                       </div>
                     </div>
@@ -1187,7 +1328,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         </div>
                         {/* <div className="dia_col_w_dp4 end_dp4"></div> */}
                         <div className="dia_col_w_dp4 end_dp4" style={{ width: "40%" }}>
-                          {formatAmount((result?.mainTotal?.colorstone?.Amount + result?.mainTotal?.misc?.Amount))}
+                          {formatAmount((result?.mainTotal?.colorstone?.Amount + result?.mainTotal?.misc?.Amount) / result?.header?.CurrencyExchRate, 2)}
                         </div>
                       </div>
                     </div>
@@ -1211,11 +1352,11 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     </div>
                   </div>
                   <div className="col8_dp4 end_top_dp4 fs_dp4">
-                    {formatAmount((result?.mainTotal?.total_amount + (result?.allTaxesTotal * result?.header?.CurrencyExchRate)))}
+                    {formatAmount((result?.mainTotal?.total_amount + (result?.allTaxesTotal * result?.header?.CurrencyExchRate)) / result?.header?.CurrencyExchRate, 2)}
                   </div>
                 </div>
               </div>
-              {/* summary & footer */}
+              {/* summary & footer  */}
               <div className="SpBrders PgeBrakInsid">
                 <div className="d-flex justify-content-between align-items-start fs_dp4">
                   <div className="d-flex" style={{ width: "80%" }}>
@@ -1228,15 +1369,14 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       </div>
                       <div className="d-flex w-100">
                         <div className="w-50">
-                          <div className="d-flex justify-content-between">
-                            <div className="border-secondary border-start pad_s_dp4 fw-bold">
-                              GOLD IN 24KT
-                            </div>
-                            <div className=" pad_e_dp4">
-                              {(result?.mainTotal?.total_purenetwt - notGoldMetalWtTotal)?.toFixed(3)} gm
-                            </div>
-                          </div>
                           {
+                            MetalData?.map((e, i) => {
+                              return <div className="d-flex justify-content-between" key={i}>
+                                <p className="border-secondary border-start pad_s_dp4 fw-bold">FINE {e?.ShapeName}</p>
+                                <p className="pad_e_dp4"> {formatAmount(e?.TotalPureWt, 3)} gm </p>
+                              </div>
+                            })}
+                          {/* {
                             MetShpWise?.map((e, i) => {
                               return <div className="d-flex justify-content-between">
                                 <div className="border-secondary border-start pad_s_dp4 fw-bold">
@@ -1247,7 +1387,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 </div>
                               </div>
                             })
-                          }
+                          } */}
                           <div className="d-flex justify-content-between">
                             <div className="border-secondary border-start pad_s_dp4 fw-bold">
                               GROSS WT
@@ -1270,7 +1410,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             </div>
                             <div className=" pad_e_dp4">
                               {/* {result?.mainTotal?.netwt?.toFixed(3)} gm */}
-                              {result?.mainTotal?.metal?.IsPrimaryMetal?.toFixed(3)} gm
+                              {formatAmount(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3)} gm
                             </div>
                           </div>
                           <div className="d-flex justify-content-between">
@@ -1295,7 +1435,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           <div className="summary_dp4_head border-secondary  border border-start border-bottom border-end-0"></div>
                         </div>
                         <div className="w-50 border-secondary border-start">
-                          <div className="d-flex justify-content-between">
+                          {/* <div className="d-flex justify-content-between">
                             <div className="pad_s_dp4 fw-bold">GOLD</div>
                             <div className="border-secondary border-end pad_e_dp4">
                               {formatAmount((result?.mainTotal?.MetalAmount - notGoldMetalTotal))}
@@ -1310,17 +1450,28 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 </div>
                               </div>
                             })
-                          }
+                          } */}
+                          {MetalData?.map((e, i) => {
+                            return (
+                              <div key={i} className="d-flex justify-content-between">
+                                <p className="pad_s_dp4 fw-bold">{e?.ShapeName}</p>
+                                <p className="border-secondary border-end pad_e_dp4">
+                                  {" "}
+                                  {formatAmount(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
+                                </p>
+                              </div>
+                            )
+                          })}
                           <div className="d-flex justify-content-between">
                             <div className="pad_s_dp4 fw-bold">DIAMOND</div>
                             <div className="border-secondary border-end pad_e_dp4">
-                              {formatAmount(result?.mainTotal?.diamonds?.Amount)}{" "}
+                              {formatAmount(result?.mainTotal?.diamonds?.Amount / result?.header?.CurrencyExchRate, 2)}{" "}
                             </div>
                           </div>
                           <div className="d-flex justify-content-between">
                             <div className="pad_s_dp4 fw-bold">CST</div>
                             <div className="border-secondary border-end pad_e_dp4">
-                              {formatAmount((result?.mainTotal?.colorstone?.Amount + result?.mainTotal?.misc?.Amount))}
+                              {formatAmount((result?.mainTotal?.colorstone?.Amount + result?.mainTotal?.misc?.Amount) / result?.header?.CurrencyExchRate, 2)}
                             </div>
                           </div>
                           <div className="d-flex justify-content-between">
@@ -1342,13 +1493,13 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           <div className="d-flex justify-content-between">
                             <div className="pad_s_dp4 fw-bold">ADD/LESS</div>
                             <div className="border-secondary border-end pad_e_dp4">
-                              {formatAmount(result?.header?.AddLess)}
+                              {formatAmount(result?.header?.AddLess / result?.header?.CurrencyExchRate, 2)}
                             </div>
                           </div>
                           <div className="summary_dp4_head d-flex justify-content-between  border-secondary border border-start-0 bgc_dp4">
                             <div className="pad_s_dp4 fw-bold">TOTAL</div>
                             <div className="pad_e_dp4">
-                              {formatAmount((result?.mainTotal?.total_amount + (result?.allTaxesTotal * result?.header?.CurrencyExchRate)))}
+                              {formatAmount((result?.mainTotal?.total_amount + (result?.allTaxesTotal * result?.header?.CurrencyExchRate)) / result?.header?.CurrencyExchRate, 2)}
                             </div>
                           </div>
                         </div>
@@ -1419,14 +1570,14 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 </div>
 
                 {result?.header?.SalesRepPolicyTermsDescription !== '' && (
-                    <div className="w-100 px-1 mt-1 mb-1 d-flex">
-                      <p className="fw-bold">TERMS INCLUDED:&nbsp;</p>
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: result?.header?.SalesRepPolicyTermsDescription,
-                        }}
-                        className=""
-                        />
+                  <div className="w-100 px-1 mt-1 mb-1 d-flex">
+                    <p className="fw-bold">TERMS INCLUDED:&nbsp;</p>
+                    <div
+                      dangerouslySetInnerHTML={{
+                        __html: result?.header?.SalesRepPolicyTermsDescription,
+                      }}
+                      className=""
+                    />
                   </div>
                 )}
               </div>
