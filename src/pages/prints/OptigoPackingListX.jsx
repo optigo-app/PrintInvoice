@@ -44,6 +44,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const [diamondDetails, setDiamondDetails] = useState([]);
     const [json2data, setJson2data] = useState([]);
     const [metalType, setMetaltype] = useState([]);
+    const [discountflag, setDiscountflag] = useState(false);
 
     useEffect(() => {
         const sendData = async () => {
@@ -133,40 +134,57 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             datas.resultArray.forEach((item) => {
                 // console.log("datas?.resultArray", datas?.resultArray);
 
-                if (item?.GroupJob !== '' && item?.metal?.some(el => el?.IsPrimaryMetal === 1)) {
-                    const primaryMetal = item?.metal?.find(el => el?.IsPrimaryMetal === 1);
-                    const metalWt = primaryMetal?.Wt || 0;
+                if (item?.GroupJob !== '' && item?.metal?.length > 0) {
                     const makingChargeUnit = item?.MaKingCharge_Unit;
 
                     if (makingChargeUnit !== 0) {
-                        const makingCharge = metalWt * makingChargeUnit;
-
-                        const labourObject = {
-                            jobNo: item?.SrJobno || item?.GroupJob,
-                            GroupjobNo: item?.GroupJob,
-                            NetWt: item?.NetWt,
-                            name: 'Labour',
-                            MakingUnit: makingChargeUnit,
-                            MakingCharge: makingCharge,
-                            MetalWt: metalWt,
-                        };
-
                         if (!datas.labour) {
                             datas.labour = [];
                         }
-                        datas.labour.push(labourObject);
 
-                        // console.log(`Labour object for item:`, labourObject);
+                        item.metal.forEach((el) => {
+                            const metalWt = el?.Wt || 0;
+                            const makingCharge = metalWt * makingChargeUnit;
+
+                            // check if a labour entry with the same MakingUnit already exists
+                            const existing = datas.labour.find(
+                                (l) => l.MakingUnit === makingChargeUnit
+                            );
+
+                            if (existing) {
+                                // merge into existing entry
+                                existing.MetalWt += metalWt;
+                                existing.MakingCharge += makingCharge;
+                                existing.NetWt = (existing.NetWt || 0) + (item?.NetWt || 0);
+
+                                // keep track of all job numbers merged into this entry
+                                existing.jobNo = Array.isArray(existing.jobNo)
+                                    ? [...existing.jobNo, item?.SrJobno || item?.GroupJob]
+                                    : [existing.jobNo, item?.SrJobno || item?.GroupJob];
+                            } else {
+                                const labourObject = {
+                                    jobNo: item?.SrJobno || item?.GroupJob,
+                                    GroupjobNo: item?.GroupJob,
+                                    NetWt: item?.NetWt,
+                                    name: 'Labour',
+                                    MakingUnit: makingChargeUnit,
+                                    MakingCharge: makingCharge,
+                                    MetalWt: metalWt,
+                                };
+                                datas.labour.push(labourObject);
+                            }
+                        });
                     } else {
-                        // console.log(`Skipping item at index due to MaKingCharge_Unit being 0`);
+                        // console.log(`Skipping item due to MaKingCharge_Unit being 0`);
                     }
                 } else {
-                    // console.log(`Skipping item at index due to GroupJob being empty or no primary metal found`);
+                    // console.log(`Skipping item due to GroupJob being empty or no metal found`);
                 }
             });
         } else {
             // console.log("No resultArray found or it's empty.");
         }
+
 
         datas.header.PrintRemark = datas.header.PrintRemark?.replace(/<br\s*\/?>/gi, "");
 
@@ -463,16 +481,15 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         // point json1Arr below at the correct array/fields.
         let json1Arr = datas?.resultArray || [];
         let metaltypeResult = [];
-        let gDWt = 0;
+
         let nWt = 0;
         let makingAmount = 0;
 
         json1Arr.forEach((obj) => {
             let diaWt = 0;
-            obj?.diamondsRate?.length > 0 &&
-                obj?.diamondsRate.map((e, i) => {
-                    diaWt += +e?.totalWeight;
-                    gDWt += +e?.totalWeight;
+            obj?.diamonds?.length > 0 &&
+                obj?.diamonds.map((e, i) => {
+                    diaWt += +e?.Wt;
                 });
             const key1Value = obj?.MetalTypePurity;
             const key2Value = obj?.convertednetwt;
@@ -666,6 +683,12 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             setShipToFlag(true);
         }
     };
+    const handleDiscountFlag = () => {
+        if (discountflag) setDiscountflag(false);
+        else {
+            setDiscountflag(true);
+        }
+    };
 
     const handleImageErrors = () => {
         setIsImageWorking(false);
@@ -838,11 +861,11 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
     const MetalData = Object.values(
         json2data
-            .filter(item => item.MasterManagement_DiamondStoneTypeid === 4)
+            .filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
             .reduce((acc, item) => {
                 const shape = item.ShapeName;
                 const size = parseFloat(item.SizeName) || 0;
-                const purewt = (item.Wt * size) / 100;
+                const purewt = (item.Weight * size) / 100;
 
                 if (!acc[shape]) {
                     acc[shape] = {
@@ -853,7 +876,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         TotalAmount: 0
                     };
                 }
-
                 acc[shape].TotalPcs += item.Pcs || 0;
                 acc[shape].TotalWt += item.Wt || 0;
                 acc[shape].TotalPureWt += purewt;
@@ -863,9 +885,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             }, {})
     );
 
-
-    console.log("TCL: MetalData", MetalData)
-
     const getKaratValue = (metalType) => {
         let match = metalType.match(/(\d+(\.\d+)?)/);
         return match ? parseFloat(match[0]) : 0;
@@ -874,6 +893,9 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const sortedData = [...metalType].sort(
         (a, b) => getKaratValue(a.metalType) - getKaratValue(b.metalType)
     );
+
+
+    console.log("TCL: mergeDiadetails -> metalType", metalType)
 
 
     const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
@@ -923,6 +945,56 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         return { findings: remainingFindings, metals: updatedMetals };
     };
 
+    const calcFinalAmount = (e) => {
+        const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+
+        // decide: merge into one labour row, or show two separate rows
+        const labourRows = (() => {
+            const rateA = e?.MaKingCharge_Unit || 0;
+            const amountA = e?.MakingAmount || 0;
+
+            const rows = [{ rate: rateA, amount: amountA || 0 }];
+
+            for (const metal of secondaryMetals) {
+                const rateB = metal?.SettingRate;
+                const amountB = metal?.SettingAmount || 0;
+
+                // loose compare, per spec — switch to Number(existing.rate) === Number(rateB) for strict numeric matching
+                const existingRow = rows.find((row) => row.rate == rateB);
+
+                if (existingRow) {
+                    existingRow.amount += amountB;
+                } else {
+                    rows.push({ rate: rateB, amount: amountB });
+                }
+            }
+
+            return rows;
+        })();
+
+        const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+
+        const extraCharge =
+            (e?.OtherCharges || 0) +
+            (e?.TotalDiamondHandling || 0) +
+            (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
+            (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
+            (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
+            (e?.totals?.diamonds?.SettingAmount || 0) +
+            (e?.totals?.colorstone?.SettingAmount || 0) +
+            (e?.totals?.finding?.SettingAmount || 0) +
+            (
+                e?.GroupJob !== ""
+                    ? (e?.MaKingCharge_Unit || 0) * (e?.totals?.metal?.Wt || 0)
+                    : labourTotal
+            );
+
+        return extraCharge / (result?.header?.CurrencyExchRate || 1);
+    };
+
+    const GrandfinalAmount =
+        result?.resultArray?.reduce((sum, e) => sum + calcFinalAmount(e), 0) || 0;
+
 
     return (
         <>
@@ -933,6 +1005,18 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className="container_pcls" >
                         {/* print btn and flag */}
                         <div className=" d-flex align-items-center justify-content-end my-5 whole_none_pcl3">
+                        <div className="px-2">
+                                <input
+                                    type="checkbox"
+                                    onChange={handleDiscountFlag}
+                                    value={discountflag}
+                                    checked={discountflag}
+                                    id="discountFlag"
+                                />
+                                <label htmlFor="discountFlag" className="user-select-none mx-1">
+                                    Discount
+                                </label>
+                            </div>
                             <div className="px-2">
                                 <input
                                     type="checkbox"
@@ -1185,7 +1269,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     </div>
                                     <div className="d-flex w-100">
                                         <div className="dcol1_pcls centerall_pcls bright_pcls">
-                                            Shape
+                                            Code
                                         </div>
                                         <div className="dcol3_5_pcls centerall_pcls bright_pcls">
                                             Size
@@ -1234,7 +1318,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     </div>
                                     <div className="d-flex w-100">
                                         <div className="dcol1_pcls centerall_pcls bright_pcls">
-                                            Shape
+                                            Code
                                         </div>
                                         <div className="dcol3_5_pcls centerall_pcls bright_pcls">
                                             Size
@@ -1267,20 +1351,54 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     </div>
                                 </div>
                                 {duty && (
-                                    <div className="col65_pcls centerall_pcls bright_pcls">Duty Amount</div>
+                                    <div className="col65_pcls centerall_pcls bright_pcls" style={{ "textAlign": "center" }}>Duty <br /> Amount</div>
 
-                                )}
-                                <div className={duty ? "col7_pcls_duty centerall_pcls" : "col7_pcls centerall_pcls"}>Total Amount</div>
+                                )}{
+                                    discountflag &&(
+
+                                        <div className={duty ? "col7_pcls_duty centerall_pcls  bright_pcls" : "col7_pcls centerall_pcls  bright_pcls"}>Discount</div>
+                                    )
+                                }
+                                <div className={duty ? "col7_pcls_duty centerall_pcls" : "col7_pcls centerall_pcls"} style={{width:discountflag?"5%":"10%" }}>Total Amount</div>
                             </div>
 
                             {/* table rows */}
                             {result?.resultArray?.map((e, i) => {
 
                                 // Calculate extra charges safely
-                                const labourTotal = e?.GroupJob !== ""
-                                    ? (result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)
-                                        ?.reduce((sum, item) => sum + (item.MakingCharge || 0), 0) || 0)
-                                    : 0;
+                                const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+
+                                // decide: merge into one labour row, or show two separate rows
+                                const labourRows = (() => {
+                                    const rateA = e?.MaKingCharge_Unit;
+                                    const amountA = e?.MakingAmount;
+
+                                    const rows = [{ rate: rateA, amount: amountA || 0 }];
+
+                                    for (const metal of secondaryMetals) {
+                                        const rateB = metal?.SettingRate;
+                                        const amountB = metal?.SettingAmount || 0;
+
+                                        // loose compare, per spec — switch to Number(existing.rate) === Number(rateB) for strict numeric matching
+                                        const existingRow = rows.find((row) => row.rate == rateB);
+
+                                        if (existingRow) {
+                                            existingRow.amount += amountB;
+                                        } else {
+                                            rows.push({ rate: rateB, amount: amountB });
+                                        }
+                                    }
+
+                                    return rows;
+                                })();
+
+                                const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+
+                                console.log("TCL: labourTotal", labourTotal)
+                                // const labourTotal = e?.GroupJob !== ""
+                                // ? (result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)
+                                //   ?.reduce((sum, item) => sum + (item.MakingCharge || 0), 0) || 0)
+                                // : 0;
 
                                 const extraCharge =
                                     (e?.OtherCharges || 0) +
@@ -1291,24 +1409,20 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     (e?.totals?.diamonds?.SettingAmount || 0) +
                                     (e?.totals?.colorstone?.SettingAmount || 0) +
                                     (e?.totals?.finding?.SettingAmount || 0) +
-                                    labourTotal +
-
                                     (
                                         e?.GroupJob !== ""
                                             ? (e?.MaKingCharge_Unit || 0) *
-                                            ((e?.totals?.metal?.Wt || 0) -
-                                                (e?.totals?.metal?.IsNotPrimaryMetalWt || 0))
+                                            ((e?.totals?.metal?.Wt || 0))
                                             :
                                             // e?.MakingChargeOnid === 4
                                             //   ? (e?.MaKingCharge_Unit || 0)
                                             //   : (e?.MaKingCharge_Unit || 0) *
                                             //   (e?.totals?.metal?.Wt || 0)
-                                            e?.MakingAmount
+                                            labourTotal
                                     );
 
                                 const finalAmount =
                                     extraCharge / (result?.header?.CurrencyExchRate || 1);
-
 
                                 // const discountDisplay = discountCriteria
                                 //     .filter(({ key }) => e?.[key] > 0)
@@ -1617,7 +1731,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                 <div style={{ display: "flex" }}>
                                                                     <div style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                                                         <p className="spbrWord">
-                                                                            {e?.GroupJob !== '' ? "FINDING ACCESSORIES" :"F:" + data?.FindingTypename + " " + data?.QualityName}
+                                                                            {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : "F:" + data?.FindingTypename + " " + data?.QualityName}
                                                                         </p>
                                                                     </div>
 
@@ -1843,7 +1957,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                     </div>
                                                     <div
                                                         className="end_pcls pdr_pcls"
-                                                        style={{ width: "52%" }}
+                                                        style={{ width: "45%" }}
                                                     >
                                                         {formatAmount(e?.totals?.misc?.IsHSCODE_0_amount + e?.totals?.colorstone?.Amount !== 0 &&
                                                             ((e?.totals?.misc?.IsHSCODE_0_amount + e?.totals?.colorstone?.Amount) / result?.header?.CurrencyExchRate)
@@ -1870,21 +1984,38 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                             </div>
                                                         ))
                                                     ) : (
-                                                        e?.MaKingCharge_Unit !== 0 && (
-                                                            <div className="d-flex w-100">
-                                                                <div className="lcol1_pcls start_center_pcls pdl_pcls">
-                                                                    Labour
+
+                                                        // <div className="d-flex w-100">
+                                                        //   <div className="lcol1_pcls start_center_pcls pdl_pcls">
+                                                        //     Labour
+                                                        //   </div>
+                                                        //   <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                        //     {formatAmount(e?.MaKingCharge_Unit)}
+                                                        //   </div>
+                                                        //   <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                        //     {/* {formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
+                                                        //     {formatAmount(e?.MakingAmount / result?.header?.CurrencyExchRate, 2)}
+                                                        //     {/* {e?.MakingChargeOnid==4 ? formatAmount(e?.MaKingCharge_Unit) : formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
+                                                        //   </div>
+                                                        // </div>
+                                                        labourRows.map((row, idx) => (
+                                                            row.rate !== 0 && (
+                                                                <div className="d-flex w-100" key={idx}>
+                                                                    <div className="lcol1_pcls start_center_pcls pdl_pcls">
+                                                                        Labour
+                                                                    </div>
+                                                                    <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                                        {formatAmount(row.rate)}
+                                                                    </div>
+                                                                    <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                                        {formatAmount(row.amount / result?.header?.CurrencyExchRate, 2)}
+                                                                    </div>
                                                                 </div>
-                                                                <div className="lcol1_pcls end_pcls pdr_pcls">
-                                                                    {formatAmount(e?.MaKingCharge_Unit)}
-                                                                </div>
-                                                                <div className="lcol1_pcls end_pcls pdr_pcls">
-                                                                    {/* {formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
-                                                                    {formatAmount(e?.MakingAmount / result?.header?.CurrencyExchRate, 2)}
-                                                                    {/* {e?.MakingChargeOnid==4 ? formatAmount(e?.MaKingCharge_Unit) : formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
-                                                                </div>
-                                                            </div>
-                                                        )
+
+                                                            )
+
+                                                        ))
+
                                                     )}
 
                                                     {e?.other_details_array?.map((ele, inds) => {
@@ -2029,25 +2160,54 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 </div>
                                             )}
 
+                                            {discountflag &&(
+                                                 <div className={duty ? "col7_pcls_duty   d-flex flex-column justify-content-between bright_pcls" : "col7_pcls   d-flex flex-column justify-content-between bright_pcls" }>
+                                                 <div className="start_pcls pdr_pcls" style={{ height: "100%", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-end" }}>
+ 
+                                                     <div>
+                                                         {e?.DiscountAmt > 0 &&
+                                                             discountDisplay.map((item, ind) => {
+                                                                 const key = Object.keys(item)[0];
+                                                                 return (
+                                                                     <>
+ 
+                                                                         <p key={ind}>
+                                                                            <span className="fw-bold"> {key}</span>: {item[key]}
+                                                                         </p>
+                                                                     </>
+                                                                 );
+                                                             })}
+                                                         {e?.DiscountAmt > 0 && (
+                                                             <p>
+                                                              {formatAmount(e?.DiscountAmt)}
+                                                             </p>
+                                                         )}
+ 
+                                                     </div>
+                                                 </div>
+                                                 <div className="start_pcls btop_pcls bg_pcls pdr_pcls fw-bold">
+                                                     &nbsp;
+                                                     {formatAmount(
+                                                         // e?.TotalAmount / result?.header?.CurrencyExchRate
+                                                         (e?.DiscountAmt ) / result?.header?.CurrencyExchRate
+                                                     )}
+                                                 </div>
+                                             </div>
+ 
+
+                                            )}
+
+                                           
 
 
                                             {/* Total Amount */}
-                                            <div className={duty ? "col7_pcls_duty   d-flex flex-column justify-content-between" : "col7_pcls   d-flex flex-column justify-content-between"}>
-                                                <div className="start_pcls pdr_pcls fw-bold" style={{height:"100%",flexDirection:"column",justifyContent:"space-between"}}>
+                                            <div className={duty ? "col7_pcls_duty   d-flex flex-column justify-content-between" : "col7_pcls   d-flex flex-column justify-content-between"}  style={{width:discountflag?"5%":"10%" }}>
+                                                <div className="start_pcls pdr_pcls fw-bold" style={{ height: "100%", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-end" }}>
                                                     {formatAmount(
                                                         // e?.TotalAmount / result?.header?.CurrencyExchRate
                                                         (e?.UnitCost + e?.CustomDuty_Amount) / result?.header?.CurrencyExchRate
                                                     )}
-                                                    <div>
-                                                        {e?.DiscountAmt > 0 && discountDisplay.map((item, ind) => {
-                                                            const key = Object.keys(item)[0];
-                                                            return (
-                                                                <p key={ind}>
-                                                                    {key}: {item[key]}
-                                                                </p>
-                                                            );
-                                                        })}
-                                                    </div>
+                                                    
                                                 </div>
                                                 <div className="start_pcls btop_pcls bg_pcls pdr_pcls fw-bold">
                                                     &nbsp;
@@ -2061,7 +2221,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                                         </div>
 
-                                        {e?.DiscountAmt > 0 && (
+                                        {/* {e?.DiscountAmt > 0 && (
                                             <div
                                                 className="d-flex thead_pcls bbottom_pcls tb_fs_pcls"
                                                 style={{
@@ -2084,7 +2244,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 </div>
                                                 <div className={duty ? "col5_pcls_duty" : "col5_pcls  bright_pcls"} style={{ wordBreak: "break-word" }}>
 
-                                                    {/* Discount {discountDisplay || `${NumberWithCommas(e?.Discount / result?.header?.CurrencyExchRate, 2)} @ Total Amount`} */}
+                                                   
                                                 </div>
                                                 <div style={{ textAlign: "right" }} className={duty ? "col6_pcls_duty" : "col6_pcls bright_pcls"}>
                                                     {(NumberWithCommas(e?.DiscountAmt / result?.header?.CurrencyExchRate, 2))}
@@ -2103,7 +2263,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                     )}
                                                 </div>
                                             </div>
-                                        )}
+                                        )} */}
 
                                     </>
                                 );
@@ -2192,7 +2352,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         </div>
                                         <div
                                             className=" end_pcls pdr_pcls"
-                                            style={{ width: "48%" }}
+                                            style={{ width: "45%" }}
                                         >
                                             {formatAmount(
                                                 (result?.mainTotal?.misc?.IsHSCODE_0_amount +
@@ -2205,18 +2365,20 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 <div className={duty ? "col6_pcls_duty" : "col6_pcls bright_pcls"}>
                                     <div className="d-flex w-100">
                                         <div className="w-100 end_pcls pdr_pcls">
+
                                             {formatAmount(
-                                                (
-                                                    (result?.mainTotal?.OtherCharges || 0) +
-                                                    (result?.mainTotal?.TotalDiamondHandling || 0) +
-                                                    (result?.mainTotal?.diamonds?.SettingAmount || 0) +
-                                                    (result?.mainTotal?.colorstone?.SettingAmount || 0) +
-                                                    (result?.mainTotal?.finding?.SettingAmount || 0) +
-                                                    (totalMakingAmount || 0) +
-                                                    (result?.mainTotal?.misc?.IsHSCODE_1_amount || 0) +
-                                                    (result?.mainTotal?.misc?.IsHSCODE_2_amount || 0) +
-                                                    (result?.mainTotal?.misc?.IsHSCODE_3_amount || 0)
-                                                ) / (result?.header?.CurrencyExchRate || 1)
+                                                // (
+                                                //   (result?.mainTotal?.OtherCharges || 0) +
+                                                //   (result?.mainTotal?.TotalDiamondHandling || 0) +
+                                                //   (result?.mainTotal?.diamonds?.SettingAmount || 0) +
+                                                //   (result?.mainTotal?.colorstone?.SettingAmount || 0) +
+                                                //   (result?.mainTotal?.finding?.SettingAmount || 0) +
+                                                //   (totalMakingAmount || 0) +
+                                                //   (result?.mainTotal?.misc?.IsHSCODE_1_amount || 0) +
+                                                //   (result?.mainTotal?.misc?.IsHSCODE_2_amount || 0) +
+                                                //   (result?.mainTotal?.misc?.IsHSCODE_3_amount || 0)
+                                                // ) / (result?.header?.CurrencyExchRate || 1)
+                                                GrandfinalAmount
                                             )}
                                         </div>
                                     </div>
@@ -2228,7 +2390,16 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         )}
                                     </div>
                                 )}
-                                <div className={duty ? "col7_pcls_duty  end_pcls" : "col7_pcls end_pcls pdr_pcls"}>
+                                {discountflag &&(
+
+                                <div className={duty ? "col7_pcls_duty  end_pcls bright_pcls" : "col7_pcls end_pcls pdr_pcls bright_pcls"}>
+                                    {formatAmount(
+                                        (  result?.mainTotal?.DiscountAmt) /
+                                        result?.header?.CurrencyExchRate
+                                    )}
+                                </div>
+                                )}
+                                <div className={duty ? "col7_pcls_duty  end_pcls" : "col7_pcls end_pcls pdr_pcls"} style={{width:discountflag?"5%":"10%" }}>
                                     {formatAmount(
                                         (result?.mainTotal?.TotalAmount +
                                             result?.mainTotal?.DiscountAmt) /
@@ -2674,25 +2845,19 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             <div  >
                                 <div className="d-flex  border-start border-end border-bottom createdByDetailPrint1 border-top">
                                     {summarFlag && (
-                                        <div className="col-6  border-end fs_bank">
+                                        <div className="col-4  border-end fs_bank">
                                             <div className="bg_total_sum4 d-flex py-1">
                                                 <div className="metal_type_sum4 fw-bold ps-1 show_summury_title">
                                                     Metal Type
                                                 </div>
-                                                <div className="dia_wt_sum4 fw-bold">
-                                                    Dia Wt
-                                                    <br /> (ctw)
-                                                </div>
-                                                <div className="GWt_sum4 fw-bold">
-                                                    GWt <br /> (gm)
-                                                </div>
+                                                
                                                 <div className="net_wt_sum4 fw-bold">
                                                     Net Wt <br />
                                                     (gm)
                                                 </div>
 
                                                 <div className="gold_amount_sum4 text-end pe-1 fw-bold show_summury_title">
-                                                    Gold Amount
+                                                    Metal Amount
                                                 </div>
                                             </div>
 
@@ -2706,17 +2871,12 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                             <div className="metal_type_sum4 ps-1 text-start">
                                                                 {e?.metalType}
                                                             </div>
-                                                            <div className="dia_wt_sum4">
-                                                                {fixedValues(e?.diaWt, 3)}
-                                                            </div>
-                                                            <div className="GWt_sum4">
-                                                                {fixedValues(e?.grosswt, 3)}
-                                                            </div>
+                                                             
                                                             <div className="net_wt_sum4">
                                                                 {fixedValues(e?.NetWt, 3)}
                                                             </div>
 
-                                                            <div className="gold_amount_sum4 text-end pe-1">
+                                                            <div className="gold_amount_sum4 text-end pe-1" style={{ width: "40%" }}>
                                                                 {NumberWithCommas(e?.MetalAmount / result?.header?.CurrencyExchRate, 2)}
                                                             </div>
                                                         </div>
@@ -2724,10 +2884,10 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 })}
                                         </div>
                                     )}
-                                    <div className={`${summarFlag ? "col-3" : "col-6"} border-end  d-flex align-items-end justify-content-center`}>
+                                    <div className={`${summarFlag ? "col-4" : "col-6"} border-end  d-flex align-items-end justify-content-center`}>
                                         <i> Created By</i>
                                     </div>
-                                    <div className={`${summarFlag ? "col-3" : "col-6"}  d-flex align-items-end justify-content-center`}>
+                                    <div className={`${summarFlag ? "col-4" : "col-6"}  d-flex align-items-end justify-content-center`}>
                                         <i> Checked By</i>
                                     </div>
                                 </div>

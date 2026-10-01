@@ -29,6 +29,7 @@ export default function WIPReport({ queries, headers }) {
 
     console.log("TCL: WIPReport -> queries", queries)
     const [data, setData] = useState([]);
+    const [diamondData, setDiamondData] = useState([]);
     const location = useLocation();
     const queryParams = queryString.parse(location.search);
     const resultString = GetUniquejob(queryParams?.str_srjobno);
@@ -39,6 +40,7 @@ export default function WIPReport({ queries, headers }) {
     const [diaflag, setDiaFlag] = useState(true);
     const [lineflag, setLineFlag] = useState(true);
     const [companyflag, setCompanyFlag] = useState(true);
+    const [materialflag, setMaterialFlag] = useState(false);
 
     useEffect(() => {
 
@@ -57,6 +59,7 @@ export default function WIPReport({ queries, headers }) {
 
                 setData(allDatas?.Data?.rd1 || []);
                 setHeaderData(allDatas?.Data?.rd[0] || {});
+                setDiamondData(allDatas?.Data?.rd2 || []);
             } catch (error) {
                 console.log(error);
             }
@@ -97,6 +100,20 @@ export default function WIPReport({ queries, headers }) {
             setCompanyFlag(true);
         }
     };
+    const handleMaterialCheckbox = () => {
+        if (materialflag) {
+            setMaterialFlag(false);
+        } else {
+            setMaterialFlag(true);
+        }
+    };
+    
+    function getMaterialTypes(JobSerialKey) {
+        return diamondData
+            .filter(x => x.JobSerialKey === JobSerialKey && x.ItemId===3)
+            .map(x => x.materialtypename.substring(0, 3))
+            .join(',');
+    }
 
 
     return (
@@ -135,6 +152,22 @@ export default function WIPReport({ queries, headers }) {
 
                                 </div>
                                 <div style={{ display: "flex", alignItems: "center" }}>
+
+                                <div>
+                                        <input
+                                            type="checkbox"
+                                            id="DIaType"
+                                            className="mx-1"
+                                            checked={materialflag}
+                                            onChange={handleMaterialCheckbox}
+                                        />
+                                        <label
+                                            htmlFor="DIaType"
+                                            className="me-3 user-select-none"
+                                        >
+                                            Dia. Type
+                                        </label>
+                                    </div>
 
                                     <div>
                                         <input
@@ -424,7 +457,7 @@ export default function WIPReport({ queries, headers }) {
                                                     }}
                                                     className={`${lineflag ? " line-height1" : "line-height2"}`}
                                                 >
-                                                    <div style={{ width: "90px" }}>LINE ID:</div>
+                                                    <div style={{ width: "72px" }}>LINE ID:</div>
 
                                                     <div style={{ fontWeight: "bold" }}>
                                                         {item?.lineid}
@@ -440,7 +473,7 @@ export default function WIPReport({ queries, headers }) {
                                                 }}
                                                 className={`${lineflag ? " line-height1" : "line-height2"}`}
                                             >
-                                                <div style={{ width: "90px" }}>DESIGN:</div>
+                                                <div style={{ width: "72px" }}>DESIGN:</div>
 
                                                 <div style={{ fontWeight: "bold" }}>
                                                     {item?.designno || ""}
@@ -454,7 +487,7 @@ export default function WIPReport({ queries, headers }) {
                                                 }}
                                                 className={`${lineflag ? " line-height1" : "line-height2"}`}
                                             >
-                                                <div style={{ width: "90px" }}>JOB NO:</div>
+                                                <div style={{ width: "72px" }}>JOB NO:</div>
 
                                                 <div style={{ fontWeight: "bold" }}>
                                                     {item?.serialjobno}{" "}[{item?.Locationname}] {item?.Quantity}
@@ -468,7 +501,7 @@ export default function WIPReport({ queries, headers }) {
                                                 }}
                                                 className={`${lineflag ? " line-height1" : "line-height2"}`}
                                             >
-                                                <div style={{ width: "90px" }}>Size:</div>
+                                                <div style={{ width: "72px" }}>Size:</div>
 
                                                 <div style={{ fontWeight: "bold" }}>{item?.size || ""}</div>
                                             </div>
@@ -479,7 +512,7 @@ export default function WIPReport({ queries, headers }) {
                                                 }}
                                                 className={`${lineflag ? " line-height1" : "line-height2"}`}
                                             >
-                                                <div style={{ width: "90px" }}>Metal:</div>
+                                                <div style={{ width: "72px" }}>Metal:</div>
 
                                                 <div style={{ fontWeight: "bold" }}>{item?.MetalType + " " + item?.MetalColor || ""}</div>
                                             </div>
@@ -492,7 +525,7 @@ export default function WIPReport({ queries, headers }) {
                                                         }}
                                                         className={`${lineflag ? " line-height1" : "line-height2"}`}
                                                     >
-                                                        <div style={{ width: "90px" }}>Dia. Qty:</div>
+                                                        <div style={{ width: "72px" }}>Dia. Qty:</div>
 
                                                         <div style={{ fontWeight: "bold" }}>{item?.DiaQlty || ""}</div>
                                                     </div>
@@ -503,7 +536,7 @@ export default function WIPReport({ queries, headers }) {
                                                         }}
                                                         className={`${lineflag ? " line-height1" : "line-height2"}`}
                                                     >
-                                                        <div style={{ width: "90px" }}>Dia. Color:</div>
+                                                        <div style={{ width: "72px" }}>Dia. Color:</div>
 
                                                         <div style={{ fontWeight: "bold", width: "112px" }}>{item?.DiaColor}</div>
                                                     </div>
@@ -519,10 +552,10 @@ export default function WIPReport({ queries, headers }) {
                                                 }}
                                                 className={`${lineflag ? " line-height1" : "line-height2"}`}
                                             >
-                                                <div style={{ width: "90px" }}>Dia. weight:</div>
+                                                <div style={{ width: "72px" }}>Dia. weight:</div>
 
                                                 <div style={{ fontWeight: "bold" }}>
-                                                    {item?.Diamond_actualusedpcs}/{item?.Diamond_actualused?.toFixed(3) + " cwt"}
+                                                    {item?.Diamond_actualusedpcs}/{item?.Diamond_actualused?.toFixed(3) + " cwt"} {materialflag && getMaterialTypes(item?.serialjobno) &&`(${getMaterialTypes(item?.serialjobno)})`  } 
                                                 </div>
                                             </div>
 
@@ -532,7 +565,7 @@ export default function WIPReport({ queries, headers }) {
                                                 }}
                                                 className={`${lineflag ? " line-height1" : "line-height2"}`}
                                             >
-                                                <div style={{ width: "90px" }}>C. weight:</div>
+                                                <div style={{ width: "72px" }}>C. weight:</div>
 
                                                 <div style={{ fontWeight: "bold" }}>
                                                     {item?.ColorStone_actualusedpcs}/{item?.ColorStone_actualused?.toFixed(3) + " cwt"}

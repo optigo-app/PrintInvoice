@@ -117,40 +117,55 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     if (!datas.labour) {
       datas.labour = [];
     }
-
     if (datas?.resultArray && datas.resultArray.length > 0) {
       datas.resultArray.forEach((item) => {
         // console.log("datas?.resultArray", datas?.resultArray);
 
-        if (item?.GroupJob !== '' && item?.metal?.some(el => el?.IsPrimaryMetal === 1)) {
-          const primaryMetal = item?.metal?.find(el => el?.IsPrimaryMetal === 1);
-          const metalWt = primaryMetal?.Wt || 0;
+        if (item?.GroupJob !== '' && item?.metal?.length > 0) {
           const makingChargeUnit = item?.MaKingCharge_Unit;
-
+        
           if (makingChargeUnit !== 0) {
-            const makingCharge = metalWt * makingChargeUnit;
-
-            const labourObject = {
-              jobNo: item?.SrJobno || item?.GroupJob,
-              GroupjobNo: item?.GroupJob,
-              NetWt: item?.NetWt,
-              name: 'Labour',
-              MakingUnit: makingChargeUnit,
-              MakingCharge: makingCharge,
-              MetalWt: metalWt,
-            };
-
             if (!datas.labour) {
               datas.labour = [];
             }
-            datas.labour.push(labourObject);
-
-            // console.log(`Labour object for item:`, labourObject);
+        
+            item.metal.forEach((el) => {
+              const metalWt = el?.Wt || 0;
+              const makingCharge = metalWt * makingChargeUnit;
+        
+              // check if a labour entry with the same MakingUnit already exists
+              const existing = datas.labour.find(
+                (l) => l.MakingUnit === makingChargeUnit
+              );
+        
+              if (existing) {
+                // merge into existing entry
+                existing.MetalWt += metalWt;
+                existing.MakingCharge += makingCharge;
+                existing.NetWt = (existing.NetWt || 0) + (item?.NetWt || 0);
+        
+                // keep track of all job numbers merged into this entry
+                existing.jobNo = Array.isArray(existing.jobNo)
+                  ? [...existing.jobNo, item?.SrJobno || item?.GroupJob]
+                  : [existing.jobNo, item?.SrJobno || item?.GroupJob];
+              } else {
+                const labourObject = {
+                  jobNo: item?.SrJobno || item?.GroupJob,
+                  GroupjobNo: item?.GroupJob,
+                  NetWt: item?.NetWt,
+                  name: 'Labour',
+                  MakingUnit: makingChargeUnit,
+                  MakingCharge: makingCharge,
+                  MetalWt: metalWt,
+                };
+                datas.labour.push(labourObject);
+              }
+            });
           } else {
-            // console.log(`Skipping item at index due to MaKingCharge_Unit being 0`);
+            // console.log(`Skipping item due to MaKingCharge_Unit being 0`);
           }
         } else {
-          // console.log(`Skipping item at index due to GroupJob being empty or no primary metal found`);
+          // console.log(`Skipping item due to GroupJob being empty or no metal found`);
         }
       });
     } else {
@@ -640,6 +655,58 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     ?.filter((e) => e?.ShapeName?.toUpperCase() === "GOLD")
     ?.reduce((sum, e) => sum + (e?.Amount || 0), 0);
 
+    const calcFinalAmount = (e) => {
+      const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+    
+      // decide: merge into one labour row, or show two separate rows
+      const labourRows = (() => {
+        const rateA = e?.MaKingCharge_Unit || 0;
+        const amountA = e?.MakingAmount || 0;
+    
+        const rows = [{ rate: rateA, amount: amountA || 0 }];
+    
+        for (const metal of secondaryMetals) {
+          const rateB = metal?.SettingRate;
+          const amountB = metal?.SettingAmount || 0;
+    
+          // loose compare, per spec — switch to Number(existing.rate) === Number(rateB) for strict numeric matching
+          const existingRow = rows.find((row) => row.rate == rateB);
+    
+          if (existingRow) {
+            existingRow.amount += amountB;
+          } else {
+            rows.push({ rate: rateB, amount: amountB });
+          }
+        }
+    
+        return rows;
+      })();
+      
+      
+    
+      const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+    
+      const extraCharge =
+        (e?.OtherCharges || 0) +
+        (e?.TotalDiamondHandling || 0) +
+        (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
+        (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
+        (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
+        (e?.totals?.diamonds?.SettingAmount || 0) +
+        (e?.totals?.colorstone?.SettingAmount || 0) +
+        (e?.totals?.finding?.SettingAmount || 0) +
+        (
+          e?.GroupJob !== ""
+            ? (e?.MaKingCharge_Unit || 0) * (e?.totals?.metal?.Wt || 0)
+            : labourTotal
+        );
+    
+      return extraCharge / (result?.header?.CurrencyExchRate || 1);
+    };
+  
+    const GrandfinalAmount =
+    result?.resultArray?.reduce((sum, e) => sum + calcFinalAmount(e), 0) || 0;
+
   return (
     <>
       {loader ? (
@@ -883,43 +950,78 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 const totalSetAmt = mergedFindings.reduce((sum, item) => {
                   return sum + (Number(item?.SettingAmount) || 0);
                 }, 0);
+
+                
                                 
-                 
-                // Calculate extra charges safely
-                const labourTotal = e?.GroupJob !== ""
-                  ? (result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)
-                    ?.reduce((sum, item) => sum + (item.MakingCharge || 0), 0) || 0)
-                  : 0;
+                // labourTotal
+                // find the secondary (non-primary) metal row
+                const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+                
+                // decide: merge into one labour row, or show two separate rows
+                const labourRows = (() => {
+                  const rateA = e?.MaKingCharge_Unit;
+                  const amountA = e?.MakingAmount;
+                
+                  const rows = [{ rate: rateA, amount: amountA || 0 }];
+                
+                  for (const metal of secondaryMetals) {
+                    const rateB = metal?.SettingRate;
+                    const amountB = metal?.SettingAmount || 0;
+                
+                    // loose compare, per spec — switch to Number(existing.rate) === Number(rateB) for strict numeric matching
+                    const existingRow = rows.find((row) => row.rate == rateB);
+                
+                    if (existingRow) {
+                      existingRow.amount += amountB;
+                    } else {
+                      rows.push({ rate: rateB, amount: amountB });
+                    }
+                  }
+                
+                  return rows;
+                })();
+                
+                const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+                
+                console.log("TCL: labourTotal", labourTotal)
+                // const labourTotal = e?.GroupJob !== ""
+                // ? (result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)
+                //   ?.reduce((sum, item) => sum + (item.MakingCharge || 0), 0) || 0)
+                // : 0;
 
-                const extraCharge =
-                  (e?.OtherCharges || 0) +
-                  (e?.TotalDiamondHandling || 0) +
-                  (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
-                  (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
-                  (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
-                  (e?.totals?.diamonds?.SettingAmount || 0) +
-                  (e?.totals?.colorstone?.SettingAmount || 0) +
-                  (e?.totals?.finding?.SettingAmount || 0) +
-                  labourTotal +
+              const extraCharge =
+                (e?.OtherCharges || 0) +
+                (e?.TotalDiamondHandling || 0) +
+                (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
+                (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
+                (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
+                (e?.totals?.diamonds?.SettingAmount || 0) +
+                (e?.totals?.colorstone?.SettingAmount || 0) +
+                (e?.totals?.finding?.SettingAmount || 0) +
+                (
+                  e?.GroupJob !== ""
+                    ? (e?.MaKingCharge_Unit || 0) *
+                    ((e?.totals?.metal?.Wt || 0))
+                    :
+                    // e?.MakingChargeOnid === 4
+                    //   ? (e?.MaKingCharge_Unit || 0)
+                    //   : (e?.MaKingCharge_Unit || 0) *
+                    //   (e?.totals?.metal?.Wt || 0)
+                    labourTotal
+                );
 
-                  (
-                    e?.GroupJob !== ""
-                      ? (e?.MaKingCharge_Unit || 0) *
-                      ((e?.totals?.metal?.Wt || 0) -
-                        (e?.totals?.metal?.IsNotPrimaryMetalWt || 0))
-                      :
-                      // e?.MakingChargeOnid === 4
-                      //   ? (e?.MaKingCharge_Unit || 0)
-                      //   : (e?.MaKingCharge_Unit || 0) *
-                      //   (e?.totals?.metal?.Wt || 0)
-                      e?.MakingAmount
-                  );
+              const finalAmount =
+                extraCharge / (result?.header?.CurrencyExchRate || 1);
 
-                const finalAmount =
-                  extraCharge / (result?.header?.CurrencyExchRate || 1);
 
                   const { findings: finalFindings, metals: finalMetals } =
                   mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+                  
+
+
+
+
                 return (
                   <div
                     className="d-flex tbody_pcls bbottom_pcls tb_fs_pcls pbia_pcl3 border-top"
@@ -1159,52 +1261,51 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           // ************************ Counting & Conditions ************************
 
                           if (e?.GroupJob !== '' && e?.GroupJob === el?.StockBarcode) { // When Group Job Then Only Show Primary Job's Metal Name
-                            // ************************ 02/12/2025 Completed An Bug ************************
+                        
                             const WtMRate = (weight * rate)?.toFixed(2);
-                            // console.log("WtMRate", WtMRate);
+                         
 
                             const isAmtNotLess = WtMRate > e?.totals?.metal?.Amount;
-                            // console.log("isAmtNotLess", isAmtNotLess);
+                           
 
                             const firstElementWt = e?.metal?.[0]?.Wt;
-                            // console.log("firstElementWt", firstElementWt);
+                  
 
                             const isAmtLess = WtMRate < e?.totals?.metal?.Amount;
-                            // console.log("isAmtNotLess", isAmtNotLess);
+                      
 
                             const FindingAmt = e?.finding?.map((data) => {
                               if (e?.GroupJob !== '' && e?.GroupJob !== data?.StockBarcode) {
                                 const primaryMetal = e?.metal?.filter((m) => m?.IsPrimaryMetal === 1)[0];
-                                // Check if primaryMetal exists to avoid errors
+                              
                                 const metalRate = primaryMetal?.Rate;
-                                // console.log("metalRate", metalRate);
+                 
 
                                 const FWT = data?.Wt;
-                                // console.log("FWT", FWT);
+                               
 
                                 const FAmount = FWT * metalRate
-                                // console.log("FAmount", FAmount);
+                           
 
                                 return FAmount?.toFixed(2)
                               } else {
                                 return data?.Amount ? data?.Amount.toFixed(2) : "0.00";
                               }
                             });
-                            // console.log("FindingAmt", FindingAmt);
+                      
 
                             const totalFindingAmt = FindingAmt?.reduce((acc, curr) => acc + (parseFloat(curr) || 0), 0);
-                            // console.log("totalFindingAmt", totalFindingAmt);
+                    
 
                             const SecondaryMetalAmounts = e?.metal?.map((el) =>
                               el?.StockBarcode !== el?.GroupJob && el?.IsPrimaryMetal === 0
                                 ? el?.Wt * el?.Rate
                                 : 0
                             );
-                            // console.log("SecondaryMetalAmounts", SecondaryMetalAmounts);
+         
 
                             const totalSecondaryMetalAmt = SecondaryMetalAmounts?.reduce((acc, amt) => acc + amt, 0);
-                            // console.log("totalSecondaryMetalAmt", totalSecondaryMetalAmt);
-                            // ************************ 02/12/2025 Completed An Bug ************************
+                             
 
                             return (
                               <div className="d-flex w-100" key={ind}>
@@ -1505,54 +1606,55 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className="col6_pcls  d-flex flex-column justify-content-between bright_pcls">
                       <div>
                         {e?.GroupJob !== "" ? (
-                          result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)?.map((el) => (
-                            <div className="d-flex w-100">
-                              <div className="lcol1_pcls start_center_pcls pdl_pcls">
-                                {el?.name}
-                              </div>
-                              <div className="lcol1_pcls end_pcls pdr_pcls">
-                                {formatAmount(el?.MakingUnit)}
-                              </div>
-                              <div className="lcol1_pcls end_pcls pdr_pcls">
-                                {formatAmount(el?.MakingCharge, 2)}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          e?.MaKingCharge_Unit !== 0 && (
-                            <div className="d-flex w-100">
-                              <div className="lcol1_pcls start_center_pcls pdl_pcls">
-                                Labour
-                              </div>
-                              <div className="lcol1_pcls end_pcls pdr_pcls">
-                                {formatAmount(e?.MaKingCharge_Unit)}
-                              </div>
-                              <div className="lcol1_pcls end_pcls pdr_pcls">
-                                {/* {formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
-                                {formatAmount(e?.MakingAmount)}
-                                {/* {e?.MakingChargeOnid==4 ? formatAmount(e?.MaKingCharge_Unit) : formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
-                              </div>
-                            </div>
-                          )
-                        )}
+                                                    result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)?.map((el) => (
+                                                      <div className="d-flex w-100">
+                                                        <div className="lcol1_pcls start_center_pcls pdl_pcls">
+                                                          {el?.name}
+                                                        </div>
+                                                        <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                          {formatAmount(el?.MakingUnit)}
+                                                        </div>
+                                                        <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                          {formatAmount(el?.MakingCharge / result?.header?.CurrencyExchRate, 2)}
+                                                        </div>
+                                                      </div>
+                                                    ))
+                                                  ) : (
+                                                 
+                                                      // <div className="d-flex w-100">
+                                                      //   <div className="lcol1_pcls start_center_pcls pdl_pcls">
+                                                      //     Labour
+                                                      //   </div>
+                                                      //   <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                      //     {formatAmount(e?.MaKingCharge_Unit)}
+                                                      //   </div>
+                                                      //   <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                      //     {/* {formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
+                                                      //     {formatAmount(e?.MakingAmount / result?.header?.CurrencyExchRate, 2)}
+                                                      //     {/* {e?.MakingChargeOnid==4 ? formatAmount(e?.MaKingCharge_Unit) : formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
+                                                      //   </div>
+                                                      // </div>
+                                                      labourRows.map((row, idx) => (
+                                                        row.rate !== 0 && (
+                                                          <div className="d-flex w-100" key={idx}>
+                                                          <div className="lcol1_pcls start_center_pcls pdl_pcls">
+                                                            Labour
+                                                          </div>
+                                                          <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                            {formatAmount(row.rate)}
+                                                          </div>
+                                                          <div className="lcol1_pcls end_pcls pdr_pcls">
+                                                            {formatAmount(row.amount / result?.header?.CurrencyExchRate, 2)}
+                                                          </div>
+                                                        </div>
 
-                        {mergedBySettingRate?.length !== 0 && (
-                          mergedBySettingRate?.map((val, ind) => (
-                            <div className="d-flex w-100">
-                            <div className="lcol1_pcls start_center_pcls pdl_pcls">
-                              Finding
-                            </div>
-                            <div className="lcol1_pcls end_pcls pdr_pcls">
-                               {val?.SettingRate ? val?.SettingRate?.toFixed(2) : ""}
-                            </div>
-                            <div className="lcol1_pcls end_pcls pdr_pcls">
-                            {val?.SettingAmount ? val?.SettingAmount?.toFixed(2) : ""}
-                               
-                            </div>
-                          </div>
-                          )
-                          
-                       ))}
+                                                        )
+                                                        
+                                                      ))
+                                                  
+                                                  )}
+
+                         
 
 
 
@@ -1769,17 +1871,18 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   <div className="d-flex w-100">
                     <div className="w-100 end_pcls pdr_pcls">
                       {formatAmount(
-                        (
-                          (result?.mainTotal?.OtherCharges || 0) +
-                          (result?.mainTotal?.TotalDiamondHandling || 0) +
-                          (result?.mainTotal?.diamonds?.SettingAmount || 0) +
-                          (result?.mainTotal?.colorstone?.SettingAmount || 0) +
-                          (result?.mainTotal?.finding?.SettingAmount || 0) +
-                          (totalMakingAmount || 0) +
-                          (result?.mainTotal?.misc?.IsHSCODE_1_amount || 0) +
-                          (result?.mainTotal?.misc?.IsHSCODE_2_amount || 0) +
-                          (result?.mainTotal?.misc?.IsHSCODE_3_amount || 0)
-                        ) / (result?.header?.CurrencyExchRate || 1)
+                        // (
+                        //   (result?.mainTotal?.OtherCharges || 0) +
+                        //   (result?.mainTotal?.TotalDiamondHandling || 0) +
+                        //   (result?.mainTotal?.diamonds?.SettingAmount || 0) +
+                        //   (result?.mainTotal?.colorstone?.SettingAmount || 0) +
+                        //   (result?.mainTotal?.finding?.SettingAmount || 0) +
+                        //   (totalMakingAmount || 0) +
+                        //   (result?.mainTotal?.misc?.IsHSCODE_1_amount || 0) +
+                        //   (result?.mainTotal?.misc?.IsHSCODE_2_amount || 0) +
+                        //   (result?.mainTotal?.misc?.IsHSCODE_3_amount || 0)
+                        // ) / (result?.header?.CurrencyExchRate || 1)
+                        GrandfinalAmount,2
                       )}
                     </div>
                   </div>
@@ -2122,7 +2225,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                   result?.mainTotal?.diamonds?.Amount
                                 )} */}
                           {formatAmount(
-                            result?.mainTotal?.diamonds?.Amount - result?.mainTotal?.solitaire?.Amount /
+                          (  result?.mainTotal?.diamonds?.Amount - result?.mainTotal?.solitaire?.Amount) /
                             result?.header?.CurrencyExchRate
                           )}
                         </div>
@@ -2155,7 +2258,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         <div className="w-50 fw-bold">CST</div>
                         <div className="w-50 end_dp10">
                           {formatAmount(
-                            result?.mainTotal?.colorstone?.Amount - result?.mainTotal?.gemstone?.Amount/
+                           ( result?.mainTotal?.colorstone?.Amount - result?.mainTotal?.gemstone?.Amount)/
                             result?.header?.CurrencyExchRate
                           )}
                         </div>

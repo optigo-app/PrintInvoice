@@ -37,6 +37,7 @@ const AllDesignBagPrint2 = () => {
     manufacturer: queryParams?.manufacturer,
     fromdate: queryParams?.fromdate,
     todate: queryParams?.todate,
+    cust_id: queryParams?.cust_id,
   };
   const headers = {
     "Content-Type": "application/json",

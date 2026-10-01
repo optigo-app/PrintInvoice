@@ -243,37 +243,11 @@ export default function DiamondColourCodeForm({ queries, headers }) {
 
                                     // ---------- reusable dcf-wrapper card (unchanged styling/markup) ----------
                                     const renderDcfWrapper = (chunkRows, cardKey, isFirstPageOfJob) => {
-                                        const uniqueRd2Data = Object.values(
-                                            rd2Data.reduce((acc, curr) => {
-                                                if (!acc[curr.serialjobno]) {
-                                                    acc[curr.serialjobno] = { ...curr };
-                                                } else {
-                                                    acc[curr.serialjobno].FinalWt = (acc[curr.serialjobno].FinalWt || 0) + (curr.FinalWt || 0);
-                                                }
-                                                return acc;
-                                            }, {})
-                                        );
-
-                                        // strips a trailing split suffix like "S1", "S2" (case-insensitive) to get the family/base job no
-                                        const getBaseJobNo = (jobno) => {
-                                            if (!jobno) return jobno;
-                                            return jobno.replace(/S\d+$/i, '');
-                                        };
-
-                                        const currentJobNo = e?.data?.rd?.serialjobno;
-                                        const isBaseJob = !/S\d+$/i.test(currentJobNo || '');   // true for "1/13146", false for "1/13146S1"
-                                        const currentBase = getBaseJobNo(currentJobNo);
-
-                                        // base job card -> pull in the WHOLE family's metal rows
-                                        // split job card -> only its own metal row(s)
-                                        const rd2RowsForThisCard = isBaseJob
-                                            ? uniqueRd2Data.filter(r => getBaseJobNo(r?.serialjobno) === currentBase)
-                                            : uniqueRd2Data.filter(r => r?.serialjobno === currentJobNo);
-
-                                        const jobRd2Count = rd2RowsForThisCard.length;
+                                        
+                                        
                                         const dummyCount = Math.max(
                                             0,
-                                            totalRowsWanted - (isFirstPageOfJob ? chunkRows.length + jobRd2Count : chunkRows.length)
+                                            totalRowsWanted -  chunkRows.length
                                         );
                                         const dummyRows = Array.from({ length: dummyCount });
 
@@ -418,30 +392,7 @@ export default function DiamondColourCodeForm({ queries, headers }) {
                                                 )} */}
                                                 {/* RD2 metal rows — matched by serialjobno, shown once on the first page of each job */}
                                                 {/* RD2 metal rows — base job shows whole family, split job shows only itself */}
-                                                {rd2RowsForThisCard?.length > 0 && (
-                                                    rd2RowsForThisCard?.slice(1)?.map((rd2Item, rd2Index) => (
-                                                        <div
-                                                            className="dcf-row dcf-actual-issue-row"
-                                                            key={`rd2-${cardKey}-${rd2Index}`}
-                                                            style={{ height: "16px" }}
-                                                        >
-                                                            <div className="dcf-cell dcf-col-material lineHeight1" style={{ fontWeight: "400" }}>
-                                                                metal
-                                                            </div>
-                                                            <div className="dcf-cell dcf-col-rmtype lineHeight1" style={{ fontWeight: "400" }}></div>
-                                                            <div className="dcf-cell dcf-col-rmshape dcf-green-text lineHeight1" style={{ fontWeight: "400" }}>
-                                                                {rd2Item?.Metal_Type_Color}
-                                                            </div>
-                                                            <div className="dcf-cell dcf-col-pcs lineHeight1" style={{ fontWeight: "400" }}> </div>
-                                                            <div className="dcf-cell dcf-col-wt lineHeight1" style={{ fontWeight: "400" }}>
-                                                                {rd2Item?.FinalWt?.toFixed(2)}
-                                                            </div>
-                                                            <div className="dcf-cell dcf-col-pcs lineHeight1" style={{ fontWeight: "400" }}> </div>
-                                                            <div className="dcf-cell dcf-col-wt lineHeight1" style={{ fontWeight: "400" }}> </div>
-                                                        </div>
-                                                    ))
-                                                )}
-
+                                                 
 
                                                 {chunkRows.map((item, index) => (
                                                     <React.Fragment key={`chunk-${cardKey}-${index}`}>

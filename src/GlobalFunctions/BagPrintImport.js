@@ -48,5 +48,7 @@ export const bagPrintConditions = [
   { printName: "tdsprint", componentName: "TDSPrint" },
   { printName: "matpur_tag", componentName: "MatPurTag" },
   { printName: "designprint", componentName: "DesignPrint" },
+  { printName: "designpdf", componentName: "DesignPrintPdf" },
+  { printName: "evodesignprint3", componentName: "EvoDesignPrint3" },
  
 ];

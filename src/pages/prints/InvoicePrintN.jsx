@@ -44,6 +44,7 @@ const InvoicePrintN = ({
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
   const [diamondDetails, setDiamondDetails] = useState([]);
   const [json1, setJson1] = useState([]);
+  const [PureMetalRate, setPureMetalRate] = useState([]);
 
 
   const [retail, setRetail] = useState(true);
@@ -74,6 +75,7 @@ const InvoicePrintN = ({
   const [document, setDocument] = useState([]);
   function loadData(data) {
     // console.log("data", data);
+    setPureMetalRate(data?.BillPrint_Json5)
     let totals = { ...total };
     let address = data?.BillPrint_Json[0]?.Printlable?.split("\r\n");
     data.BillPrint_Json[0].address = address;
@@ -656,6 +658,8 @@ const InvoicePrintN = ({
           let isEmpty = isObjectEmpty(data?.Data);
           if (!isEmpty) {
             loadData(data?.Data);
+            
+             
             setLoader(false);
           } else {
             setLoader(false);
@@ -905,6 +909,10 @@ const InvoicePrintN = ({
     (sum, item) => sum + Number(item?.LossWt || 0),
     0
   );
+
+
+  
+  console.log("TCL: PureMetalRate", PureMetalRate)
   return (
     <>
       {loader ? (
@@ -1128,7 +1136,7 @@ const InvoicePrintN = ({
                           <div className="col-6">
                             <b className="JL13">GSTIN </b>
                           </div>
-                          <div className="col-6">{result?.header?.Company_VAT_GST_No}</div>
+                          <div className="col-6">{result?.header?.Company_VAT_GST_No?.split("-")[1]}</div>
                         </div>
                       )}
 
@@ -1193,12 +1201,20 @@ const InvoicePrintN = ({
                         {result?.header?.aadharno}
                       </div>
                     </div>} */}
-                      {/* <div className="d-flex  position-absolute w-100 pb-2 bottom-0">
+                     <div className="position-absolute bottom-0" style={{marginTop:"10px"}}>
+                     <div className="d-flex    w-100 bottom-0 font-bill">
                       <div className="d-flex">
-                        <b className="JL13 fs-5 pe-2">24K Gold Rate</b>
-                        <b className="fs-5"> {NumberWithCommas(result?.header?.MetalRate24K, 2)}</b>
+                        <b className="JL13 lable  pe-2" style={{width:"40px",fontSize:"15px"}}>Gold</b>
+                        <b className="" style={{fontSize:"15px"}}> {NumberWithCommas( PureMetalRate?.[0]?.Price, 2)}</b>
                       </div>
-                    </div> */}
+                    </div>
+                    <div className="d-flex  w-100  bottom-0 font-bill">
+                      <div className="d-flex">
+                        <b className="JL13 label " style={{width:"40px",fontSize:"15px"}}>Silver</b>
+                        <b className="" style={{fontSize:"15px"}}> {NumberWithCommas( PureMetalRate?.[1]?.Price, 2)}</b>
+                      </div>
+                    </div>
+                     </div>
                     </div>
                   </div>
                   {/* Table Heading */}

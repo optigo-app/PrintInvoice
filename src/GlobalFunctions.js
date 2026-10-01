@@ -98,6 +98,47 @@ export  function mergeFindings(data) {
     return [...map.values()];
   }
 
+// export function mergeMetals(data) {
+//   const normalize = (v) =>
+//     String(v ?? "").trim().toLowerCase();
+
+//   const map = new Map();
+
+//   data.forEach((item) => {
+//     const key = [
+//       normalize(item.ShapeName),
+//       normalize(item.QualityName),
+//       // normalize(item.Colorname),
+//       normalize(item.Supplier),
+//       Number(item.Rate || 0),
+//       Number(item.IsPrimaryMetal || 0),
+//     ].join("|");
+    
+ 
+
+//     if (map.has(key)) {
+//       const existing = map.get(key);
+
+//       existing.Pcs += Number(item.Pcs || 0);
+//       existing.Wt += Number(item.Wt || 0);
+//       existing.FineWt += Number(item.FineWt || 0);
+//       existing.Amount += Number(item.Amount || 0);
+//     } else {
+//       map.set(key, {
+//         ...item,
+//         Pcs: Number(item.Pcs || 0),
+//         Wt: Number(item.Wt || 0),
+//         FineWt: Number(item.FineWt || 0),
+//         Amount: Number(item.Amount || 0),
+//       });
+//     }
+//   });
+
+//   return [...map.values()].sort(
+//     (a, b) => Number(b.IsPrimaryMetal) - Number(a.IsPrimaryMetal)
+//   );
+// }
+
 export function mergeMetals(data) {
   const normalize = (v) =>
     String(v ?? "").trim().toLowerCase();
@@ -105,31 +146,37 @@ export function mergeMetals(data) {
   const map = new Map();
 
   data.forEach((item) => {
+    // Removed IsPrimaryMetal from the map key
     const key = [
       normalize(item.ShapeName),
       normalize(item.QualityName),
-      normalize(item.Colorname),
+      // normalize(item.Colorname),
       normalize(item.Supplier),
       Number(item.Rate || 0),
-      Number(item.IsPrimaryMetal || 0),
     ].join("|");
-    
- 
+
+    const currentIsPrimary = Number(item.IsPrimaryMetal || 0);
 
     if (map.has(key)) {
       const existing = map.get(key);
 
       existing.Pcs += Number(item.Pcs || 0);
-      existing.Wt += Number(item.Wt || 0);
+      existing.Weight += Number(item.Weight || 0);
       existing.FineWt += Number(item.FineWt || 0);
       existing.Amount += Number(item.Amount || 0);
+
+      // If any aggregated record is a primary metal (1), mark the merged object as 1
+      if (currentIsPrimary === 1) {
+        existing.IsPrimaryMetal = 1;
+      }
     } else {
       map.set(key, {
         ...item,
         Pcs: Number(item.Pcs || 0),
-        Wt: Number(item.Wt || 0),
+        Weight: Number(item.Weight || 0),
         FineWt: Number(item.FineWt || 0),
         Amount: Number(item.Amount || 0),
+        IsPrimaryMetal: currentIsPrimary === 1 ? 1 : 0,
       });
     }
   });

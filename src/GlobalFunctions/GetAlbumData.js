@@ -3,7 +3,7 @@ import axios from "axios";
 // Helper function to safely decode standard and URL-safe Base64 strings
  
 
-export const GetAlbumData = async (queries) => {
+export const GetAlbumData = async (queries,mode) => {
     console.log("TCL: GetAlbumData -> ", queries);
     
     const header = {
@@ -16,7 +16,7 @@ export const GetAlbumData = async (queries) => {
     const body = {
         con: JSON.stringify({
           id: "",
-          mode: "DesignPrint",
+          mode: mode,
           y: queries?.YearCode,
           appuserid: queries?.appuserid,
           FormName: "Design Report",

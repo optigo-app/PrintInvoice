@@ -68,6 +68,7 @@
     "react-scripts": "^5.0.1",
     "react-spinners": "^0.13.8",
     "react-to-pdf": "^1.0.1",
+    "react-to-print": "^3.3.0",
     "react-toastify": "^10.0.5",
     "recharts": "^2.13.3",
     "recoil": "^0.7.7",

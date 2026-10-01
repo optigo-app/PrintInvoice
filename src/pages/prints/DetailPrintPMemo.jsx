@@ -31,6 +31,7 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
   const [MetShpWise, setMetShpWise] = useState([]);
   const [notGoldMetalTotal, setNotGoldMetalTotal] = useState(0);
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
+  const [json2Data, setJson2Data] = useState([]);
   // eslint-disable-next-line no-unused-vars
   const [detailtPrintR, setdetailtPrintR] = useState(
     atob(printName).toLowerCase() === "detail print r" ? true : false
@@ -126,6 +127,7 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
     setAddress(label);
     setJson0Data(data?.BillPrint_Json[0]);
     setJson1Data2(data?.BillPrint_Json2);
+    setJson2Data(data?.BillPrint_Json2);
     setLoader(false);
     let datas = OrganizeDataPrint(data?.BillPrint_Json[0], data?.BillPrint_Json1, data?.BillPrint_Json2);
 
@@ -560,6 +562,87 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
 
   calculatedData.push(other);
 
+
+
+  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
+    let remainingFindings = [...findings];
+
+    const updatedMetals = metals.map((metal) => {
+      if (metal.IsPrimaryMetal !== 1) return metal;
+
+      // findings that match this primary metal on Quality + Size + Rate
+      const matched = remainingFindings.filter(
+        (f) =>
+          f?.QualityName === metal?.QualityName &&
+          f?.SizeName === metal?.SizeName &&
+          f?.Rate === metal?.Rate &&
+          f?.Supplier === metal?.Supplier
+      );
+
+      if (matched.length === 0) return metal;
+
+      // remove the matched findings from the pool so they aren't reused
+      // by another primary metal row and won't appear in the final findings list
+      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+      const totals = matched.reduce(
+        (acc, f) => ({
+          Pcs: acc.Pcs + (f.Pcs || 0),
+          Wt: acc.Wt + (f.Wt || 0),
+          FineWt: acc.FineWt + (f.FineWt || 0),
+          Amount: acc.Amount + (f.Amount || 0),
+          RMwt: acc.RMwt + (f.RMwt || 0),
+          Weight: acc.Weight + (f.Weight || 0),
+        }),
+        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+      );
+
+      return {
+        ...metal,
+        Pcs: (metal.Pcs || 0) + totals.Pcs,
+        Wt: (metal.Wt || 0) + totals.Wt,
+        FineWt: (metal.FineWt || 0) + totals.FineWt,
+        Amount: (metal.Amount || 0) + totals.Amount,
+        RMwt: (metal.RMwt || 0) + totals.RMwt,
+        Weight: (metal.Weight || 0) + totals.Weight,
+      };
+    });
+
+    return { findings: remainingFindings, metals: updatedMetals };
+  };
+
+
+
+  const MetalData = Object.values(
+    json2Data
+      ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+      ?.reduce((acc, item) => {
+        const shape = item.ShapeName;
+        const size = parseFloat(item.SizeName) || 0;
+        const purewt = (item.Weight * size) / 100;
+
+        if (!acc[shape]) {
+          acc[shape] = {
+            ShapeName: shape,
+            TotalPcs: 0,
+            TotalWt: 0,
+            TotalPureWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[shape].TotalPcs += item.Pcs || 0;
+        acc[shape].TotalWt += item.Wt || 0;
+        acc[shape].TotalPureWt += purewt;
+        acc[shape].TotalAmount += item.Amount || 0;
+
+        return acc;
+      }, {})
+  );
+
+
+
+
+
   return (
     <>
       {loader ? (
@@ -813,10 +896,14 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
               finalD?.resultArray?.map((e, i) => {
                 const mergedMetals = mergeMetals(e?.metal);
                 const mergedFindings = mergeFindings(e?.finding);
-                      const mergedBySettingRate = mergedBySeetingRate(mergedFindings);
-                      const totalSetAmt = mergedFindings.reduce((sum, item) => {
-                        return sum + (Number(item?.SettingAmount) || 0);
-                      }, 0);
+                const mergedBySettingRate = mergedBySeetingRate(mergedFindings);
+                const totalSetAmt = mergedFindings.reduce((sum, item) => {
+                  return sum + (Number(item?.SettingAmount) || 0);
+                }, 0);
+                const { findings: finalFindings, metals: finalMetals } =
+                  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+
                 return (
                   <div key={i} className="recordDetailPrint1 detailPrint1L_font_11">
                     <div className="d-flex w-100">
@@ -953,8 +1040,8 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                       </div>
                       <div className={`${dpp ? "metalGoldDetailPrint1p" : "metalGoldDetailPrint1l"} border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`}>
                         <div className="h-100 paddingBottomTotalDetailPrint1">
-                          {mergedMetals?.length > 0 &&
-                            mergedMetals?.map((ele, ind) => {
+                          {finalMetals?.length > 0 &&
+                            finalMetals?.map((ele, ind) => {
                               return (
                                 <div className={`d-flex`} key={ind}>
                                   <p className="col-3  paddingRightDetailPrint1 text-break">
@@ -977,34 +1064,34 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                                   </p>
                                   <p className="col-2  text-end paddingRightDetailPrint1">
                                     {/* {dp1lp ? NumberWithCommas(ele?.Wt, 3) : fixedValues(e?.NetWt + e?.LossWt, 3)} */}
-                                    {NumberWithCommas(ele?.Wt - e?.totals?.finding?.Wt, 3)}
+                                    {fixedValues((ele?.Weight), 3)}
                                   </p>
                                   <p className="col-2  text-end paddingRightDetailPrint1">
                                     {NumberWithCommas(ele?.Rate, 2)}
                                   </p>
                                   <p className={`col-3 text-end ${ind > 0 && "fw-bold"}`}>
-                                    {(NumberWithCommas(ele?.Amount, 2))}
+                                    {(NumberWithCommas(ele?.Amount / json0Data?.CurrencyExchRate, 2))}
                                   </p>
                                 </div>
                               );
                             })}
 
-                          {mergedFindings?.length > 0 &&
-                            mergedFindings?.map((data, ind) => {
+                          {finalFindings?.length > 0 &&
+                            finalFindings?.map((data, ind) => {
                               return (
                                 <div className={`d-flex`} key={ind}>
                                   <p className="col-3  paddingRightDetailPrint1 text-break">
-                                  {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : data?.FindingTypename + " " + data?.QualityName}
+                                    {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : data?.FindingTypename + " " + data?.QualityName}
                                   </p>
                                   <p className="col-2  text-end paddingRightDetailPrint1 text-break">
-                                  
-                                     
+
+
                                   </p>
                                   <p className="col-2  text-end paddingRightDetailPrint1">
-                                  {data?.Wt?.toFixed(3)}
+                                    {data?.Wt?.toFixed(3)}
                                   </p>
                                   <p className="col-2  text-end paddingRightDetailPrint1">
-                                  {e?.GroupJob !== ''
+                                    {e?.GroupJob !== ''
                                       ? e?.metal
                                         ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
                                         ?.Rate?.toFixed(2)
@@ -1012,7 +1099,7 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                                     }
                                   </p>
                                   <p className={`col-3 text-end ${ind > 0 && "fw-bold"}`}>
-                                  {e?.GroupJob !== ''
+                                    {e?.GroupJob !== ''
                                       ? (e?.metal
                                         ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
                                         ?.Rate * (parseFloat(data?.Wt) || 0))?.toFixed(2)
@@ -1188,11 +1275,11 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                               <p className="text-center">
                                 {e?.MaKingCharge_Unit !== 0 &&
                                   NumberWithCommas(e?.MaKingCharge_Unit, 2)}
-                                  {mergedBySettingRate?.map((val, ind) => (
-                                        <div key={ind}>
-                                          <div>{ val?.SettingRate ? val?.SettingRate?.toFixed(2) : ""}</div>
-                                        </div>
-                                      ))}
+                                {mergedBySettingRate?.map((val, ind) => (
+                                  <div key={ind}>
+                                    <div>{val?.SettingRate ? val?.SettingRate?.toFixed(2) : ""}</div>
+                                  </div>
+                                ))}
                               </p>
                             </div>
                             <div className="col-7">
@@ -1208,11 +1295,11 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                                     2
                                   )}
 
-{mergedBySettingRate?.map((val, ind) => (
-                                        <div key={ind}>
-                                          <div>{ val?.SettingRate ? val?.SettingAmount?.toFixed(2) : ""}</div>
-                                        </div>
-                                      ))}
+                                {mergedBySettingRate?.map((val, ind) => (
+                                  <div key={ind}>
+                                    <div>{val?.SettingRate ? val?.SettingAmount?.toFixed(2) : ""}</div>
+                                  </div>
+                                ))}
                               </p>
                             </div>
                           </div>
@@ -1226,12 +1313,12 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                           </div>
                           <div className="col-7">
                             <p className="text-end fw-bold  ">
-                              {e?.MakingAmount + totalSetAmt+
+                              {e?.MakingAmount + totalSetAmt +
                                 e?.TotalCsSetcost +
                                 e?.TotalDiaSetcost !==
                                 0 &&
                                 NumberWithCommas(
-                                  e?.MakingAmount + totalSetAmt+
+                                  e?.MakingAmount + totalSetAmt +
                                   e?.TotalCsSetcost +
                                   e?.TotalDiaSetcost,
                                   2
@@ -1438,7 +1525,7 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                   <div className="d-flex justify-content-end">
                     <div className="d-table">
                       <p className="d-table-cell align-middle text-end h-100 text-end fw-bold">
-                        {NumberWithCommas(total?.labourAmount +  finalD?.mainTotal?.finding?.SettingAmount, 2)}
+                        {NumberWithCommas(total?.labourAmount + finalD?.mainTotal?.finding?.SettingAmount, 2)}
                       </p>
                     </div>
                   </div>
@@ -1463,11 +1550,10 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                 </p>
                 <div className="d-flex border-end ">
                   <div className="border-start col-6 border-end  position-relative  d-flex flex-column">
-                    <div className="d-flex justify-content-between px-1">
+                    {/* <div className="d-flex justify-content-between px-1">
                       <p className="fw-bold lh_dlpp_memo_11">GOLD IN 24KT</p>
                       <p className="lh_dlpp_memo_11">
-                        {" "}
-                        {/* {(detailtPrintR || detailtPrintL || detailtPrintp) ?  */}
+                      
                         {(detailtPrintR) ?
                           NumberWithCommas((summary?.gold24Kt - notGoldMetalWtTotal), 3) : fixedValues((finalD?.mainTotal?.total_purenetwt - notGoldMetalWtTotal), 3)} gm
                       </p>
@@ -1477,6 +1563,15 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                         return <div className="d-flex justify-content-between px-1" key={i}>
                           <p className="fw-bold lh_dlpp_memo_11">{e?.ShapeName}</p>
                           <p className="lh_dlpp_memo_11"> {(detailtPrintR) ? NumberWithCommas(e?.metalfinewt, 3) : fixedValues(e?.metalfinewt, 3)} gm </p>
+                        </div>
+                      })
+                    } */}
+
+                    {
+                      MetalData?.map((e, i) => {
+                        return <div className="d-flex justify-content-between px-1" key={i}>
+                          <p className="fw-bold lh_dlpp_memo_11">FINE {e?.ShapeName}</p>
+                          <p className="lh_dlpp_memo_11"> {fixedValues(e?.TotalPureWt, 3)} gm </p>
                         </div>
                       })
                     }
@@ -1525,7 +1620,7 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                     </div>
                   </div>
                   <div className="col-6 position-relative   d-flex flex-column">
-                    <div className="d-flex justify-content-between px-1">
+                    {/* <div className="d-flex justify-content-between px-1">
                       <p className="fw-bold lh_dlpp_memo_11">GOLD</p>
                       <p className="lh_dlpp_memo_11">
                         {" "}
@@ -1543,7 +1638,18 @@ const DetailPrintPMemo = ({ token, invoiceNo, printName, urls, evn, ApiVer }) =>
                           </React.Fragment>
                         </div>
                       })
-                    }
+                    } */}
+                    {MetalData?.map((e, i) => {
+                      return (
+                        <div key={i} className="d-flex justify-content-between px-1">
+                          <p className="fw-bold lh_dlpp_memo_11">{e?.ShapeName}</p>
+                          <p className="lh_dlpp_memo_11">
+                            {" "}
+                            {NumberWithCommas(e?.TotalAmount / json0Data?.CurrencyExchRate, 2)}
+                          </p>
+                        </div>
+                      )
+                    })}
                     <div className="d-flex justify-content-between px-1">
                       <p className="fw-bold lh_dlpp_memo_11">DIAMOND</p>
                       <p className="lh_dlpp_memo_11">

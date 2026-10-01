@@ -723,6 +723,60 @@ const DetailPrint1L = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
 
 
+
+  const calcFinalAmount = (e) => {
+    const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+  
+    // decide: merge into one labour row, or show two separate rows
+    const labourRows = (() => {
+      const rateA = e?.MaKingCharge_Unit || 0;
+      const amountA = e?.MakingAmount || 0;
+  
+      const rows = [{ rate: rateA, amount: amountA || 0 }];
+  
+      for (const metal of secondaryMetals) {
+        const rateB = metal?.SettingRate;
+        const amountB = metal?.SettingAmount || 0;
+  
+        // loose compare, per spec — switch to Number(existing.rate) === Number(rateB) for strict numeric matching
+        const existingRow = rows.find((row) => row.rate == rateB);
+  
+        if (existingRow) {
+          existingRow.amount += amountB;
+        } else {
+          rows.push({ rate: rateB, amount: amountB });
+        }
+      }
+  
+      return rows;
+    })();
+  
+    const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+  
+    const extraCharge =
+      (e?.OtherCharges || 0) +
+      (e?.TotalDiamondHandling || 0) +
+      (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
+      (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
+      (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
+      (e?.totals?.diamonds?.SettingAmount || 0) +
+      (e?.totals?.colorstone?.SettingAmount || 0) +
+      (e?.totals?.finding?.SettingAmount || 0) +
+      (
+        e?.GroupJob !== ""
+          ? (e?.MaKingCharge_Unit || 0) * (e?.totals?.metal?.Wt || 0)
+          : labourTotal
+      );
+  
+    return extraCharge / (finalD?.CurrencyExchRate || 1);
+  };
+
+  const GrandfinalAmount =
+  finalD?.resultArray?.reduce((sum, e) => sum + calcFinalAmount(e), 0) || 0;
+
+
+
+
   return (
     <>
       {loader ? (
@@ -958,6 +1012,65 @@ const DetailPrint1L = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             {/* data */}
             {
               finalD?.resultArray?.map((e, i) => {
+
+                // Calculate extra charges safely
+                const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+                
+                // decide: merge into one labour row, or show two separate rows
+                const labourRows = (() => {
+                  const rateA = e?.MaKingCharge_Unit;
+                  const amountA = e?.MakingAmount;
+                
+                  const rows = [{ rate: rateA, amount: amountA || 0 }];
+                
+                  for (const metal of secondaryMetals) {
+                    const rateB = metal?.SettingRate;
+                    const amountB = metal?.SettingAmount || 0;
+                
+                    // loose compare, per spec — switch to Number(existing.rate) === Number(rateB) for strict numeric matching
+                    const existingRow = rows.find((row) => row.rate == rateB);
+                
+                    if (existingRow) {
+                      existingRow.amount += amountB;
+                    } else {
+                      rows.push({ rate: rateB, amount: amountB });
+                    }
+                  }
+                
+                  return rows;
+                })();
+                
+                const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+                
+                console.log("TCL: labourTotal", labourTotal)
+                // const labourTotal = e?.GroupJob !== ""
+                // ? (result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)
+                //   ?.reduce((sum, item) => sum + (item.MakingCharge || 0), 0) || 0)
+                // : 0;
+
+              const extraCharge =
+                (e?.OtherCharges || 0) +
+                (e?.TotalDiamondHandling || 0) +
+                (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
+                (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
+                (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
+                (e?.totals?.diamonds?.SettingAmount || 0) +
+                (e?.totals?.colorstone?.SettingAmount || 0) +
+                (e?.totals?.finding?.SettingAmount || 0) +
+                (
+                  e?.GroupJob !== ""
+                    ? (e?.MaKingCharge_Unit || 0) *
+                    ((e?.totals?.metal?.Wt || 0))
+                    :
+                    // e?.MakingChargeOnid === 4
+                    //   ? (e?.MaKingCharge_Unit || 0)
+                    //   : (e?.MaKingCharge_Unit || 0) *
+                    //   (e?.totals?.metal?.Wt || 0)
+                    labourTotal
+                );
+
+              const finalAmount =
+                extraCharge / (json0Data?.CurrencyExchRate || 1);
 
                 const mergedMetals = mergeMetals(e?.metal);
                 const mergedFindings = mergeFindings(e?.finding);

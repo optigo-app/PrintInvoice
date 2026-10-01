@@ -1662,7 +1662,8 @@ const OrdersPrintOrder = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
                                   </div>
                                   <div className="width_40_estimatePrint p_1Estimate">
                                     <p className="text-end fw-bold">
-                                      {rateAmount ? ind === 0 ? NumberWithCommas(e?.metalNetWt * ele?.Rate, 2) : NumberWithCommas(ele?.Wt * ele?.Rate, 2) : ""}
+                                      {/* {rateAmount ? ind === 0 ? NumberWithCommas(e?.metalNetWt * ele?.Rate, 2) : NumberWithCommas(ele?.Wt * ele?.Rate, 2) : ""} */}
+                                      {NumberWithCommas(ele?.Amount, 2)}
                                     </p>
                                   </div>
                                 </div>

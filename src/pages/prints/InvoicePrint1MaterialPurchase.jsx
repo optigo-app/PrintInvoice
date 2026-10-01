@@ -559,9 +559,11 @@ return (
                       <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
                       <div className="Sucol2_inv2 spbrRht spbrWord">
                         {/* e?.ItemName?.toLowerCase() === "diamond" ? "CUT AND POLISHED DIAMOND" 01/11/2025_3:10 */}
+                        
+                      {  console.log("TCL: mergedTaxes -> eeeeeee", e)}
                         {
-                          e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND" + (e?.IsSolGem ? ':S ' : '' )
-                            : e?.ItemName?.toLowerCase() === "color stone" ? "STONE" + (e?.IsSolGem ? ':G ' : '' )
+                          e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND" + (e?.IsSolGem==1 ? ':S ' : '' )
+                            : e?.ItemName?.toLowerCase() === "color stone" ? "STONE" + (e?.IsSolGem==1 ? ':G ' : '' )
                               : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "gold"
                                 ? e?.Tunch
                                   ? `GOLD / Tunch: ${fixedValues(e?.Tunch, 3)}`
