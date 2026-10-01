@@ -1,0 +1,297 @@
+#BorderContainer {
+    width: 800px !important;
+    margin-bottom: 5%;
+    margin: 0 auto;
+    margin-top: 1%;
+}
+
+#divinnerPrint {
+    font-family: Calibri !important;
+    color: Black;
+    font-size: 12px;
+    line-height: 18px;
+    width: 800px !important;
+}
+
+.main-print-table {
+    width: 800px;
+    border: 0;
+    border-collapse: collapse;
+}
+
+.header-left {
+    text-align: left;
+}
+
+.company-header-table {
+    width: 100%;
+    font-family: Calibri;
+}
+
+.job-details-row {
+    line-height: 25px;
+}
+
+.job-details-title {
+    font-size: 26px;
+    background-color: #939292;
+    color: #fff;
+    padding: 4px 0 5px 6px;
+    font-weight: bold;
+}
+
+.company-info-table {
+    width: 100%;
+    font-family: Calibri;
+    text-align: left;
+    margin-bottom: 10px;
+}
+
+.company-info-left {
+    padding: 0 0 0 7px;
+    width: 70%;
+}
+
+.company-details-table {
+    border: 0;
+    border-spacing: 0;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-family: Calibri;
+    margin-top: -4px;
+}
+
+.company-name {
+    font-size: 20px;
+    padding: 0;
+}
+
+.company-address {
+    padding: 2px 0 0;
+}
+
+.company-city,
+.company-phone {
+    padding: 0;
+}
+
+.company-email-row {
+    font-size: 12px;
+    line-height: 14px;
+}
+
+.company-email {
+    padding: 0;
+}
+
+.company-logo-cell {
+    padding: 0;
+}
+
+.project-logo {
+    height: 90px;
+    float: right;
+}
+
+.job-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid black;
+    text-align: center;
+}
+
+.job-info-table td {
+    border: 1px solid black;
+}
+
+.job-number-cell {
+    height: 50px;
+}
+
+.job-number-inner-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.job-number-content {
+    text-align: left;
+    padding-left: 10px;
+    border: 0 !important;
+}
+
+.job-number {
+    font-weight: bold;
+    color: Black;
+    font-size: 22px;
+}
+
+.entry-date {
+    font-weight: bold;
+    color: Black;
+    font-size: 14px;
+}
+
+.reference-job-no {
+    font-weight: bold;
+    color: Black;
+    font-size: 22px;
+}
+
+.cad-info {
+    padding-left: 10px;
+    display: none;
+}
+
+.cad-name {
+    color: Black;
+    font-size: 22px;
+    border: 0 !important;
+}
+
+.cad-designer {
+    font-size: 22px;
+    color: Black;
+    font-weight: bold;
+}
+
+.customer-info {
+    padding-left: 10px;
+}
+
+.customer-info table {
+    border-collapse: collapse;
+}
+
+.customer-info table td {
+    border: 0;
+}
+
+.customer-name {
+    font-size: 20px;
+    font-weight: bold;
+    color: Black;
+}
+
+.customer-value {
+    font-size: 18px;
+    font-weight: bold;
+    color: Black;
+}
+
+.sales-person-cell {
+    padding-left: 22px;
+}
+
+.field-label {
+    padding: 6px 2px 6px 10px;
+    text-align: left;
+}
+
+.field-value {
+    padding: 6px 2px 6px 10px;
+    text-align: left;
+    font-weight: bold;
+    color: black;
+}
+
+.po-value {
+    min-width: 145px;
+}
+
+.column-15 {
+    width: 15%;
+}
+
+.column-30 {
+    width: 30%;
+}
+
+.column-45 {
+    width: 45%;
+}
+
+.size-value {
+    color: black;
+}
+
+.size-value label {
+    font-weight: bold;
+}
+
+.section-title-cell {
+    font-weight: bold;
+    border: 0 !important;
+}
+
+.section-title {
+    color: Black;
+    display: block;
+    text-align: left;
+    padding-left: 5px;
+    margin-top: 0;
+    font-size: 16px;
+    height: 20px;
+    line-height: 20px;
+    text-decoration: underline;
+}
+
+.instruction-content-cell {
+    border: 0 !important;
+    padding-top: 10px;
+}
+
+.instruction-content {
+    width: 770px !important;
+    color: black;
+    padding-left: 10px;
+}
+
+.instruction-message {
+    color: rgb(13, 13, 13);
+    font-family:
+        -apple-system-body,
+        ui-sans-serif,
+        -apple-system,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+    font-size: 16px;
+    background-color: rgb(243, 243, 243);
+}
+
+.section-container {
+    font-weight: bold;
+    border: 0 !important;
+}
+
+.media-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.media-cell {
+    border: 0 !important;
+}
+
+.uploaded-image {
+    height: 200px;
+    width: 200px;
+    border: 1px solid #dcdcdc;
+}
+
+.clsprinthide {
+    display: none;
+}
+
+.div-footer {
+    display: none;
+    text-align: left;
+}
+
+
+@media print {
+    #BorderContainer{
+        width: 100% !important;
+    }
+}

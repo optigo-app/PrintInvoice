@@ -1,3 +1,4 @@
+//http://nzen/R50B3/RBIP/?printname=EvoDesignPrint3&cust_id=1799&appuserid=admin@orail.co.in&YearCode=e3tuemVufX17ezIwfX17e29yYWlsMjV9fXt7b3JhaWwyNX19&report_api_url=http://newnextjs.web/api/report&spno=9&report_sv=0&version=R50B3&ifid=WIPPrint&pid=
 import queryString from "query-string";
 import React, { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
@@ -172,7 +173,34 @@ export default function EvoDesignPrint3({ queries, headers }) {
         setIsImageWorking(false);
     };
 
+    const MetalData = Object.values(
+        materialData
+            .filter(item => item.StoneTypeId === 4 || item.StoneTypeId === 5)
+            .reduce((acc, item) => {
+                const shape = item.ShapeName;
+                const size = parseFloat(item.SizeName) || 0;
+                const purewt = (item.Wt * size) / 100;
 
+                if (!acc[shape]) {
+                    acc[shape] = {
+                        ShapeName: shape,
+                        TotalPcs: 0,
+                        TotalWt: 0,
+                        TotalPureWt: 0,
+                        TotalAmount: 0
+                    };
+                }
+                acc[shape].TotalPcs += item.Pcs || 0;
+                acc[shape].TotalWt += item.Wt || 0;
+                acc[shape].TotalPureWt += purewt;
+                acc[shape].TotalAmount += item.Amount || 0;
+
+                return acc;
+            }, {})
+    );
+
+
+    console.log("TCL:MetalData ", MetalData)
 
 
     return (
@@ -202,7 +230,7 @@ export default function EvoDesignPrint3({ queries, headers }) {
                             <>
                                 <div>
                                     <div className="headlabeldp3 fw-bold">
-                                    JEWELLERY INVOICE
+                                        JEWELLERY INVOICE
                                     </div>
                                     {/* Company Details */}
                                     {
@@ -379,7 +407,7 @@ export default function EvoDesignPrint3({ queries, headers }) {
                                                         {imgFlag ? (
                                                             <div className="center_dp3">
                                                                 <img
-                                                                    src={e?.CDNDesignImageFol}
+                                                                    src={e?.DesignImage}
                                                                     alt="#designimg"
                                                                     onError={(e) => handleImageError(e)}
                                                                     className="designimg_dp3 m-3 p-1"
@@ -567,7 +595,7 @@ export default function EvoDesignPrint3({ queries, headers }) {
                                                     <div className="col5_dp3 border-secondary border-end">
                                                         <div>
                                                             <div className="d-flex">
-                                                                <div className="col_w_dp3 start_dp3">
+                                                                <div className="col_w_dp3 start_dp3" style={{ justifyContent: "flex-end" }}>
                                                                     {withPcs == true
                                                                         ? e?.totalColorstone?.Pcs === 0
                                                                             ? ""
@@ -700,7 +728,7 @@ export default function EvoDesignPrint3({ queries, headers }) {
                                                     <div className="col5_dp3 border-secondary border-end">
                                                         <div>
                                                             <div className="d-flex">
-                                                                <div className="col_w_dp3 start_dp3">
+                                                                <div className="col_w_dp3 start_dp3" style={{ justifyContent: "flex-end" }}>
                                                                     {withPcs == true
                                                                         ? e?.totalColorstone?.Pcs === 0
                                                                             ? ""
@@ -887,14 +915,14 @@ export default function EvoDesignPrint3({ queries, headers }) {
                                                   gm
                                                 </div>
                                               </div> */}
-                                                {/* {
-                                                                                  e?.map((e, i) => {
-                                                                                      return <div className="d-flex justify-content-between" key={i}>
-                                                                                          <p className="border-secondary border-start pad_s_dp3 fw-bold ps-2">FINE {e?.ShapeName}</p>
-                                                                                          <p className="border-secondary border-end pad_e_dp3 pe-2"> {NumberWithCommas(e?.TotalPureWt, 3)} gm </p>
-                                                                                      </div>
-                                                                                  })
-                                                                              } */}
+                                                {
+                                                    MetalData?.map((e, i) => {
+                                                        return <div className="d-flex justify-content-between" key={i}>
+                                                            <p className="border-secondary border-start pad_s_dp3 fw-bold ps-2">FINE {e?.ShapeName}</p>
+                                                            <p className="border-secondary border-end pad_e_dp3 pe-2"> {NumberWithCommas(e?.TotalPureWt, 3)} gm </p>
+                                                        </div>
+                                                    })
+                                                }
 
 
                                                 <div className="d-flex justify-content-between">
@@ -970,17 +998,17 @@ export default function EvoDesignPrint3({ queries, headers }) {
                                                   </div>
                                                 );
                                               })} */}
-                                                {/* {e?.map((e, i) => {
-                                                                                  return (
-                                                                                      <div key={i} className="d-flex justify-content-between">
-                                                                                          <p className="pad_s_dp3 fw-bold ps-2">{e?.ShapeName}</p>
-                                                                                          <p className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                                              {" "}
-                                                                                              {NumberWithCommas(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
-                                                                                          </p>
-                                                                                      </div>
-                                                                                  )
-                                                                              })} */}
+                                                {MetalData?.map((e, i) => {
+                                                    return (
+                                                        <div key={i} className="d-flex justify-content-between">
+                                                            <p className="pad_s_dp3 fw-bold ps-2">{e?.ShapeName}</p>
+                                                            <p className="border-secondary border-end pad_e_dp3 pe-2">
+                                                                {" "}
+                                                                {NumberWithCommas(e?.TotalAmount, 2)}
+                                                            </p>
+                                                        </div>
+                                                    )
+                                                })}
 
 
 
