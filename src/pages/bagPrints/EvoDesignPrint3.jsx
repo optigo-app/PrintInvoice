@@ -66,7 +66,7 @@ export default function EvoDesignPrint3({ queries, headers }) {
         try {
             const body = {
                 "con": "{\"id\":\"\",\"mode\":\"EvoDesignPrint3\",\"appuserid\":\"" + queries?.appuserid + "\",\"FormName\":\"EvoDesignPrint3\",\"version\":\"" + queries?.version + "\"}",
-                "p": "{\"cust_id\":\"" + queries?.cust_id + "\"}",
+                "p": "{\"cust_id\":\"" + queries?.cust_id + "\",\"PrintFor\":\"" + queries?.PrintFor + "\",\"OrderDate\":\"" + queries?.OrderDate + "\"}",
                 "f": "EvoDesignPrint3"
             };
 

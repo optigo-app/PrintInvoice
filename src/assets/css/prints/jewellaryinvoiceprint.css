@@ -426,6 +426,19 @@
 .min-signature-height{
     min-height: 90px;
 }
+.min-height-info{
+    min-height: 140px;
+}
+.border {
+    border-color: black !important;
+}
+
+.border-end {
+    border-color: black !important;
+}
+.border-start{
+    border-color: black !important;
+}
 @media print {
     .trowJL {
         page-break-inside: avoid;
@@ -457,5 +470,8 @@
     }
     .w_40_jrtic{
         width: 40% !important; 
+    }
+    .min-height-info{
+        min-height: 120px !important;
     }
 }

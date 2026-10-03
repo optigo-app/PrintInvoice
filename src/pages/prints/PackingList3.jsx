@@ -2149,7 +2149,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 <p className="w-50 fw-bold">{e?.ShapeName}</p>
                                                 <p className="w-50 end_dp10">
                                                   {" "}
-                                                  {fixedValues(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
+                                                  {NumberWithCommas(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
                                                 </p>
                                               </div>
                                             )

@@ -1,7 +1,7 @@
 import queryString from "query-string";
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import "../../assets/css/bagprint/print20A.css";
+import "../../assets/css/bagprint/printDiamondStock.css";
 
 import Loader from "../../components/Loader";
 import { GetStockData } from "../../GlobalFunctions/GetStockData";

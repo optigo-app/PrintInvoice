@@ -97,7 +97,7 @@ const PDOrderPrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     <div className="pd1_label pd1_bold">Order Date</div>
                                     <div className="pd1_colon">:</div>
                                     <div className="pd1_value">
-                                        {headerData?.EntryDate || formatDotNetDate(job?.EntryDate)}
+                                        {formatDotNetDate(job?.JobDate)}
                                     </div>
                                 </div>
 
@@ -116,7 +116,7 @@ const PDOrderPrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 <div className="pd1_row">
                                     <div className="pd1_label">Size</div>
                                     <div className="pd1_colon">:</div>
-                                    <div className="pd1_value">{job?.Ring_FingerSize}</div>
+                                    <div className="pd1_value">{job?.othersize}</div>
                                 </div>
 
                                 <div className="pd1_row">
@@ -146,7 +146,13 @@ const PDOrderPrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 <div className="pd1_row">
                                     <div className="pd1_label pd1_bold">Remark</div>
                                     <div className="pd1_colon">:</div>
-                                    <div className="pd1_value">{job?.Remarks || ""}</div>
+                                    <div
+                                             className="pd1_value"
+                                            dangerouslySetInnerHTML={{
+                                                __html: job?.Instruction,
+                                            }}
+                                        ></div>
+                                    
                                 </div>
                             </div>
                         </div>

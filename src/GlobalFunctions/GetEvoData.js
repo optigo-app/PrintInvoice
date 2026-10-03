@@ -15,7 +15,6 @@ export const GetEvoData = async (queries,body) => {
   try {
     const response = await axios.post( queries?.url, body, { headers: header });
     
- 
     return response?.data;
 
   } catch (error) {
