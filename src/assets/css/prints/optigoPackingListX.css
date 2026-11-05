@@ -8,6 +8,9 @@
     line-height: 14px;
     font-family: Calibri !important;
 }
+.pl_table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; }
+.pl_table td, .pl_table th { padding: 1px 2px; vertical-align: top; word-break: break-word; overflow-wrap: break-word; }
+.pl_table tr { page-break-inside: avoid; }
 .headText_pcls{
     font-size: 20px;
     background-color: #939292;
@@ -676,12 +679,12 @@
         box-sizing: border-box;
         padding: 0px;
         padding-bottom: 5rem;
-        font-size: 6px;
+        font-size: 8px;
         line-height: 9px;
     }
 
     .tb_fs_pcls{
-        font-size: 6px;
+        font-size: 8px;
         line-height: 7px;
     }
 

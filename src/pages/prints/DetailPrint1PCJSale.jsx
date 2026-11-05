@@ -11,7 +11,7 @@ import {
     handlePrint,
     isObjectEmpty,
     otherAmountDetail,
-    taxGenrator,
+    taxGenrator,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { cloneDeep } from "lodash";
@@ -92,6 +92,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
     const [gold24KRateFlag, setGold24KRateFlag] = useState(true);
     const [OtherShowFlag, setOtherShowFlag] = useState(true);
     const [diaClrFlag, setDiaClrFlag] = useState(true);
+    const [hsnFlag, setHsnFlag] = useState(false);
 
     const handleImageErrors = () => {
         setIsImageWorking(false);
@@ -562,53 +563,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
     // console.log('address', address);
     // console.log('total', total);
 
-    const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
-        let remainingFindings = [...findings];
-      
-        const updatedMetals = metals.map((metal) => {
-          if (metal.IsPrimaryMetal !== 1) return metal;
-      
-          // findings that match this primary metal on Quality + Size + Rate
-          const matched = remainingFindings.filter(
-            (f) =>
-              f?.QualityName === metal?.QualityName &&
-              f?.SizeName === metal?.SizeName &&
-              f?.Rate === metal?.Rate &&
-              f?.Supplier === metal?.Supplier
-          );
-      
-          if (matched.length === 0) return metal;
-      
-          // remove the matched findings from the pool so they aren't reused
-          // by another primary metal row and won't appear in the final findings list
-          remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
-      
-          const totals = matched.reduce(
-            (acc, f) => ({
-              Pcs: acc.Pcs + (f.Pcs || 0),
-              Wt: acc.Wt + (f.Wt || 0),
-              FineWt: acc.FineWt + (f.FineWt || 0),
-              Amount: acc.Amount + (f.Amount || 0),
-              RMwt: acc.RMwt + (f.RMwt || 0),
-              Weight: acc.Weight + (f.Weight || 0),
-            }),
-            { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
-          );
-      
-          return {
-            ...metal,
-            Pcs: (metal.Pcs || 0) + totals.Pcs,
-            Wt: (metal.Wt || 0) + totals.Wt,
-            FineWt: (metal.FineWt || 0) + totals.FineWt,
-            Amount: (metal.Amount || 0) + totals.Amount,
-            RMwt: (metal.RMwt || 0) + totals.RMwt,
-            Weight: (metal.Weight || 0) + totals.Weight,
-          };
-        });
-      
-        return { findings: remainingFindings, metals: updatedMetals };
-      };
-
+  
 
       
       
@@ -616,6 +571,12 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
     if (companyDetails) setCompanyDetails(false);
     else {
       setCompanyDetails(true);
+    }
+  };
+  const handleHsnFlag = () => {
+    if (hsnFlag) setHsnFlag(false);
+    else {
+      setHsnFlag(true);
     }
   };
 
@@ -653,6 +614,17 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                     <div className="pad_60_allPrint">
                         {/* buttons */}
                         <div className="d-flex justify-content-end align-items-center print_sec_sum4 mb-4 pt-4">
+
+                        <div className="form-check d-flex align-items-center detailPrint1L_font_13">
+                                <input
+                                    className="border-dark me-2"
+                                    type="checkbox"
+                                    checked={hsnFlag}
+                                    onChange={(e) => handleHsnFlag(e)}
+                                    name="hsnFlag"
+                                />
+                                <label className="pt-1">HSN </label>
+                            </div>
                             
                             <div className="form-check d-flex align-items-center detailPrint1L_font_13">
                                 <input
@@ -733,7 +705,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                   {json0Data?.CompanyAddress2 !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.CompanyAddress2}</p>)}
                                   <p className="lhDetailPrint1 pb-1">
                                       {json0Data?.CompanyCity !== "" && `${json0Data?.CompanyCity}`}{json0Data?.CompanyPinCode !== "" && `-${json0Data?.CompanyPinCode},`}
-                                      {json0Data?.CompanyState !== "" && `${json0Data?.CompanyState}`}{json0Data?.CompanyCountry !== "" && `${(json0Data?.CompanyCountry)}`}
+                                      {json0Data?.CompanyState !== "" && `${json0Data?.CompanyState}`}{json0Data?.CompanyCountry !== "" && `, ${(json0Data?.CompanyCountry)}`}
                                   </p>
                                   {json0Data?.CompanyTellNo !== "" && (<p className="lhDetailPrint1 pb-1">T {json0Data?.CompanyTellNo}</p>)}
                                   <p className="lhDetailPrint1 pb-1">
@@ -772,7 +744,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                         {json0Data?.PinCode && ` - ${json0Data.PinCode}`}
                                     </p>
                                 )}
-                                {json0Data?.customeremail1 !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.customeremail1}</p>)}
+                                {json0Data?.customeremail1 !== "" && hsnFlag && (<p className="lhDetailPrint1 pb-1">{json0Data?.customeremail1}</p>)}
                                 {json0Data?.vat_cst_pan !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.vat_cst_pan}</p>)}
                                 {json0Data?.Cust_CST_STATE_No !== "" && (<p className="lhDetailPrint1 pb-1">
                                     {json0Data?.Cust_CST_STATE}-{json0Data?.Cust_CST_STATE_No}
@@ -815,6 +787,13 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                         <p className="fw-bold col-2 me-2">DATE </p>
                                         <p className="col-10">{json0Data?.EntryDate}</p>
                                     </div>
+                                )}
+
+                                {hsnFlag && json0Data?.HSN_No !== "" && (
+                                     <div className="d-flex pb-1">
+                                     <p className="fw-bold col-2 me-2">HSN NO </p>
+                                     <p className="col-10">{json0Data?.HSN_No}</p>
+                                 </div>
                                 )}
 
                             </div>

@@ -10,6 +10,8 @@ import {
   handleImageError,
   handlePrint,
   isObjectEmpty,
+  mergeMetals,
+  mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { cloneDeep } from "lodash";
 import { numberToWords } from "number-to-words";
@@ -824,6 +826,13 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   </div>
                   <div className="tbodydp7">
                     {result?.resultArray?.map((e, i) => {
+
+const mergedMetals = mergeMetals(e?.metal);
+const mergedFindings = mergeFindings(e?.finding);
+
+const { findings: finalFindings, metals: finalMetals } =
+  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
                       return (
                         <div
                           className="d-flex brbdp7 hcompdp7 bordersdp7"
@@ -873,10 +882,10 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                           <div style={{ width: "" }} className=" col7dp7 ">
                             <div className="d-grid h-100">
-                              {e?.metal?.length > 0 &&
-                                e?.metal?.map((el, ind) => {
+                              {finalMetals?.length > 0 &&
+                                finalMetals?.map((el, ind) => {
                                   return (
-                                    el?.IsPrimaryMetal === 0 && (
+                                     
                                       <React.Fragment key={ind}>
                                         <div
                                           className="d-flex brtdp7"
@@ -896,7 +905,7 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             {el?.Pcs}
                                           </div>
                                           <div className="w_subcoldp7 dp7cen2 brdp7">
-                                            {el?.Wt?.toFixed(3)}
+                                            {el?.Weight?.toFixed(3)}
                                             {/* {el?.ShapeName ===
                                         "Certification_NM award"
                                           ? e?.certificateWtDia?.toFixed(3)
@@ -916,7 +925,53 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                           </div>
                                         </div>
                                       </React.Fragment>
-                                    )
+                                     
+                                  );
+                                })}
+                                 {finalFindings?.length > 0 &&
+                                finalFindings?.map((el, ind) => {
+                                  return (
+                                     
+                                      <React.Fragment key={ind}>
+                                        <div
+                                          className="d-flex brtdp7"
+                                          key={ind}
+                                        >
+                                          <div
+                                            className="w_subcoldp7 dp7cen1 brdp7"
+                                            style={{ width: "20%" }}
+                                          >
+                                            {el?.ShapeName} ({el?.FindingTypename})
+                                          </div>
+                                          <div
+                                            className="w_subcoldp7 dp7cen2 brdp7"
+                                            style={{ width: "10%" }}
+                                          >
+                                            {/* {el?.dcm_pcs} */}
+                                            {el?.Pcs}
+                                          </div>
+                                          <div className="w_subcoldp7 dp7cen2 brdp7">
+                                            {el?.Weight?.toFixed(3)}
+                                            {/* {el?.ShapeName ===
+                                        "Certification_NM award"
+                                          ? e?.certificateWtDia?.toFixed(3)
+                                          : el?.dcm_wt?.toFixed(3)} */}
+                                          </div>
+                                          <div className="w_subcoldp7 dp7cen2 brdp7">
+                                            {/* {formatAmount(el?.Rate)} */}
+                                            {/* {el?.ShapeName === "Certification_NM award" ? (formatAmount(((el?.dcm_amt)/(e?.certificateWtDia === 0 ? 1 : e?.certificateWtDia))))
+                                          : (formatAmount((el?.dcm_amt)/(el?.dcm_wt)))} */}
+                                          </div>
+                                          <div
+                                            className="w_subcoldp7 dp7cen2"
+                                            style={{ width: "30%" }}
+                                          >
+                                            {/* {el?.dcm_amt?.toFixed(2)} */}
+                                            {/* {formatAmount(el?.Amount)} */}
+                                          </div>
+                                        </div>
+                                      </React.Fragment>
+                                     
                                   );
                                 })}
                               {e?.diamonds?.length > 0 &&

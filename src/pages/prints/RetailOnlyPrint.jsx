@@ -9,6 +9,8 @@ import {
   handlePrint,
   isObjectEmpty,
   taxGenrator,
+  mergeMetals,
+    mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import "../../assets/css/prints/retailOnlyPrint.css";
 import Loader from "../../components/Loader";
@@ -875,6 +877,11 @@ const RetailOnlyPrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
 
           {/* data */}
           {dataFill.map((e, i) => {
+              const mergedMetals = mergeMetals(e?.metal);
+              const mergedFindings = mergeFindings(e?.finding);
+
+              const { findings: finalFindings, metals: finalMetals } =
+                  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
             return (
               <>
                 <div
@@ -915,11 +922,11 @@ const RetailOnlyPrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                   {/* Material Description */}
                   <div className="materialDescriptionRetailPrint border-end">
                     <div className="d-grid h-100">
-                      {e?.metal?.map((ele, ind) => {
+                      {finalMetals?.map((ele, ind) => {
 
-                        console.log("TCL: metal ", i + 1, ele)
+                        
                         return (
-                          ele?.IsPrimaryMetal === 1 && (
+                          
                             <div className={`d-flex border-bottom`} key={ind}>
                               <div
                                 className={`${styles.Material} border-end p-1 d-flex align-items-center`}
@@ -939,7 +946,7 @@ const RetailOnlyPrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                               <div
                                 className={`${styles.Wt} lossWtRetailPrintNoRate border-end p-1 d-flex align-items-center justify-content-end`}
                               >
-                                <p className='text-end'>{NumberWithCommas(e?.NetWt + e?.LossWt, 3)}</p>
+                                <p className='text-end'>{NumberWithCommas( ele?.Weight +( ele?.IsPrimaryMetal? e?.LossWt:0), 3)}</p>
                                 {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
                                 <p className="text-end">
                                   {/* {NumberWithCommas(e?.NetWt + (e?.totals?.diamonds?.Wt / 5), 3)} */}
@@ -953,15 +960,11 @@ const RetailOnlyPrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                                     } p-1 d-flex align-items-center justify-content-end`}
                                 >
                                   <p className="text-end">
-                                    {e?.netWtLossWt !== 0
-                                      ? NumberWithCommas(
-                                        ele?.Amount /
-                                        jsonData1?.CurrencyExchRate /
-                                        ele?.Wt /
-                                        jsonData1?.CurrencyExchRate,
+                                    {  NumberWithCommas(
+                                         ele?.Rate,
                                         2
                                       )
-                                      : "0.00"}
+                                      }
                                   </p>
                                 </div>
                               )}
@@ -978,9 +981,72 @@ const RetailOnlyPrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                                 </div>
                               )}
                             </div>
-                          )
+                        
                         );
                       })}
+
+{finalFindings?.map((ele, ind) => {
+
+                        
+return (
+  
+    <div className={`d-flex border-bottom`} key={ind}>
+      <div
+        className={`${styles.Material} border-end p-1 d-flex align-items-center`}
+      >
+        <p>{ele?.ShapeName}</p>
+      </div>
+      <div
+        className={`${styles.Qty} border-end p-1 d-flex align-items-center`}
+      >
+        <p>{ele?.QualityName}</p>
+      </div>
+      <div
+        className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}
+      >
+        <p className="text-end"></p>
+      </div>
+      <div
+        className={`${styles.Wt} lossWtRetailPrintNoRate border-end p-1 d-flex align-items-center justify-content-end`}
+      >
+        <p className='text-end'>{NumberWithCommas( ele?.Weight +( ele?.IsPrimaryMetal? e?.LossWt:0), 3)}</p>
+        {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
+        <p className="text-end">
+          {/* {NumberWithCommas(e?.NetWt + (e?.totals?.diamonds?.Wt / 5), 3)} */}
+        </p>
+      </div>
+      {rate && (
+        <div
+          className={`${pName === "retail1 print"
+            ? `rateRetailPrint1`
+            : `rateRetailPrint border-end`
+            } p-1 d-flex align-items-center justify-content-end`}
+        >
+          <p className="text-end">
+            {  NumberWithCommas(
+                 ele?.Rate,
+                2
+              )
+              }
+          </p>
+        </div>
+      )}
+      {pName !== "retail1 print" && (
+        <div
+          className={`${styles.Amount} p-1 d-flex align-items-center justify-content-end`}
+        >
+          <p className="text-end">
+            {NumberWithCommas(
+              ele?.Amount / jsonData1?.CurrencyExchRate,
+              2
+            )}
+          </p>
+        </div>
+      )}
+    </div>
+
+);
+})}
 
                       {e?.diamonds?.map((ele, ind) => {
 

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import style from "../../assets/css/prints/taxInvoice.module.css";
 import {
   NumberWithCommas, apiCall, checkMsg, formatAmount, handleImageError, handlePrint, isObjectEmpty, mergeMetals,
-  mergeFindings
+  mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Header from "../../components/Header";
 import { useEffect } from "react";
@@ -34,6 +34,7 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const [MetShpWise, setMetShpWise] = useState([]);
   const [notGoldMetalTotal, setNotGoldMetalTotal] = useState(0);
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
+  const [fineMetalFlag, setFineMetalFlag] = useState(false);
 
   const handleImageErrors = () => {
     setIsImageWorking(false);
@@ -213,52 +214,7 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     sendData();
   }, []);
 
-  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
-    let remainingFindings = [...findings];
-
-    const updatedMetals = metals.map((metal) => {
-      if (metal.IsPrimaryMetal !== 1) return metal;
-
-      // findings that match this primary metal on Quality + Size + Rate
-      const matched = remainingFindings.filter(
-        (f) =>
-          f?.QualityName === metal?.QualityName &&
-          f?.SizeName === metal?.SizeName &&
-          f?.Rate === metal?.Rate &&
-          f?.Supplier === metal?.Supplier
-      );
-
-      if (matched.length === 0) return metal;
-
-      // remove the matched findings from the pool so they aren't reused
-      // by another primary metal row and won't appear in the final findings list
-      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
-
-      const totals = matched.reduce(
-        (acc, f) => ({
-          Pcs: acc.Pcs + (f.Pcs || 0),
-          Wt: acc.Wt + (f.Wt || 0),
-          FineWt: acc.FineWt + (f.FineWt || 0),
-          Amount: acc.Amount + (f.Amount || 0),
-          RMwt: acc.RMwt + (f.RMwt || 0),
-          Weight: acc.Weight + (f.Weight || 0),
-        }),
-        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
-      );
-
-      return {
-        ...metal,
-        Pcs: (metal.Pcs || 0) + totals.Pcs,
-        Wt: (metal.Wt || 0) + totals.Wt,
-        FineWt: (metal.FineWt || 0) + totals.FineWt,
-        Amount: (metal.Amount || 0) + totals.Amount,
-        RMwt: (metal.RMwt || 0) + totals.RMwt,
-        Weight: (metal.Weight || 0) + totals.Weight,
-      };
-    });
-
-    return { findings: remainingFindings, metals: updatedMetals };
-  };
+ 
 
 
 
@@ -266,9 +222,9 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     json2Data
       ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
       ?.reduce((acc, item) => {
-        const shape = item.ShapeName;
+        const shape = item.ShapeName?.toLowerCase();
         const size = parseFloat(item.SizeName) || 0;
-        const purewt = (item.Weight * size) / 100;
+        const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
         if (!acc[shape]) {
           acc[shape] = {
@@ -287,6 +243,9 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         return acc;
       }, {})
   );
+  const handleChangeFineMetalFlag = (e) => {
+    setFineMetalFlag(e.target.checked);
+  }
 
   return (
 
@@ -294,6 +253,17 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       loader ? <Loader /> : msg === "" ?
         <div className={`container pt-5 px-1s ${style.tax_invoice_container} pad_60_allPrint  px-1`}>
           <div className={`d-flex justify-content-end mb-4 align-items-center ${style?.print_sec_sum4}`}>
+          <div className="form-check pe-3 d-flex align-items-center">
+              <input
+                className="form-check-input border-dark"
+                type="checkbox"
+                checked={fineMetalFlag}
+                onChange={(e) => handleChangeFineMetalFlag(e)}
+                style={{ width: "12px", height: "12px" }}
+                id="fineMetalFlagid"
+              />
+              <label id="fineMetalFlagid" className={`form-check-label ps-1 pt-1 ${style?.customerFirmName}`} style={{ paddingTop: "1.5px", minHeight: "unset !important" }}>Fine Metal</label>
+            </div>
             <div className="form-check pe-3 d-flex align-items-center">
               <input
                 className="form-check-input border-dark"
@@ -437,9 +407,19 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             {data?.resultArray?.map((e, i) => {
               const mergedMetals = mergeMetals(e?.metal);
               const mergedFindings = mergeFindings(e?.finding);
+              const { filteredCharges, totalChargesAmount } = (e?.other_details || []).reduce(
+                (acc, el) => {
+                  if (["Certification Charge", "HallMark Charges"].includes(el?.label)) {
+                    acc.filteredCharges.push(el);
+                    acc.totalChargesAmount += Number(el?.amtval || 0);
+                  }
+                  return acc;
+                },
+                { filteredCharges: [], totalChargesAmount: 0 }
+              );
 
               const { findings: finalFindings, metals: finalMetals } =
-                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
               return <div key={i} className="no_break border-top">
                 <div className={`d-flex border-start border-end border-black no_break ${style?.wordBreak} ${style?.rowWisePad}`} key={i}>
                   <div className={`${style?.srno} border-end d-flex align-items-center justify-content-center`}><p className={`${style?.pad_1}`}>{i + 1}</p></div>
@@ -514,8 +494,39 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     </div>
                   </div>
                   <div className={`${style?.otherAmount} border-end border-bottom`}>
-                    <div className="d-flex flex-column justify-content-between h-100">
-                      <p className={`${style?.pad_1} text-end`}>{NumberWithCommas(e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling, 2)}</p>
+                    <div className="d-flex flex-column first-line: h-100">
+                      <p className={`${style?.pad_1} text-end`}>{NumberWithCommas((e?.OtherCharges - totalChargesAmount) + e?.MiscAmount + e?.TotalDiamondHandling, 2)}
+
+                      </p>
+                      {filteredCharges
+                        ?.filter((el) =>
+                          ["Certification Charge", "HallMark Charges"].includes(el?.label)
+                        )
+                        ?.map((el, ind) => {
+                          return (
+                            <div
+                              className="d-flex align-items-center w-100 fsgdp10_pcl7"
+                              key={ind}
+                            >
+                              <div
+                                style={{ width: "54.33%" }}
+                                className="text-start text-break fsgdp10_pcl7 spbrWord"
+                              >
+                                {el?.label[0]}
+                              </div>
+                              <div
+                                style={{ width: "5.33%" }}
+                                className="pr_dp10_pcl7 text-end"
+                              ></div>
+                              <div
+                                style={{ width: "40.33%" }}
+                                className="pr_dp10_pcl7 text-end fsgdp10_pcl7"
+                              >
+                                {formatAmount(el?.amtval, 0)}
+                              </div>
+                            </div>
+                          );
+                        })}
                     </div>
                   </div>
                   <div className={`${style?.labourAmount} border-end border-bottom`}>
@@ -661,14 +672,15 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                           })
                         } */}
-                        {
+                        {fineMetalFlag && (
                           MetalData?.map((e, i) => {
                             return <div className="d-flex justify-content-between" key={i}>
-                              <p className="fw-bold">FINE {e?.ShapeName}</p>
+                              <p className="fw-bold">FINE {e?.ShapeName?.toUpperCase()}</p>
                               <p className="text-end"> {NumberWithCommas(e?.TotalPureWt, 3)} gm </p>
                             </div>
                           })
-                        }
+                        )}
+                         
                         <div className="d-flex justify-content-between">
                           <p className="fw-bold">GROSS WT	</p>
                           <p className="text-end">{NumberWithCommas(data?.mainTotal?.grosswt, 3)} gm	</p>
@@ -708,7 +720,7 @@ const TaxInvoice = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         {MetalData?.map((e, i) => {
                           return (
                             <div key={i} className="d-flex justify-content-between">
-                              <p className="fw-bold  ">{e?.ShapeName}</p>
+                              <p className="fw-bold  ">{e?.ShapeName?.toUpperCase()}</p>
                               <p className="text-end">
                                 {" "}
                                 {NumberWithCommas(e?.TotalAmount / json0Data?.CurrencyExchRate, 2)}

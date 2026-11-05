@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState,useMemo } from "react";
 import "../../assets/css/prints/invoiceprint3.css";
-import { apiCall, checkMsg, formatAmount, isObjectEmpty, numberToWord, NumberWithCommas } from "../../GlobalFunctions";
+import { apiCall, checkMsg, formatAmount, isObjectEmpty, numberToWord, NumberWithCommas, mergeMetals, mergeFindings,mergeFindingsIntoPrimaryMetal } from "../../GlobalFunctions";
 import { taxGenrator } from "./../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import Button from "../../GlobalFunctions/Button";
@@ -543,6 +543,63 @@ const InvoicePrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   }, []);
 
 
+  
+  console.log("TCL: result", result)
+
+
+  
+  
+    
+    const { findings: finalFindings, metals: finalMetals } = useMemo(() => {
+      if (loader) return { findings: [], metals: [] };
+
+      const json2 = result?.json2 || [];
+      const metals = json2.filter((e) => Number(e?.MasterManagement_DiamondStoneTypeid) === 4);
+      const findings = json2.filter((e) => Number(e?.MasterManagement_DiamondStoneTypeid) === 5);
+
+      const mergedMetals = mergeMetals(metals || []);
+      const mergedFindings = mergeFindings(findings || []);
+    
+      return mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
+    }, [loader, result]);
+    
+    const sortedRows = useMemo(() => {
+      const shapeOrder = (name = "") => {
+        const n = name.toUpperCase();
+        if (n.includes("GOLD")) return 1;
+        if (n.includes("SILVER")) return 2;
+        return 3; // platinum / others come last
+      };
+    
+      // "14K" -> 14, "S925" -> 925, "S999" -> 999
+      const purityNum = (q = "") => parseFloat(String(q).replace(/[^\d.]/g, "")) || 0;
+    
+      const rows = [
+        ...(finalMetals || []).map((m) => ({ ...m, _isFinding: false })),
+        ...(finalFindings || []).map((f) => ({ ...f, _isFinding: true })),
+      ];
+    
+      return rows.sort((a, b) => {
+        // 1. GOLD, then SILVER, then others
+        const s = shapeOrder(a?.ShapeName) - shapeOrder(b?.ShapeName);
+        if (s !== 0) return s;
+    
+        // 2. purity ascending (14K, 18K, 22K / S925, S999)
+        const p = purityNum(a?.QualityName) - purityNum(b?.QualityName);
+        if (p !== 0) return p;
+    
+        // 3. same purity: primary metal first, findings last
+        const aPrimary = a?.IsPrimaryMetal === 1 ? 0 : 1;
+        const bPrimary = b?.IsPrimaryMetal === 1 ? 0 : 1;
+        if (aPrimary !== bPrimary) return aPrimary - bPrimary;
+    
+        // 4. then by rate
+        return (a?.Rate || 0) - (b?.Rate || 0);
+      });
+    }, [finalMetals, finalFindings]);
+  
+
+
   return (
     <>
       {loader ? (
@@ -591,14 +648,14 @@ const InvoicePrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                  <div className="w-100" style={{borderBottom:'2px solid #d8d7d7'}}>
                 
                   {
-                    metal_s?.map((e, i) => {
+                    sortedRows?.map((e, i) => {
                       return(
                         <div key={i} className="d-flex w-100  fsinvp3" style={{borderLeft:'2px solid #d8d7d7', borderRight:'2px solid #d8d7d7'}}>
                         <div style={{width:'40%', borderRight:'2px solid #d8d7d7'}} className="d-flex justify-content-center"></div>
-                        <div style={{width:'30%'}} className="ps-2">{e?.primaryMetal?.ShapeName} {e?.primaryMetal?.QualityName} </div>
-                        <div style={{width:'10%'}}>{e?.netWtFinal?.toFixed(3)}</div>
-                        <div style={{width:'10%'}}>{formatAmount((((e?.metalAmountFinal)/((e?.netWtFinal === 0 ? 1 : e?.netWtFinal))) / result?.header?.CurrencyExchRate))}</div>
-                        <div style={{width:'10%'}}>{formatAmount(((e?.metalAmountFinal) / (result?.header?.CurrencyExchRate)))}</div>
+                        <div style={{width:'30%'}} className="ps-2">{e?.ShapeName} {e?.QualityName} </div>
+                        <div style={{width:'10%'}}>{formatAmount(e?._isFinding ? e?.Wt : e?.Weight, 3)}</div>
+                        <div style={{width:'10%'}}>{formatAmount( e?.Rate,2)}</div>
+                        <div style={{width:'10%'}}>{formatAmount(((e?.Amount) / (result?.header?.CurrencyExchRate)))}</div>
                         </div>
                       )
                     })

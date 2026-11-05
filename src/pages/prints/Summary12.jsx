@@ -18,6 +18,8 @@ const Summary12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         diaRate: 0,
         diaAmt: 0,
         gwt: 0,
+        metalAmt: 0,
+        findingAmt: 0,
         nwt: 0,
         otherAmt: 0,
         csWt: 0,
@@ -274,12 +276,25 @@ const Summary12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             let diamondsRate = countDiamondRate(1, findMaterials);
             let colorStoneRate = countDiamondRate(2, findMaterials);
             let totalAmount = countTotalAmount(findMaterials);
+            let metals=[];
+            let findings=[];
             let obj = { ...e };
             obj.fineWt = (obj?.Tunch * obj?.NetWt / 100)?.toFixed(3);
             obj.diamondsRate = diamondsRate;
             obj.colorStoneRate = colorStoneRate;
             obj.totalAmount = totalAmount;
             obj.OtherCharges += obj?.MiscAmount + obj?.TotalDiamondHandling;
+            datas?.BillPrint_Json2.forEach((ele, ind) => {
+                if (ele?.StockBarcode === e?.SrJobno) {
+                    if (ele?.MasterManagement_DiamondStoneTypeid === 4) {
+                        metals.push(ele);
+                    } if (ele?.MasterManagement_DiamondStoneTypeid === 5) {
+                        findings.push(ele);
+                    }
+                }
+            })
+            obj.metals = metals;
+            obj.findings = findings;
             json1Arr.push(obj);
         });
         countCategorySubCategory(datas?.BillPrint_Json1);
@@ -396,6 +411,25 @@ const Summary12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         }
     }
 
+    
+    console.log("TCL: BillPrintJson1", BillPrintJson1)
+    // 1. Calculate the grand totals beforehand
+const { grandMetalAmount, grandFindingAmount } = BillPrintJson1?.reduce(
+    (acc, e) => {
+      const metalTotal = e?.metals?.reduce((sum, curr) => sum + (curr?.Amount || 0), 0);
+      const findingTotal = e?.findings?.reduce((sum, curr) => sum + (curr?.Amount || 0), 0);
+      
+      return {
+        grandMetalAmount: acc.grandMetalAmount + metalTotal,
+        grandFindingAmount: acc.grandFindingAmount + findingTotal,
+      };
+    },
+    { grandMetalAmount: 0, grandFindingAmount: 0 }
+  ) || { grandMetalAmount: 0, grandFindingAmount: 0 };
+  
+  
+  
+ 
     return (
         <>
             {loader ? <Loader /> :
@@ -488,6 +522,8 @@ const Summary12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     <div className='p-1 fw-bold pe-2 border-end align-middle text-center amount_sum_4'>AMOUNT</div>
                                 </div>
                                 {BillPrintJson1.length > 0 && BillPrintJson1.map((e, i) => {
+                                     const totalMetalAmount = e?.metals?.reduce((acc, curr) => acc + (curr?.Amount || 0), 0);
+                                     const totalFindingAmount = e?.findings?.reduce((acc, curr) => acc + (curr?.Amount || 0), 0);
 
                                     return <div className="d-flex border-bottom no_break" key={i}>
                                         <div className='p-1 ps-2 sr_sum4 border-start border-end sr_sum4'> <p> {NumberWithCommas(e?.SrNo)} </p> </div>
@@ -528,7 +564,7 @@ const Summary12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                         })} </div>
                                         {/* <div className="p-1 gold_fine_sum4 border-end text-end "> <p> {billPrintJson?.MetalRate24K === 0 ? NumberWithCommas(e?.fineWt) : '0.000'} </p> </div> */}
                                         <div className="p-1 gold_fine_sum4 border-end text-end "> <p> {e?.MetalAmount === 0 ? fixedValues(e?.convertednetwt, 3) : '0.000'} </p> </div>
-                                        <div className="p-1 gold_amt_sum4 border-end text-end "> <p> {NumberWithCommas(e?.MetalAmount, 2)} </p> </div>
+                                        <div className="p-1 gold_amt_sum4 border-end text-end "> <p> {NumberWithCommas(totalFindingAmount+totalMetalAmount, 2)} </p> </div>
                                         <div className="p-1 pe-2 amount_sum_4 border-end text-end">{NumberWithCommas(e?.TotalAmount, 2)}</div>
                                     </div>
                                 })}
@@ -545,7 +581,7 @@ const Summary12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     <div className="p-1 cs_rate_sum4 border-end text-end  bg_total_sum4 fw-bold"></div>
                                     <div className="p-1 cs_amt_sum4 border-end text-end  bg_total_sum4 fw-bold"> <p> {NumberWithCommas(total.csAmt, 2)} </p> </div>
                                     <div className="p-1 gold_fine_sum4 border-end text-end  bg_total_sum4 fw-bold"> <p> {fixedValues(total.goldFine, 3)} </p> </div>
-                                    <div className="p-1 gold_amt_sum4 border-end text-end  bg_total_sum4 fw-bold"> <p> {NumberWithCommas(total.goldAmt, 2)} </p> </div>
+                                    <div className="p-1 gold_amt_sum4 border-end text-end  bg_total_sum4 fw-bold"> <p> {NumberWithCommas(grandFindingAmount+grandMetalAmount, 2)} </p> </div>
                                     <div className="p-1 pe-2 amount_sum_4 border-end text-end bg_total_sum4 fw-bold"> <p> {NumberWithCommas(total.amount, 2)} </p> </div>
                                 </div>
                                 <div className="d-flex mb-1 no_break">

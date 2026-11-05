@@ -1,7 +1,15 @@
 import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
-import { apiCall, checkMsg, formatAmount, isObjectEmpty } from '../../GlobalFunctions';
+import {
+    apiCall,
+    checkMsg,
+    formatAmount,
+    isObjectEmpty,
+    mergeMetals,
+    mergeFindings,
+    mergeFindingsIntoPrimaryMetal,
+  } from '../../GlobalFunctions';
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
 import Loader from '../../components/Loader';
 import "../../assets/css/prints/invoiceprintk.css";
@@ -53,24 +61,26 @@ const InvoicePrintK = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         data?.BillPrint_Json1,
         data?.BillPrint_Json2
       );
-
-        let mergedArr = [];
+      let mergedArr = [];
       datas?.resultArray?.forEach((e) => {
         let b = cloneDeep(e);
         let findrec = mergedArr?.findIndex((a) => a?.MetalPurity === b?.MetalPurity);
-        if(findrec === -1){
-            mergedArr.push(b);
-        }else{
-            mergedArr[findrec].NetWt += b?.NetWt;
-            mergedArr[findrec].LossWt += b?.LossWt;
-            mergedArr[findrec].grosswt += b?.grosswt;
-            mergedArr[findrec].Quantity += b?.Quantity;
-            mergedArr[findrec].TotalAmount += b?.TotalAmount;
-            mergedArr[findrec].totals.diamonds.Wt += b?.totals?.diamonds?.Wt;
-            mergedArr[findrec].totals.colorstone.Wt += b?.totals?.colorstone?.Wt;
-
+        if (findrec === -1) {
+          mergedArr.push(b);
+        } else {
+          mergedArr[findrec].NetWt += b?.NetWt;
+          mergedArr[findrec].LossWt += b?.LossWt;
+          mergedArr[findrec].grosswt += b?.grosswt;
+          mergedArr[findrec].Quantity += b?.Quantity;
+          mergedArr[findrec].TotalAmount += b?.TotalAmount;
+          mergedArr[findrec].totals.diamonds.Wt += b?.totals?.diamonds?.Wt;
+          mergedArr[findrec].totals.colorstone.Wt += b?.totals?.colorstone?.Wt;
+      
+          // keep the metal / finding rows of every job in this purity group
+          mergedArr[findrec].metal = [...(mergedArr[findrec].metal || []), ...(b?.metal || [])];
+          mergedArr[findrec].finding = [...(mergedArr[findrec].finding || []), ...(b?.finding || [])];
         }
-      })
+      });
       
       const sortedData = mergedArr?.sort(customSort);
       
@@ -191,22 +201,75 @@ const InvoicePrintK = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 <div className='col9_invk p-1 text-end text-break'>Product Value</div>
             </div>
             {
-                result?.resultArray?.map((e, i) => {
-                    return <div className='tbody_invk' key={i}>
-                    <div className='d-flex border-black border border-top-0'>
-                    <div className='col1_invk border-black border-end p-1 text-center'>{i+1}</div>
-                    <div className='col2_invk border-black border-end p-1 text-break'>Diamond Studded Gold Jewellery</div>
-                    <div className='col3_invk border-black border-end p-1'>{e?.MetalPurity}</div>
-                    <div className='col4_invk border-black border-end p-1 text-end'>{e?.Quantity}</div>
-                    <div className='col5_invk border-black border-end p-1 text-end'>{e?.grosswt?.toFixed(3)}</div>
-                    <div className='col8_invk border-black border-end p-1 text-end'>{(e?.NetWt + e?.LossWt)?.toFixed(3)}</div>
-                    <div className='col6_invk border-black border-end p-1 text-end'>{e?.totals?.diamonds?.Wt?.toFixed(3)}</div>
-                    <div className='col7_invk border-black border-end p-1 text-end'>{e?.totals?.colorstone?.Wt?.toFixed(3)}</div>
-                    <div className='col9_invk p-1 text-end'>{formatAmount(((e?.TotalAmount)/result?.header?.CurrencyExchRate))}</div>
-                    </div>
-                </div>
-                })
-            }
+  result?.resultArray?.map((e, i) => {
+    const mergedMetals = mergeMetals(e?.metal);
+    const mergedFindings = mergeFindings(e?.finding);
+
+    const { findings: finalFindings, metals: finalMetals } =
+      mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+
+    const metalFindingList = [...finalMetals, ...finalFindings];
+    const hasMultiple = metalFindingList?.length > 1;
+
+    const qualityNames = mergedMetals?.map((m) => m?.ShapeName).join(", ");
+
+    const label =
+      e?.totals?.diamonds?.Wt > 0
+        ? `Diamond Studded ${e?.MetalType} Jewellery`
+        : e?.totals?.colorstone?.Wt > 0
+        ? `Studded ${e?.MetalType} Jewellery`
+        : ` Plain ${e?.MetalType} Jewellery`;
+
+    const cellStyle = {
+      minHeight: hasMultiple ? "10px" : "auto",
+      borderBottom: hasMultiple ? "1px solid #dee2e6" : "none",
+      width: "100%",
+      margin: 0,
+    };
+
+    return (
+      <div className='tbody_invk' key={i}>
+        <div className='d-flex border-black border border-top-0'>
+          <div className='col1_invk border-black border-end p-1 text-center'>{i + 1}</div>
+          <div className='col2_invk border-black border-end p-1 text-break'>{label}</div>
+
+          {/* KT column */}
+          <div
+            className='col3_invk border-black border-end'
+            style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}
+          >
+            {metalFindingList?.map((ele, idx) => (
+              <p className="flex-center px-1" style={{ ...cellStyle, textAlign: "center" }} key={idx}>
+                {ele?.QualityName}
+              </p>
+            ))}
+          </div>
+
+          <div className='col4_invk border-black border-end p-1 text-end'>{e?.Quantity}</div>
+          <div className='col5_invk border-black border-end p-1 text-end'>{e?.grosswt?.toFixed(3)}</div>
+
+          {/* Net Wt column */}
+          <div
+            className='col8_invk border-black border-end'
+            style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}
+          >
+            {metalFindingList?.map((ele, idx) => (
+              <p className="flex-center px-1" style={{ ...cellStyle, textAlign: "center" }} key={idx}>
+                {ele?.Weight}
+              </p>
+            ))}
+          </div>
+
+          <div className='col6_invk border-black border-end p-1 text-end'>{e?.totals?.diamonds?.Wt?.toFixed(3)}</div>
+          <div className='col7_invk border-black border-end p-1 text-end'>{e?.totals?.colorstone?.Wt?.toFixed(3)}</div>
+          <div className='col9_invk p-1 text-end'>
+            {formatAmount((e?.TotalAmount) / result?.header?.CurrencyExchRate)}
+          </div>
+        </div>
+      </div>
+    );
+  })
+}
             <div className='tbody_invk border-black '>
                 <div className='d-flex border-black border border-top-0 fw-bold'>
                     <div className='col1_invk border-black border-end p-1'></div>

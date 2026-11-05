@@ -11,7 +11,9 @@ import {
     NumberWithCommas,
     taxGenrator,
     handlePrint,
-    checkMsg
+    checkMsg,
+    mergeMetals,
+    mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { ToWords } from "to-words";
@@ -552,14 +554,33 @@ const InvoicePrint6 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     </div>
                     {
                         mainData?.resultArr?.map((e, i) => {
-                            return <div className='d-flex no_break' key={i}>
-                                <div className="col-4 px-1">{e?.primaryMetal?.ShapeName} {e?.primaryMetal?.QualityName}</div>
-                                <div className="col-8 d-flex">
-                                    <div className="col-4 px-1 text-end">{NumberWithCommas(e?.netWtFinal, 3)}</div>
-                                    <div className="col-4 px-1 text-end">{e?.netWtFinal !== 0 && NumberWithCommas((e?.metalAmountFinal / headerData?.CurrencyExchRate) / e?.netWtFinal, 2)}</div>
-                                    <div className="col-4 px-1 text-end">{NumberWithCommas(e?.metalAmountFinal / headerData?.CurrencyExchRate, 2)}</div>
+                            const mergedMetals = mergeMetals(e?.metal);
+                            const mergedFindings = mergeFindings(e?.finding);
+
+                            const { findings: finalFindings, metals: finalMetals } =
+                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+
+                            return (
+                                <div className='d-flex flex-column no_break w-100' key={i}>
+                                    {[...finalMetals, ...finalFindings]?.map((ele, ind) => {
+                                        return (
+                                            <div className="d-flex w-100 align-items-center" key={ind}>
+                                                {/* Detail / Name Column */}
+                                                <div className="col-4 px-1">
+                                                    {ele?.ShapeName} {ele?.QualityName}
+                                                </div>
+
+                                                {/* Values Columns (Weight, Rate, Amount) */}
+                                                <div className="col-8 d-flex">
+                                                    <div className="col-4 px-1 text-end">{NumberWithCommas(ele?.Weight, 3)}</div>
+                                                    <div className="col-4 px-1 text-end">{NumberWithCommas(ele?.Rate, 2)}</div>
+                                                    <div className="col-4 px-1 text-end">{NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}</div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            </div>
+                            );
                         })
                     }
                     <div className='d-flex no_break'>

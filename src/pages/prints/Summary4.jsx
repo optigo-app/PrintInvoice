@@ -1172,7 +1172,7 @@ console.log("TCL: totaltotal",total )
                               e.colorStoneRate.map((ele, indd) => {
                                 return (
                                   <p key={indd}>
-                                    {NumberWithCommas(ele?.rate, 2)}
+                                    {NumberWithCommas(ele?.Rate, 2)}
                                   </p>
                                 );
                               })}{" "}

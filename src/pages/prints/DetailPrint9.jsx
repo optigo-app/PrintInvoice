@@ -13,7 +13,7 @@ import {
   otherAmountDetail,
   taxGenrator,
   mergeMetals,
-  mergeFindings,
+  mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
@@ -357,52 +357,6 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
 
 
-  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
-    let remainingFindings = [...findings];
-
-    const updatedMetals = metals.map((metal) => {
-      if (metal.IsPrimaryMetal !== 1) return metal;
-
-      // findings that match this primary metal on Quality + Size + Rate
-      const matched = remainingFindings.filter(
-        (f) =>
-          f?.QualityName === metal?.QualityName &&
-          f?.SizeName === metal?.SizeName &&
-          f?.Rate === metal?.Rate &&
-          f?.Supplier === metal?.Supplier
-      );
-
-      if (matched.length === 0) return metal;
-
-      // remove the matched findings from the pool so they aren't reused
-      // by another primary metal row and won't appear in the final findings list
-      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
-
-      const totals = matched.reduce(
-        (acc, f) => ({
-          Pcs: acc.Pcs + (f.Pcs || 0),
-          Wt: acc.Wt + (f.Wt || 0),
-          FineWt: acc.FineWt + (f.FineWt || 0),
-          Amount: acc.Amount + (f.Amount || 0),
-          RMwt: acc.RMwt + (f.RMwt || 0),
-          Weight: acc.Weight + (f.Weight || 0),
-        }),
-        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
-      );
-
-      return {
-        ...metal,
-        Pcs: (metal.Pcs || 0) + totals.Pcs,
-        Wt: (metal.Wt || 0) + totals.Wt,
-        FineWt: (metal.FineWt || 0) + totals.FineWt,
-        Amount: (metal.Amount || 0) + totals.Amount,
-        RMwt: (metal.RMwt || 0) + totals.RMwt,
-        Weight: (metal.Weight || 0) + totals.Weight,
-      };
-    });
-
-    return { findings: remainingFindings, metals: updatedMetals };
-  };
 
 
 
@@ -412,7 +366,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       ?.reduce((acc, item) => {
         const shape = item.ShapeName;
         const size = parseFloat(item.SizeName) || 0;
-        const purewt = (item.Weight * size) / 100;
+        const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
         if (!acc[shape]) {
           acc[shape] = {
@@ -432,7 +386,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       }, {})
   );
 
-  
+
   console.log("TCL: data", data);
 
   return loader ? (
@@ -852,7 +806,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   <p className="text-end pad_1 fw-bold">{NumberWithCommas(e?.MakingAmount + e?.totals?.diamonds?.SettingAmount + e?.totals?.colorstone?.SettingAmount, 2)} </p>
                 </div>
               </div>
-              <div
+              {/* <div
                 className={`${style?.other} border-end position-relative ${style?.pad_bot_15}`}
               >
                 {e?.other_details.map((ele, ind) => {
@@ -869,6 +823,37 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 })}
                 <div className="border-top position-absolute left-0 bottom-0 w-100 lightGrey">
                   <p className="text-end pad_1 fw-bold">{NumberWithCommas(e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling, 2)} </p>
+                </div>
+              </div> */}
+              <div
+                className={`${style?.other} border-end position-relative ${style?.pad_bot_15}`}
+              >
+                {e?.other_details?.map((ele, ind) => {
+                  // Check if value is greater than 0
+                  if (!(+ele?.value > 0)) return null;
+
+                  return (
+                    <div className="d-flex justify-content-between text-break" key={ind}>
+                      <p className="pad_1 text-break" style={{ width: '60%' }}>{ele?.label}</p>
+                      <p className=" text-end pad_1 text-break" style={{ width: '40%' }}>{NumberWithCommas(+ele?.value, 2)}</p>
+                    </div>
+                  );
+                })}
+
+                {e?.miscOther?.map((ele, ind) => {
+                  // Check if Amount is greater than 0
+                  if (!(+ele?.Amount > 0)) return null;
+
+                  return (
+                    <div className="d-flex justify-content-between" key={ind}>
+                      <p className="pad_1">{ele?.ShapeName}</p>
+                      <p className=" text-end pad_1">{NumberWithCommas(+ele?.Amount, 2)}</p>
+                    </div>
+                  );
+                })}
+
+                <div className="border-top position-absolute left-0 bottom-0 w-100 lightGrey">
+                  <p className="text-end pad_1 fw-bold">{  NumberWithCommas(e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling, 2)} </p>
                 </div>
               </div>
               <div
@@ -905,7 +890,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                       <div className="col-2">
                         <p className={`text-end pad_1 ${ind !== 0 && "fw-bold"}`}>
-                          {  NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}
+                          {NumberWithCommas(ele?.Amount / headerData?.CurrencyExchRate, 2)}
                         </p>
                       </div>
                     </div>
@@ -921,39 +906,39 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                       <div className="col-2">
                         <p className="text-end pad_1">
-                           
+
                         </p>
                       </div>
 
                       <div className="col-2">
                         <p className="text-end pad_1">
-                        {data?.Wt?.toFixed(3)}
+                          {data?.Wt?.toFixed(3)}
                         </p>
                       </div>
 
                       <div className="col-2">
                         <p className="text-end pad_1">
-                          
+
                         </p>
                       </div>
 
                       <div className="col-2">
                         <p className="text-end pad_1"> {e?.GroupJob !== ''
-                                      ? e?.metal
-                                        ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
-                                        ?.Rate?.toFixed(2)
-                                      : data?.Rate?.toFixed(2)
-                                    }</p>
+                          ? e?.metal
+                            ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
+                            ?.Rate?.toFixed(2)
+                          : data?.Rate?.toFixed(2)
+                        }</p>
                       </div>
 
                       <div className="col-2">
                         <p className={`text-end pad_1 ${ind !== 0 && "fw-bold"}`}>
-                        {e?.GroupJob !== ''
-                                      ? (e?.metal
-                                        ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
-                                        ?.((data?.Rate * (parseFloat(data?.Wt))  / headerData?.CurrencyExchRate) || 0))?.toFixed(2)
-                                      : (data?.Amount / headerData?.CurrencyExchRate)?.toFixed(2)
-                                    }
+                          {e?.GroupJob !== ''
+                            ? (e?.metal
+                              ?.filter((m) => m?.IsPrimaryMetal === 1)[0]
+                              ?.((data?.Rate * (parseFloat(data?.Wt)) / headerData?.CurrencyExchRate) || 0))?.toFixed(2)
+                            : (data?.Amount / headerData?.CurrencyExchRate)?.toFixed(2)
+                          }
                         </p>
                       </div>
                     </div>
@@ -968,7 +953,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <p className="text-center pad_1"></p>
                   </div>
                   <div className="col-2">
-                    <p className="text-end pad_1 fw-bold">{NumberWithCommas(e?.grosswt , 3)}</p>
+                    <p className="text-end pad_1 fw-bold">{NumberWithCommas(e?.grosswt, 3)}</p>
                   </div>
                   <div className="col-2">
                     {/* <p className="text-end pad_1 fw-bold">{checkBox?.WithNetWt && (e?.metal?.length <= 1 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : NumberWithCommas(e?.primaryMetalWt, 3))}</p> */}
@@ -1186,10 +1171,10 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
           <div className={`${style?.taxAmount}`}>
             {data?.mainTotal?.total_discount_amount !== 0 && <p className="text-end">{NumberWithCommas(data?.mainTotal?.total_discount_amount / headerData?.CurrencyExchRate, 2)}</p>}
             {data?.allTaxes.map((e, i) => {
-              return <p className="text-end" key={i}>{NumberWithCommas(e?.amount * headerData?.CurrencyExchRate  , 2)}</p>
+              return <p className="text-end" key={i}>{NumberWithCommas(e?.amount * headerData?.CurrencyExchRate, 2)}</p>
             })}
             {headerData?.AddLess !== 0 && <p className="text-end">{headerData?.AddLess / headerData?.CurrencyExchRate}</p>}
-            <p className="text-end fw-bold">{NumberWithCommas((data?.mainTotal?.total_amount / headerData?.CurrencyExchRate + data?.allTaxes?.reduce((acc, cObj) => acc + (+cObj?.amount * headerData?.CurrencyExchRate), 0)/headerData?.CurrencyExchRate), 2)}</p>
+            <p className="text-end fw-bold">{NumberWithCommas((data?.mainTotal?.total_amount / headerData?.CurrencyExchRate + data?.allTaxes?.reduce((acc, cObj) => acc + (+cObj?.amount * headerData?.CurrencyExchRate), 0) / headerData?.CurrencyExchRate), 2)}</p>
             <p className="text-end">{NumberWithCommas(headerData?.CashReceived / headerData?.CurrencyExchRate, 2)}</p>
             <p className="text-end">{NumberWithCommas(headerData?.BankReceived / headerData?.CurrencyExchRate, 2)}</p>
           </div>
@@ -1214,14 +1199,14 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   </div>
                 })
               } */}
-                   {
-                                                                                       MetalData?.map((e, i) => {
-                                                                                         return <div className="d-flex justify-content-between" key={i}>
-                                                                                           <p className="fw-bold px-1">FINE {e?.ShapeName}</p>
-                                                                                           <p className="px-1"> {fixedValues(e?.TotalPureWt, 3)} gm </p>
-                                                                                         </div>
-                                                                                       })
-                                                                                     }
+              {
+                MetalData?.map((e, i) => {
+                  return <div className="d-flex justify-content-between" key={i}>
+                    <p className="fw-bold px-1">FINE {e?.ShapeName}</p>
+                    <p className="px-1"> {fixedValues(e?.TotalPureWt, 3)} gm </p>
+                  </div>
+                })
+              }
               <div className="d-flex justify-content-between pad_1">
                 <p className="fw-bold">GROSS WT </p>
                 <p>{NumberWithCommas(data?.mainTotal?.grosswt, 3)} gm</p>
@@ -1261,17 +1246,17 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   </div>
                 })
               } */}
-                 {MetalData?.map((e, i) => {
-                                                                                    return (
-                                                                                      <div key={i} className="d-flex justify-content-between">
-                                                                                        <p className="fw-bold px-1">{e?.ShapeName}</p>
-                                                                                        <p className="px-1">
-                                                                                          {" "}
-                                                                                          {NumberWithCommas(e?.TotalAmount / headerData?.CurrencyExchRate, 2)}
-                                                                                        </p>
-                                                                                      </div>
-                                                                                    )
-                                                                                  })}
+              {MetalData?.map((e, i) => {
+                return (
+                  <div key={i} className="d-flex justify-content-between">
+                    <p className="fw-bold px-1">{e?.ShapeName}</p>
+                    <p className="px-1">
+                      {" "}
+                      {NumberWithCommas(e?.TotalAmount / headerData?.CurrencyExchRate, 2)}
+                    </p>
+                  </div>
+                )
+              })}
               <div className="d-flex justify-content-between pad_1">
                 <p className="fw-bold">DIAMOND</p>
                 <p>{NumberWithCommas(data?.mainTotal?.diamonds?.Amount / headerData?.CurrencyExchRate, 2)}</p>
@@ -1282,7 +1267,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
               </div>
               <div className="d-flex justify-content-between pad_1">
                 <p className="fw-bold">MAKING</p>
-                <p>{NumberWithCommas((data?.mainTotal?.total_Making_Amount + data?.mainTotal?.diamonds?.SettingAmount + data?.mainTotal?.colorstone?.SettingAmount)/ headerData?.CurrencyExchRate, 2)}</p>
+                <p>{NumberWithCommas((data?.mainTotal?.total_Making_Amount + data?.mainTotal?.diamonds?.SettingAmount + data?.mainTotal?.colorstone?.SettingAmount) / headerData?.CurrencyExchRate, 2)}</p>
               </div>
               <div className="d-flex justify-content-between pad_1">
                 <p className="fw-bold">OTHER</p>
@@ -1338,7 +1323,7 @@ const DetailPrint9 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 <div
                   className={`col-4 ${style?.min_height_30} d-flex justify-content-center align-items-center fw-bold`}
                 >
-                  {NumberWithCommas(((data?.mainTotal?.total_amount + data?.allTaxes?.reduce((acc, cObj) => acc + (+cObj?.amount * headerData?.CurrencyExchRate), 0) - headerData?.CashReceived - headerData?.BankReceived + headerData?.AddLess)/headerData?.CurrencyExchRate), 2)}
+                  {NumberWithCommas(((data?.mainTotal?.total_amount + data?.allTaxes?.reduce((acc, cObj) => acc + (+cObj?.amount * headerData?.CurrencyExchRate), 0) - headerData?.CashReceived - headerData?.BankReceived + headerData?.AddLess) / headerData?.CurrencyExchRate), 2)}
                 </div>
               </div>
               <div className="d-flex">

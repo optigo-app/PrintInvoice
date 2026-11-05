@@ -8,7 +8,7 @@ import {
     handleImageError,
     checkMsg,
     mergeMetals,
-    mergeFindings,
+    mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import style from "../../assets/css/prints/PackingList2.module.css";
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
@@ -124,53 +124,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire', disAmount: "SolitaireDiscountAmount1" },
         { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc', disAmount: "MiscDiscountAmount" },
     ];
-    const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
-        let remainingFindings = [...findings];
-
-        const updatedMetals = metals.map((metal) => {
-            if (metal.IsPrimaryMetal !== 1) return metal;
-
-            // findings that match this primary metal on Quality + Size + Rate
-            const matched = remainingFindings.filter(
-                (f) =>
-                    f?.QualityName === metal?.QualityName &&
-                    f?.SizeName === metal?.SizeName &&
-                    f?.Rate === metal?.Rate &&
-                    f?.Supplier === metal?.Supplier
-            );
-
-            if (matched.length === 0) return metal;
-
-            // remove the matched findings from the pool so they aren't reused
-            // by another primary metal row and won't appear in the final findings list
-            remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
-
-            const totals = matched.reduce(
-                (acc, f) => ({
-                    Pcs: acc.Pcs + (f.Pcs || 0),
-                    Wt: acc.Wt + (f.Wt || 0),
-                    FineWt: acc.FineWt + (f.FineWt || 0),
-                    Amount: acc.Amount + (f.Amount || 0),
-                    RMwt: acc.RMwt + (f.RMwt || 0),
-                    Weight: acc.Weight + (f.Weight || 0),
-                }),
-                { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
-            );
-
-            return {
-                ...metal,
-                Pcs: (metal.Pcs || 0) + totals.Pcs,
-                Wt: (metal.Wt || 0) + totals.Wt,
-                FineWt: (metal.FineWt || 0) + totals.FineWt,
-                Amount: (metal.Amount || 0) + totals.Amount,
-                RMwt: (metal.RMwt || 0) + totals.RMwt,
-                Weight: (metal.Weight || 0) + totals.Weight,
-            };
-        });
-
-        return { findings: remainingFindings, metals: updatedMetals };
-    };
-
+  
 
 
     const MetalData = Object.values(
@@ -179,7 +133,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             ?.reduce((acc, item) => {
                 const shape = item.ShapeName;
                 const size = parseFloat(item.SizeName) || 0;
-                const purewt = (item.Weight * size) / 100;
+                const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
                 if (!acc[shape]) {
                     acc[shape] = {
@@ -384,7 +338,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                             const mergedMetals = mergeMetals(e?.metal);
 
                             const { findings: finalFindings, metals: finalMetals } =
-                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
                             return <tr key={i}>
                                 <td className=''>
                                     <div className={`${i === 0 && "border-black border-top"}`}>
@@ -434,10 +388,10 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 </div>
                                                 <div className={`${style?.Metal} border-end`}>
                                                     {e?.JobRemark === "" ? (
-                                                        <div className="d-grid  ">
+                                                        <>
                                                             {finalMetals.map((ele, ind) => (
                                                                  (
-                                                                    <div className="d-flex" key={ind}>
+                                                                    <div className={`d-flex ${finalFindings?.length ==0 && ind == finalMetals?.length-1?"h-100":"" }`} key={ind}>
                                                                         <div style={{ width: "18%" }} className="border-end">
                                                                             <p style={{ wordBreak: "break-word" }}>{ele?.ShapeName} {ele?.QualityName}</p>
                                                                         </div>
@@ -458,7 +412,7 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                     </div>
                                                                 )
                                                             ))}
-                                                        </div>
+                                                        </>
                                                     ) : (
                                                         <div>
                                                             {finalMetals.map((ele, ind) => (
@@ -495,11 +449,11 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
 
                                                     {finalFindings?.length >0 &&(
-                                                        <div>
+                                                        <>
                                                         {finalFindings.map((ele, ind) => (
                                                              (
-                                                                <React.Fragment key={ind}>
-                                                                    <div className="d-flex border-bottom">
+                                                                
+                                                                    <div className={`d-flex border-bottom ${ind == finalFindings?.length-1?"h-100":""}`}>
                                                                         <div style={{ width: "18%" }} className="border-end">
                                                                             <p style={{ wordBreak: "normal" }}> {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename}</p>
                                                                         </div>
@@ -519,10 +473,10 @@ const PackingList2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                         </div>
                                                                     </div>
                                                                     
-                                                                </React.Fragment>
+                                                                
                                                             )
                                                         ))}
-                                                    </div>
+                                                    </>
                                                     )}
                                                 </div>
                                                 <div className={`${style?.Stone} border-end`}>

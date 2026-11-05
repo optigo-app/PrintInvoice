@@ -560,21 +560,29 @@ return (
                       <div className="Sucol2_inv2 spbrRht spbrWord">
                         {/* e?.ItemName?.toLowerCase() === "diamond" ? "CUT AND POLISHED DIAMOND" 01/11/2025_3:10 */}
                         
-                      {  console.log("TCL: mergedTaxes -> eeeeeee", e)}
+                       
                         {
-                          e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND" + (e?.IsSolGem==1 ? ':S ' : '' )
-                            : e?.ItemName?.toLowerCase() === "color stone" ? "STONE" + (e?.IsSolGem==1 ? ':G ' : '' )
-                              : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "gold"
-                                ? e?.Tunch
-                                  ? `GOLD / Tunch: ${fixedValues(e?.Tunch, 3)}`
-                                  : "GOLD"
-                                : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "silver"
-                                  ? `SILVER ${e?.quality || ''}${e?.Tunch !== undefined ? ' /' : ''}${e?.Tunch !== undefined ? ` Tunch: ${fixedValues(e.Tunch, 3)}` : ''}`
-                                  : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
-                                    : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
-                                      : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
-                                        : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
-                                          : ""
+                          e?.ItemName?.toLowerCase() === "diamond"
+                          ? `DIAMOND${e?.IsSolGem == 1 ? ":S " : ""}`
+                          : e?.ItemName?.toLowerCase() === "color stone"
+                          ? `STONE${e?.IsSolGem == 1 ? ":G " : ""}`
+                          : e?.ItemName?.toLowerCase() === "metal"
+                          ? `${e?.shape?.toUpperCase() || "METAL"}${
+                              e?.quality ? ` ${e.quality}` : ""
+                            }${
+                              e?.Tunch !== undefined && e?.Tunch !== null
+                                ? ` / Tunch: ${fixedValues(e.Tunch + e?.Wastage || 0, 3)}`
+                                : ""
+                            }`
+                          : e?.ItemName?.toLowerCase() === "misc"
+                          ? "MISC"
+                          : e?.ItemName?.toLowerCase() === "finding"
+                          ? "FINDING"
+                          : e?.ItemName?.toLowerCase() === "alloy"
+                          ? "ALLOY"
+                          : e?.ItemName?.toLowerCase() === "mount"
+                          ? "MOUNT"
+                          : ""
                         }
                       </div>
                       <div className="Sucol3_inv2 spbrRht">{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
@@ -602,7 +610,7 @@ return (
                           {e?.ItemName?.toLowerCase() === "diamond" && e?.IsDiscountOnAmount === 0 && e?.Discount !== 0 ? `${formatAmount(e?.DiscountAmount,2)}(${e?.Discount}%)` :  e?.DiscountAmount !== 1 ? formatAmount(e?.DiscountAmount,2) : '0.00' }
                         </div> */}
                       <div className="Sucol13_inv2 spfnted spbrRht">
-                        {/* {e?.FinalAmount === "" ? "-" : formatAmount(e?.FinalAmount, 2) } */}
+                        
                         {e?.FinalAmount === "" ? "-" : formatAmount(e?.Amount, 2) }
                       </div>
                     </div>

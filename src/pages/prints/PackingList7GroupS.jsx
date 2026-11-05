@@ -9,7 +9,8 @@ import {
   handleImageError,
   handlePrint,
   isObjectEmpty,
-  NumberWithCommas,
+  NumberWithCommas, mergeMetals,
+  mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
 import "../../assets/css/prints/packinglist7GrupS.css";
@@ -48,6 +49,7 @@ const PackingList7GroupS = ({
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
   const [diamondDetails, setDiamondDetails] = useState([]);
   const [repeatedCount, setRepeatedCount] = useState(0);
+  const [json2data, setJson2data] = useState([]);
 
   useEffect(() => {
     const sendData = async () => {
@@ -94,6 +96,7 @@ const PackingList7GroupS = ({
       data?.BillPrint_Json1,
       data?.BillPrint_Json2
     );
+    setJson2data(data?.BillPrint_Json2);
 
     let met_shp_arr = MetalShapeNameWiseArr(datas?.json2);
 
@@ -707,6 +710,32 @@ const PackingList7GroupS = ({
   // console.log("metaltypeSum", metaltypeSum);
   // console.log("summaryDetail", summaryDetail);
 
+  const MetalData = Object.values(
+    json2data
+      ?.filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+      ?.reduce((acc, item) => {
+        const shape = item.ShapeName;
+        const size = parseFloat(item.SizeName) || 0;
+        const purewt = Number(((item.Weight * size) / 100).toFixed(3));
+
+        if (!acc[shape]) {
+          acc[shape] = {
+            ShapeName: shape,
+            TotalPcs: 0,
+            TotalWt: 0,
+            TotalPureWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[shape].TotalPcs += item.Pcs || 0;
+        acc[shape].TotalWt += item.Wt || 0;
+        acc[shape].TotalPureWt += purewt;
+        acc[shape].TotalAmount += item.Amount || 0;
+
+        return acc;
+      }, {})
+  );
+
   return (
     <>
       {loader ? (
@@ -851,14 +880,14 @@ const PackingList7GroupS = ({
                     </div>
                     {result?.header?.HSN_No && (
                       <div className="d-flex justify-content-start px-1">
-                      <div className="w-25 fw-bold">
-                        {" "}
-                       HSN
+                        <div className="w-25 fw-bold">
+                          {" "}
+                          HSN
+                        </div>
+                        <div className="w-50">{result?.header?.HSN_No}</div>
                       </div>
-                      <div className="w-50">{result?.header?.HSN_No}</div>
-                    </div>
                     )}
-                    
+
                   </div>
                 </div>
                 {/* table */}
@@ -1031,6 +1060,11 @@ const PackingList7GroupS = ({
                   {/* table body */}
                   <div className="tbodydp10_pcl7 fsgdp10_pcl7 ">
                     {result?.resultArray?.map((e, i) => {
+                      const mergedMetals = mergeMetals(e?.metal);
+                      const mergedFindings = mergeFindings(e?.finding);
+                      const { findings: finalFindings, metals: finalMetals } =
+                        mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+
                       return (
                         <div className="summarydp10_pcl7" key={i}>
                           <div className="tbrowdp10_pcl7 h-100 ">
@@ -1219,7 +1253,7 @@ const PackingList7GroupS = ({
                               })}
                             </div>
                             <div className="tbcol4dp10_pcl7">
-                              {e?.metal?.map((el, imet) => {
+                              {finalMetals?.map((el, imet) => {
                                 return (
                                   <div
                                     className="d-flex w-100 pad_top_pcl7"
@@ -1240,9 +1274,7 @@ const PackingList7GroupS = ({
                                         e?.grosswt?.toFixed(3)}
                                     </div>
                                     <div className="theadsubcol2_dp10_pcl7 centerdp10_pcl7 border-end h-100 pe-1 border-end-0 end_dp10_pcl7">
-                                      {el?.IsPrimaryMetal === 1
-                                        ? (el?.Wt - e?.LossWt)?.toFixed(3)
-                                        : el?.Wt?.toFixed(3)}
+                                      {el?.Weight?.toFixed(3)}
                                     </div>
                                     <div
                                       className="theadsubcol2_dp10_pcl7 centerdp10_pcl7 border-end h-100 pe-1 border-end-0 end_dp10_pcl7"
@@ -1262,6 +1294,49 @@ const PackingList7GroupS = ({
                                           ? (el?.Wt - e?.LossWt) * el?.Rate
                                           : el?.Amount /
                                           result?.header?.CurrencyExchRate
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+
+                              {finalFindings?.map((el, imet) => {
+                                return (
+                                  <div
+                                    className="d-flex w-100 pad_top_pcl7"
+                                    key={imet}
+                                  >
+                                    <div
+                                      className="theadsubcol2_dp10_pcl7 d-flex justify-content-start border-end h-100 ps-1 border-end-0 text-break"
+                                      style={{
+                                        width: "21%",
+                                        wordBreak: "break-word",
+                                      }}
+                                    >
+                                      {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : el?.FindingTypename + " " + el?.QualityName}
+                                    </div>
+                                    <div className="theadsubcol2_dp10_pcl7 centerdp10_pcl7 border-end h-100 pe-1 border-end-0 end_dp10_pcl7">
+
+                                    </div>
+                                    <div className="theadsubcol2_dp10_pcl7 centerdp10_pcl7 border-end h-100 pe-1 border-end-0 end_dp10_pcl7">
+                                      {el?.Wt?.toFixed(3)}
+                                    </div>
+                                    <div
+                                      className="theadsubcol2_dp10_pcl7 centerdp10_pcl7 border-end h-100 pe-1 border-end-0 end_dp10_pcl7"
+                                      style={{ width: "18%" }}
+                                    >
+                                      {el?.Rate?.toFixed(2)}
+                                    </div>
+                                    <div
+                                      className={`theadsubcol2_dp10_pcl7 centerdp10_pcl7 border-end h-100 pe-1 border-end-0 end_dp10_pcl7 pr_dp10_pcl7 ${el?.IsPrimaryMetal === 1
+                                        ? "fw-bold"
+                                        : "fw-bold"
+                                        }`}
+                                      style={{ width: "21%" }}
+                                    >
+                                      {formatAmount(
+                                        (el?.Amount /
+                                          result?.header?.CurrencyExchRate)
                                       )}
                                     </div>
                                   </div>
@@ -1624,14 +1699,14 @@ const PackingList7GroupS = ({
                                 {e?.grosswt?.toFixed(3)}
                               </div>
                               <div className="theadsubcol2_dp10_pcl7 pr_dp10_pcl7 end_dp10_pcl7">
-                                {e?.totals?.metal?.Wt?.toFixed(3)}
+                                {(e?.totals?.metal?.Weight + e?.totals?.finding?.Wt).toFixed(3)}
                               </div>
                               <div
                                 className="theadsubcol2_dp10_pcl7 end_dp10_pcl7 pr_dp10_pcl7"
                                 style={{ width: "43%" }}
                               >
                                 {formatAmount(
-                                  e?.totals?.metal?.Amount /
+                                  (e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) /
                                   result?.header?.CurrencyExchRate
                                 )}
                               </div>
@@ -1759,14 +1834,14 @@ const PackingList7GroupS = ({
                           {result?.mainTotal?.grosswt?.toFixed(3)}
                         </div>
                         <div className="theadsubcol2_dp10_pcl7 pr_dp10_pcl7 end_dp10_pcl7">
-                          {result?.mainTotal?.metal?.Wt?.toFixed(3)}
+                          {(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt)?.toFixed(3)}
                         </div>
                         <div
                           className="theadsubcol2_dp10_pcl7 end_dp10_pcl7 pr_dp10_pcl7"
                           style={{ width: "42%" }}
                         >
                           {formatAmount(
-                            result?.mainTotal?.metal?.Amount /
+                            (result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) /
                             result?.header?.CurrencyExchRate
                           )}
                         </div>
@@ -1840,7 +1915,7 @@ const PackingList7GroupS = ({
                             </div>
                             <div className="d-flex w-100 fsgdp10_pcl7">
                               <div className="w-50 bright_dp10_pcl7  bl_dp10_pcl7">
-                                <div className="d-flex justify-content-between px-1">
+                                {/* <div className="d-flex justify-content-between px-1">
                                   <div className="w-50 fw-bold">GOLD IN 24KT</div>
                                   <div className="w-50 end_dp10_pcl7 pe-1">
                                     {(
@@ -1849,8 +1924,8 @@ const PackingList7GroupS = ({
                                     )?.toFixed(3)}{" "}
                                     gm
                                   </div>
-                                </div>
-                                {MetShpWise?.map((e, i) => {
+                                </div> */}
+                                {/* {MetShpWise?.map((e, i) => {
                                   return (
                                     <div
                                       className="d-flex justify-content-between px-1"
@@ -1864,7 +1939,15 @@ const PackingList7GroupS = ({
                                       </div>
                                     </div>
                                   );
-                                })}
+                                })} */}
+                                {
+                                  MetalData?.map((e, i) => {
+                                    return <div className="d-flex justify-content-between px-1" key={i}>
+                                      <p className="w-50 fw-bold">FINE {e?.ShapeName}</p>
+                                      <p className="w-50 end_dp10_pcl7 pe-1"> {(e?.TotalPureWt)?.toFixed(3)} gm </p>
+                                    </div>
+                                  })
+                                }
                                 <div className="d-flex justify-content-between px-1">
                                   <div className="w-50 fw-bold">GROSS WT</div>
                                   <div className="w-50 end_dp10_pcl7 pe-1">
@@ -1913,7 +1996,7 @@ const PackingList7GroupS = ({
                                 </div>
                               </div>
                               <div className="w-50 bright_dp10_pcl7 ">
-                                <div className="d-flex justify-content-between px-1">
+                                {/* <div className="d-flex justify-content-between px-1">
                                   <div className="w-50 fw-bold">GOLD</div>
                                   <div className="w-50 end_dp10_pcl7">
                                     {formatAmount(
@@ -1922,8 +2005,8 @@ const PackingList7GroupS = ({
                                       result?.header?.CurrencyExchRate
                                     )}
                                   </div>
-                                </div>
-                                {MetShpWise?.map((e, i) => {
+                                </div> */}
+                                {/* {MetShpWise?.map((e, i) => {
                                   return (
                                     <div
                                       className="d-flex justify-content-between px-1"
@@ -1940,6 +2023,17 @@ const PackingList7GroupS = ({
                                       </div>
                                     </div>
                                   );
+                                })} */}
+                                {MetalData?.map((e, i) => {
+                                  return (
+                                    <div key={i} className="d-flex justify-content-between px-1">
+                                      <p className="w-50 fw-bold">{e?.ShapeName}</p>
+                                      <p className="w-50 end_dp10_pcl7">
+                                        {" "}
+                                        {NumberWithCommas(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
+                                      </p>
+                                    </div>
+                                  )
                                 })}
                                 <div className="d-flex justify-content-between px-1">
                                   <div className="w-50 fw-bold">DIAMOND</div>

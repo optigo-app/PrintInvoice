@@ -14,14 +14,14 @@ import {
 import Loader from "../../components/Loader";
 import { ToWords } from "to-words";
 
-const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) => {
+const DetailPrintMaterial = ({ token, invoiceNo, printName, urls, evn, ApiVer, }) => {
   const [loader, setLoader] = useState(true);
   const [json0Data, setJson0Data] = useState({});
   const [msg, setMsg] = useState("");
   const [finalD, setFinalD] = useState({});
   const [custAddress, setCustAddress] = useState([]);
-  const [taxAmont , setTaxAmount] = useState();
-  const [extraTaxAmont , setExtraTaxAmount] = useState();
+  const [taxAmont, setTaxAmount] = useState();
+  const [extraTaxAmont, setExtraTaxAmount] = useState();
   const toWords = new ToWords();
   const [headFlag, setHeadFlag] = useState(true);
   const [isImageWorking, setIsImageWorking] = useState(true);
@@ -47,7 +47,7 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
               data?.Data?.MaterialBill_Json[0]?.Printlable?.split("\r\n");
             setCustAddress(address);
             console.log("data", data);
-            
+
             setJson0Data(data?.Data?.MaterialBill_Json[0]);
             const sortedItems = [...(data?.Data?.MaterialBill_Json1 || [])].sort(
               (a, b) => parseFloat(a?.ItemId || 0) - parseFloat(b?.ItemId || 0)
@@ -55,7 +55,7 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
             setFinalD(sortedItems);
             setTaxAmount(data?.Data?.MaterialBill_Json2[0]);
             setExtraTaxAmount(data?.Data?.MaterialBill_Json3);
-            
+
             setLoader(false);
           } else {
             setLoader(false);
@@ -90,9 +90,9 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
     }
     return sum;
   }, 0);
-  
+
   const diamondAndClrStonWeight = totalDiamondWeight + totalColrStonWeight;
-  
+
   const remainingWeight = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const weight = parseFloat(item?.Weight);
     if (item?.ItemName !== 'DIAMOND' && item?.ItemName !== 'COLOR STONE') {
@@ -100,11 +100,12 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
     }
     return sum;
   }, 0);
-  
+
   const totalMetalWeight = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const weight = parseFloat(item?.Weight);
-    if (item?.ItemName === 'METAL') {
-      return sum + (isNaN(weight) ? 0 : weight);
+    const Tunch = parseFloat(item?.Tunch);
+    if (item?.ItemName === 'METAL' || item?.ItemName === 'FINDING') {
+      return sum + (isNaN((weight*Tunch)/100) ? 0 : (weight*Tunch)/100);
     }
     return sum;
   }, 0);
@@ -112,7 +113,7 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
   const totalPieces = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const pieces = parseFloat(item?.pieces);
     return sum + (isNaN(pieces) ? 0 : pieces);
-  }, 0);  
+  }, 0);
 
   const totalAmount = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const Amount = parseFloat(item?.Amount);
@@ -122,7 +123,7 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
   const totalEtraTaxAmount = (Array.isArray(extraTaxAmont) ? extraTaxAmont : []).reduce((sum, item) => {
     const amount = parseFloat(item?.TaxAmount);
     return sum + (isNaN(amount) ? 0 : amount);
-  }, 0); 
+  }, 0);
 
   // const getDueDate = (entryDateStr, orderDue) => {
   //   const date = new Date(entryDateStr);
@@ -185,10 +186,10 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
 
                   {typeof json0Data?.PrintLogo === 'string' && json0Data.PrintLogo.trim() !== '' && (
                     <div>
-                      <img 
-                        src={json0Data.PrintLogo} 
-                        alt="#companylogo"  
-                        className="cmpnyLogo" 
+                      <img
+                        src={json0Data.PrintLogo}
+                        alt="#companylogo"
+                        className="cmpnyLogo"
                         onError={handleImageErrors}
                       />
                     </div>
@@ -220,7 +221,7 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
               </div>
 
               {/** Table Header */}
-              <div className="disflx brbxAll spfntbH" style={{ marginTop: "2px"}}>
+              <div className="disflx brbxAll spfntbH" style={{ marginTop: "2px" }}>
                 <div className="col1_inv2 spfntBld spbrRht spfntCen">SR#</div>
                 <div className="col2_inv2 spfntBld spbrRht">DESCRIPTION</div>
                 <div className="col3_inv2 spfntBld spbrRht">REMARKS</div>
@@ -234,37 +235,40 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
               {finalD?.map((e, i) => {
                 return (
                   <div key={i} className="disflx spbrlFt brBtom spfntbH">
-                    <div className="col1_inv2 spbrRht spfntCen" style={{ width: "4.10%"}}>{i + 1}</div>
+                    <div className="col1_inv2 spbrRht spfntCen" style={{ width: "4.10%" }}>{i + 1}</div>
                     <div className="Sucol2_inv2 spbrRht">
-                    {e?.ItemName === "DIAMOND" 
-                      ? `DIAMOND ${e?.IsSolGem ? ' S:' : ''}${e?.LotNo}${e?.LotNo ? '/' : ''}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
-                      : e?.ItemName === "COLOR STONE" 
-                        ? `CS ${e?.IsSolGem ? ' G:' : ''}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}` 
-                        : e?.ItemName === "METAL" 
-                          ? `METAL:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch,3)}`
-                          : e?.ItemName === "MISC" 
-                            ? `MISC:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
-                            : e?.ItemName === "FINDING" 
-                            ? `FINDING:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}${formatAmount(e?.Tunch,3)}`
-                              : e?.ItemName === "ALLOY" 
-                              ? `ALLOY:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
-                                : e?.ItemName === "MOUNT" 
-                                ? `MOUNT:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch,3)}`
-                            : ""
-                    }
+                      {e?.ItemName === "DIAMOND"
+                        ? `DIAMOND ${e?.IsSolGem ? ' S:' : ''}${e?.LotNo}${e?.LotNo ? '/' : ''}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                        : e?.ItemName === "COLOR STONE"
+                          ? `CS ${e?.IsSolGem ? ' G:' : ''}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                          : e?.ItemName === "METAL"
+                            ? `METAL:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch, 3)}`
+                            : e?.ItemName === "MISC"
+                              ? `MISC:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                              : e?.ItemName === "FINDING"
+                                ? `FINDING:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}${formatAmount(e?.Tunch, 3)}`
+                                : e?.ItemName === "ALLOY"
+                                  ? `ALLOY:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                                  : e?.ItemName === "MOUNT"
+                                    ? `MOUNT:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch, 3)}`
+                                    : ""
+                      }
                     </div>
                     <div className="Sucol3_inv2 spbrRht">
                       {["mount"].includes(e?.ItemName?.toLowerCase())
-                        ? `${e?.MountCategory !== '' ? e?.MountCategory : ""} / ${e?.MaterialRemark}`
+                        ? [e?.MountCategory, e?.MaterialRemark].filter(Boolean).join(' / ')
                         : ["finding"].includes(e?.ItemName?.toLowerCase())
-                          ? `${e?.FindingType !== '' ? e?.FindingType : ""}(${e?.FindingAccessories !== '' ? e?.FindingAccessories : ""}) / ${e?.MaterialRemark}`
-                          : e?.MaterialRemark
-                      }
+                          ? [
+                            // Combines FindingType and FindingAccessories safely (omits parentheses if accessories are empty)
+                            `${e?.FindingType || ''}${e?.FindingAccessories ? `(${e?.FindingAccessories})` : ''}`,
+                            e?.MaterialRemark
+                          ].filter(Boolean).join(' / ')
+                          : e?.MaterialRemark}
                     </div>
                     <div className="Sucol6_inv2 spbrRht spfnted">{e?.pieces === "" ? "-" : e?.pieces}</div>
-                    <div className="Sucol7_inv2 spbrRht spfnted">{fixedValues(e?.Weight === "" ? "-" : e?.Weight,3)}</div>
-                    <div className="Sucol8_inv2 spfnted spbrRht">{formatAmount(e?.Rate === "" ? "-" : e?.Rate,2)}</div>
-                    <div className="Sucol9_inv2 spfnted spbrRht">{formatAmount(e?.Amount === "" ? "-" : e?.Amount,2)}</div>
+                    <div className="Sucol7_inv2 spbrRht spfnted">{fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3)}</div>
+                    <div className="Sucol8_inv2 spfnted spbrRht">{formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}</div>
+                    <div className="Sucol9_inv2 spfnted spbrRht">{formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}</div>
                   </div>
                 )
               })}
@@ -280,28 +284,28 @@ const DetailPrintMaterial = ({token, invoiceNo, printName, urls, evn, ApiVer,}) 
                   </b>
                 </div>
                 <div className="SeSucol8_inv2 spfnted spbrRht"></div>
-                <div className="SeSucol9_inv2 spfnted spfntBld spbrRht"><b>{formatAmount(totalAmount,2)}</b></div>
+                <div className="SeSucol9_inv2 spfnted spfntBld spbrRht"><b>{formatAmount(totalAmount, 2)}</b></div>
               </div>
-              
+
               {/** Total */}
               <div className="sprmrk disflx spbgClr brbxAll">
-                <div className="sptxtVcen">Gold In 24K : <b>{fixedValues(totalMetalWeight,3)}</b></div>
-                <div className="spfntBld sptxtVcen">TOTAL IN HK$ : {NumberWithCommas(GrandTotal,2)}</div>
+                <div className="sptxtVcen">Gold In 24K : <b>{fixedValues(totalMetalWeight, 3)}</b></div>
+                <div className="spfntBld sptxtVcen">TOTAL IN HK$ : {NumberWithCommas(GrandTotal, 2)}</div>
               </div>
               <div className="sprmrk brbxAll spfnted">
-                <div className="spfntBld">TOTAL IN : HKD {NumberWithCommas(GrandTotal,2)}</div>
+                <div className="spfntBld">TOTAL IN : HKD {NumberWithCommas(GrandTotal, 2)}</div>
               </div>
-              
-              {/** Instuction */} 
+
+              {/** Instuction */}
               <div className="brbxAll spinst">
                 **We hereby confirm that we have received the above goods in good condition and order.
               </div>
-              
+
               {/** Signature */}
               <div className="disflx brbxAll spfntCen spfntbH" style={{ marginTop: "24px" }}>
                 <div className="spbnkdtl1 spbrRht">
                   <div className="disflx w-100 align-items-center text-center">
-                  <div className="w-100 text-center">Authorised,&nbsp;<b>{json0Data?.customerfirmname}</b></div>
+                    <div className="w-100 text-center">Authorised,&nbsp;<b>{json0Data?.customerfirmname}</b></div>
                   </div>
                 </div>
                 <div className="spbnkdtl1">

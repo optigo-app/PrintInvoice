@@ -181,6 +181,7 @@ const AllDesignPrint = () => {
       'customer receive': module?.Customer_Receive || [], 
       'material sale return': module?.MaterialSaleReturn || [], 
       'pd order': module?.PDorder || [], 
+      'saving scheme': module?.SavingScheme || [],
     };
   
     return eventMappings[evnname] || [];

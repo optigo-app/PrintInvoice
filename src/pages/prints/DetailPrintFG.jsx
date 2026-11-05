@@ -13,7 +13,7 @@ import {
   handlePrint,
   isObjectEmpty,
   mergeMetals,
-  mergeFindings
+  mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
@@ -33,6 +33,7 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const [pnm, setPnm] = useState(atob(printName).toLowerCase());
   const toWords = new ToWords();
   const [isImageWorking, setIsImageWorking] = useState(true);
+    const [json2data, setJson2data] = useState([]);
   const handleImageErrors = () => {
     setIsImageWorking(false);
   };
@@ -43,6 +44,7 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     let adr = data?.BillPrint_Json[0]?.Printlable.split(`\r\n`);
     setAddress(adr);
     setFooter(FooterComponent("2", data?.BillPrint_Json[0]));
+    setJson2data(data?.BillPrint_Json2)
     let datas = OrganizeDataPrint(
       data?.BillPrint_Json[0],
       data?.BillPrint_Json1,
@@ -308,7 +310,31 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
   const totalmount = data?.resultArray?.reduce((acc, curr) => acc + curr?.TotalMountAmount, 0);
 
+  const MetalData = Object.values(
+    json2data
+      .filter(item => item.MasterManagement_DiamondStoneTypeid === 4 || item.MasterManagement_DiamondStoneTypeid === 5)
+      .reduce((acc, item) => {
+        const shape = item.ShapeName;
+        const size = parseFloat(item.SizeName) || 0;
+        const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
+        if (!acc[shape]) {
+          acc[shape] = {
+            ShapeName: shape,
+            TotalPcs: 0,
+            TotalWt: 0,
+            TotalPureWt: 0,
+            TotalAmount: 0
+          };
+        }
+        acc[shape].TotalPcs += item.Pcs || 0;
+        acc[shape].TotalWt += item.Wt || 0;
+        acc[shape].TotalPureWt += purewt;
+        acc[shape].TotalAmount += item.Amount || 0;
+
+        return acc;
+      }, {})
+  );
 
 
   return (
@@ -499,6 +525,8 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 data.resultArray.map((item, index) => {
                   const mergedMetals = mergeMetals(item?.metal);
                   const mergedFindings = mergeFindings(item?.finding);
+                  const { findings: finalFindings, metals: finalMetals } =
+                                  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
 
 
                   return (
@@ -643,8 +671,8 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       <div className="metalEstimatePrint spBrdrRigt position-relative ">
                         <div className="pad_bot_29_estimatePrint">
 
-                          {mergedMetals?.length > 0 &&
-                            mergedMetals?.map((ele, ind) => (
+                          {finalMetals?.length > 0 &&
+                            finalMetals?.map((ele, ind) => (
                               <div className="d-flex" key={ind}>
 
                                 <div className="width_40_estimatePrint spbrWord p_1Estimate">
@@ -661,18 +689,7 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                      */}
                                       {/* {formatAmount(Math.round(fixedValues((item?.DiamondCTWwithLoss / 5) + Number(ele?.Wt) + (item?.LossWt || 0) - (item?.MountWeight), 3) * 100) / 100, 2)} */}
 
-                                      {
-                                        ele?.IsPrimaryMetal == 1
-                                          ? (
-                                            ind === 0
-                                              ? NumberWithCommas(
-                                                ele?.Wt + (item?.totals?.diamonds?.Wt / 5),
-                                                3
-                                              )
-                                              : NumberWithCommas(ele?.Wt, 3)
-                                          )
-                                          : ""
-                                      }
+                                      {item?.GroupJob == "" ? ele?.IsPrimaryMetal == 1 ? item?.grosswt?.toFixed(3) : "" : item?.GroupJob == ele?.StockBarcode ? item?.grosswt?.toFixed(3) : ""}
                                     </p>
                                   </p>
                                 </div>
@@ -683,7 +700,11 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     {/* { Math.round( fixedValues(Number(ele?.Wt) + (item?.totals?.finding?.Wt || 0), 3)*100)/100} */}
                                     {/* {formatAmount(Math.round(fixedValues(Number(ele?.Wt) + (item?.LossWt || 0) - (item?.MountWeight) -( item?.totals?.finding?.Wt), 3) * 100) / 100, 2)} */}
                                      {/* {NumberWithCommas(ele?.Wt - item?.totals?.finding?.Wt, 3)} */}
-                                       {NumberWithCommas(ele?.Wt - item?.totals?.finding?.Wt - item?.MountWeight, 3)}
+                                     {ele?.IsPrimaryMetal == 1
+                                      ? (
+                                        ele?.Weight  -  item?.totals?.finding?.Wt
+                                      )?.toFixed(3)
+                                      : (ele?.Weight)?.toFixed(3)}
                                   </p>
                                 </div>
                                 <div className="width_40_estimatePrint p_1Estimate" style={{ width: "14%", minWidth: "14%" }}>
@@ -701,8 +722,8 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             ))}
 
                             
-                          {mergedFindings?.length > 0 &&
-                            mergedFindings?.map((ele, ind) => (
+                          {finalFindings?.length > 0 &&
+                            finalFindings?.map((ele, ind) => (
                               <div className="d-flex" key={ind}>
 
                                 <div className="width_40_estimatePrint spbrWord p_1Estimate">
@@ -801,14 +822,15 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             {/* <p className="text-end spBold">{fixedValues((item?.DiamondCTWwithLoss / 5) + Number(item?.NetWt), 2)}</p> */}
                             {/* <p className="text-end spBold">{fixedValues(((item?.DiamondCTWwithLoss / 5) + Number(item?.totals?.primaryMetalWt)).toFixed(3) + Number(item?.totals?.finding?.Wt || 0),2)}</p> */}
                             <p className="text-end spBold"> {
-                              fixedValues(
-                                (
-                                  (item?.DiamondCTWwithLoss / 5) +
-                                  Number(item?.totals?.primaryMetalWt || 0)
-                                  - (item?.MountWeight)
-                                ).toFixed(3),
-                                2
-                              )
+                              // fixedValues(
+                              //   (
+                              //     (item?.DiamondCTWwithLoss / 5) +
+                              //     Number(item?.totals?.primaryMetalWt || 0)
+                              //     - (item?.MountWeight)
+                              //   ).toFixed(3),
+                              //   2
+                              // )
+                              item?.grosswt?.toFixed(3)
                             }</p>
                             {/* <p className="text-end spBold"> {
                             fixedValues(
@@ -823,7 +845,7 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           <div className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end" style={{ width: "15.66%", minWidth: "15.66%" }}>
                             {/* <p className="text-end spBold">{fixedValues(item?.NetWt + item?.LossWt, 2)}</p> */}
                             {/* <p className="text-end spBold">{Math.round(fixedValues(item?.totals?.primaryMetalWt + item?.totals?.finding?.Wt || 0, 2) * 100) / 100}</p> */}
-                            <p className="text-end spBold">{formatAmount(Math.round(fixedValues((Number(item?.totals?.primaryMetalWt || 0) + (item?.LossWt || 0)), 2) * 100) / 100, 2)}</p>
+                            <p className="text-end spBold">{formatAmount(Math.round(fixedValues((Number(item?.totals?.metal?.Weight || 0) + (item?.LossWt || 0)), 2) * 100) / 100, 3)}</p>
                           </div>
                           <div
                             className="width200EstimatePrint p_1Estimate d-flex align-items-center justify-content-end"
@@ -1178,10 +1200,18 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   <div className="d-flex w-100 justify-content-between">
                     {/* LEFT COLUMN */}
                     <div className="w-100 h-100 pb-2 ">
-                      <div className="d-flex justify-content-between px-1">
+                      {/* <div className="d-flex justify-content-between px-1">
                         <p className="spBold">GOLD IN 24KT</p>
                         <p>{fixedValues(data?.mainTotal?.convertednetwt, 2)} gm</p>
-                      </div>
+                      </div> */}
+                      {
+                                                MetalData?.map((e, i) => {
+                                                  return <div className="d-flex justify-content-between px-1" key={i}>
+                                                    <p className="spBold">FINE {e?.ShapeName}</p>
+                                                    <p className=" "> {fixedValues(e?.TotalPureWt, 3)} gm </p>
+                                                  </div>
+                                                })
+                                              }
                       <div className="d-flex justify-content-between px-1">
                         <p className="spBold">GROSS WT</p>
                         <p>{fixedValues(Number(data?.mainTotal?.grosswt), 3)} gm</p>

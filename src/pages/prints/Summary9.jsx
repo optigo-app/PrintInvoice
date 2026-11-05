@@ -369,6 +369,8 @@ const Summary9 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             </div>
             {/* table data */}
             {data?.resultArray.map((e, i) => {
+                
+                console.log("TCL: eeeee",e )
                 return <div className="d-flex border-start border-end border-bottom no_break" key={i}>
                     <div className={`${style?.SR} text-center border-end p-1`}>{i + 1}</div>
                     <div className={`${style?.DESIGN} fw-bold  border-end p-1`}>
@@ -488,7 +490,7 @@ const Summary9 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     <div className={`${style?.shapeName} ${style?.GOLDRate} border-end p-1 text-end`}>{NumberWithCommas(e?.metalrate, 2)}</div>
                     <div className={`${style?.shapeName} ${style?.PUREWT} border-end p-1 text-end`}>{NumberWithCommas(e?.PureNetWt, 3)}</div>
                     <div className={`${style?.shapeName} ${style?.TOTALMISC} border-end p-1 text-end`}>{NumberWithCommas(e?.MiscAmount, 2)}</div>
-                    <div className={`${style?.shapeName} ${style?.GOLDAMOUNT} border-end p-1 text-end`}>{NumberWithCommas(e?.MetalAmount, 2)}</div>
+                    <div className={`${style?.shapeName} ${style?.GOLDAMOUNT} border-end p-1 text-end`}>{NumberWithCommas( e?.totals?.metal?.Amount + e?.totals?.finding?.Amount, 2)}</div>
                     <div className={`${style?.shapeName} ${style?.TOTALAMT} p-1 text-end`}>{NumberWithCommas(e?.TotalAmount, 2)}</div>
                 </div>
             })}
@@ -508,7 +510,7 @@ const Summary9 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 <div className={`${style?.GOLDRate} border-end p-1 text-end fw-bold`}></div>
                 <div className={`${style?.PUREWT} border-end p-1 text-end fw-bold`}>{NumberWithCommas(data?.mainTotal?.total_purenetwt, 3)}</div>
                 <div className={`${style?.TOTALMISC} border-end p-1 text-end fw-bold`}>{NumberWithCommas(data?.mainTotal?.totalMiscAmount, 2)}</div>
-                <div className={`${style?.GOLDAMOUNT} border-end p-1 text-end fw-bold`}>{NumberWithCommas(data?.mainTotal?.MetalAmount, 2)}</div>
+                <div className={`${style?.GOLDAMOUNT} border-end p-1 text-end fw-bold`}>{NumberWithCommas(data?.mainTotal?.metal?.Amount + data?.mainTotal?.finding?.Amount, 2)}</div>
                 <div className={`${style?.TOTALAMT} p-1 text-end fw-bold`}>{NumberWithCommas(data?.mainTotal?.total_amount, 2)}</div>
             </div>
             {/* summary */}

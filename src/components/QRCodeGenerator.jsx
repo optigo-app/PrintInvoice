@@ -31,7 +31,7 @@ function QRCodeGenerator({ text }) {
                         id="myqr"
                         value={text} 
                         // size={90}
-                        includeMargin={true}
+                        // includeMargin={true}
                         className='qrcodegen'
                         // style={{ height: "85px", width: "105px" }}
                     /> :

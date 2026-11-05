@@ -12,6 +12,8 @@ import {
   NumberWithCommas,
   otherAmountDetail,
   taxGenrator,
+  mergeMetals,
+  mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import style from "../../assets/css/prints/packingList1S.module.css";
@@ -30,10 +32,11 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     metalTotal: {
       grossWt: 0,
       Pcs: 0,
+      Weight: 0,
       Amount: 0,
       NetWt: 0,
     },
-    colorStone: {
+    findingTotal: {
       Wt: 0,
       Pcs: 0,
       Amount: 0,
@@ -87,10 +90,16 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       Pcs: 0,
       Amount: 0,
     };
+    let findingTotal = {
+      Wt: 0,
+      Pcs: 0,
+      Amount: 0,
+    };
     let metalTotal = {
       grossWt: 0,
       Pcs: 0,
       Amount: 0,
+      Weight: 0,
       NetWt: 0,
     };
     let colorStone = {
@@ -155,6 +164,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       let otherTotal = [];
       let diamonds = [];
       let metals = [];
+      let findings = [];
       let colors = [];
       let misc = [];
       let metalRate = 0;
@@ -176,8 +186,14 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         Pcs: 0,
         Amount: 0,
       };
+      let rowWiseFindingTotal = {
+        Wt: 0,
+        Pcs: 0,
+        Amount: 0,
+      };
       let rowWiseMetalTotal = {
         grossWt: e?.grosswt,
+        Weight: 0,
         NetWt: e?.NetWt,
         Amount: 0,
       };
@@ -247,17 +263,41 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               metalWt += ele?.Wt;
             }
             count++;
+
             metals.push(ele);
             metalRate += ele?.Rate;
             object.rate += ele?.Rate;
             object.amount += ele?.Amount;
             metalAmount += ele?.Amount;
             rowWiseMetalTotal.Amount += ele?.Amount;
-            if (i === 0) {
+            rowWiseMetalTotal.Weight += ele?.Weight;
+             
               metalTotal.Pcs += ele?.Pcs;
               metalTotal.Amount += ele?.Amount;
-            }
-          } else if (ele?.MasterManagement_DiamondStoneTypeid === 3) {
+              metalTotal.Weight += ele?.Weight;
+            
+          }
+
+          else if (ele?.MasterManagement_DiamondStoneTypeid === 5) {
+
+
+            findings.push(ele);
+            rowWiseFindingTotal.Wt += ele?.Wt;
+            rowWiseFindingTotal.Pcs += ele?.Pcs;
+            rowWiseFindingTotal.Amount += ele?.Amount;
+            findingTotal.Wt += ele?.Wt;
+            findingTotal.Pcs += ele?.Pcs;
+            findingTotal.Amount += ele?.Amount;
+           
+
+
+          }
+
+
+
+
+
+          else if (ele?.MasterManagement_DiamondStoneTypeid === 3) {
             if (ele?.IsHSCOE !== 0) {
               otherChargess.push(ele);
               // otherChargess.Amount += ele?.Amount;
@@ -284,6 +324,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       obj.metalAmount = metalAmount;
       obj.diamonds = diamonds;
       obj.metals = metals;
+      obj.findings = findings;
       obj.colors = colors;
       obj.misc = misc;
       obj.netWtLoss = netWtLoss;
@@ -301,6 +342,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       obj.rowWiseColorStoneTotal = rowWiseColorStoneTotal;
       obj.rowWiseMiscTotal = rowWiseMiscTotal;
       obj.rowWiseMetalTotal = rowWiseMetalTotal;
+      obj.rowWiseFindingTotal = rowWiseFindingTotal;
       obj.SettingAmount = SettingAmount;
       newArr.push(obj);
       if (e?.GroupJob !== "") {
@@ -336,6 +378,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       colorStone: colorStone,
       Misc: Misc,
       metalTotal: metalTotal,
+      findingTotal: findingTotal,
       otherAmount: otherAmount,
       MakingAmount: MakingAmount,
       DiscountAmt: DiscountAmt,
@@ -493,6 +536,9 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   // console.log("data", data);
   // console.log("json0Data", json0Data);
 
+
+
+ 
   const discountCriteria = [
     { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond', disAmount: "DiamondDiscountAmount" },
     { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal', disAmount: "MetalDiscountAmount" },
@@ -554,12 +600,26 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             </div>
 
             {/* print head text */}
-            <div className={`${style?.headText_pcls} mb-1 d-flex align-items-center`}>
+            {/* <div className={`${style?.headText_pcls} mb-1 d-flex align-items-center`}>
               {json0Data?.PrintHeadLabel === "" ? "PACKING LIST" : json0Data?.PrintHeadLabel}
+            </div> */}
+            <div className="pclheader" style={{marginBottom: "20px"}}>
+            <div className="orailpcl">
+                    {isImageWorking && (json0Data?.PrintLogo !== "" && <img src={json0Data?.PrintLogo} alt="" className='w-100 h-auto ms-auto d-block object-fit-contain' onError={handleImageErrors} height={120} width={150} style={{ maxWidth: "100px" }} />)}
+                  </div>
+                  <div className="addresspcl fspcl">
+                    {json0Data?.CompanyAddress}{" "}
+                    {json0Data?.CompanyAddress2}{" "}
+                    {json0Data?.CompanyCity} -{" "}
+                    {json0Data?.CompanyPinCode}{" "}
+                  </div>
+                  <div className="pclheaderplist mb_5_pcl fs_head_pcl" style={{}}>
+                    {json0Data?.PrintHeadLabel}
+                  </div>
             </div>
 
             {/* Comapny Header */}
-            <div className={`px-1 ${style?.spbrWord} ${style?.com_fs_pcl3} ${style?.mainHeadWD}`}>
+            {/* <div className={`px-1 ${style?.spbrWord} ${style?.com_fs_pcl3} ${style?.mainHeadWD}`}>
               <div className={`justify-content-start ${style?.spbrWord} ${style?.fs_14_pcls}`}>
                 <div className={`${style?.fs_16_pcls} fw-bold py-1 ${style?.spbrWord}`}>
                   {json0Data?.CompanyFullName}
@@ -573,8 +633,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                   {json0Data?.CompanyState !== "" && `, ${json0Data?.CompanyState}`}(
                   {json0Data?.CompanyCountry}){" "}
                 </div>
-                {/* <div>{json0Data?.CompanyAddress2}</div> */}
-                {/* <div>{json0Data?.CompanyCity}</div> */}
+             
                 <div>
                   <span>{json0Data?.CompanyTellNo !== "" && `T : ${json0Data?.CompanyTellNo}`}</span>{" "}
                   <span>
@@ -588,7 +647,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 </div>
               </div>
 
-              {/* Company Logo */}
+              
               {json0Data?.PrintLogo !== "" && (
                 <img
                   src={json0Data?.PrintLogo}
@@ -600,7 +659,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                   style={{ maxWidth: "116px" }}
                 />
               )}
-            </div>
+            </div> */}
 
             {/* customer header */}
             <div className={`d-flex mt-1 mb-1 ${style?.brall_pcls} ${style?.spbrWord}`}>
@@ -784,13 +843,16 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               </div>
             </div>
 
-            
-           
+
+
 
             {/* Table Data */}
             {data?.length > 0 &&
-            
+
               data?.map((e, i) => {
+
+
+                console.log("TCL: eeee", e)
                 const discountDisplay = discountCriteria
                   .filter(({ key }) => e?.[key] > 0) // Only include non-zero discounts
                   .map(({ key, isAmountKey, label, disAmount }) => {
@@ -801,7 +863,15 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
                   })
                   .join(', ');
-                
+
+
+                const mergedMetals = mergeMetals(e?.metals);
+                const mergedFindings = mergeFindings(e?.findings);
+
+                const { findings: finalFindings, metals: finalMetals } =
+                  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
+
+
                 console.log("TCL:discountDisplay ", discountDisplay)
                 return (
                   <div
@@ -924,65 +994,83 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         <div
                           className={` ${style?.metal} border-end d-flex flex-wrap`}
                         >
-                          <div
-                            className="d-flex w-100"
-                          /* ${ e?.JobRemark !== "" && "border-bottom"} Bug Solving 13/12/25_11:12 */
-                          >
-                            <div
-                              className={`${style?.wid_20} border-end ${style?.no_word_break}`}
-                            >
-                              {e?.metals.map((el, indd) => {
-                                return (
-                                  <p key={indd} className={``}>
-                                    {indd === 0 && e?.MetalTypePurity}
-                                  </p>
-                                );
-                              })}
+                          {finalMetals.map((el, indd) => (
+                            
+                            <div key={indd} className={`d-flex w-100 ${finalFindings?.length ==0 && indd == finalMetals?.length - 1 ? "h-100" : ""}`}>
+                              {/* Metal Type & Purity */}
+                              <div className={`${style?.wid_20} border-end ${style?.no_word_break}`}>
+                                <p>{  e?.MetalTypePurity}</p>
+                              </div>
+
+                              {/* Gross Weight */}
+                              <div className={`${style?.wid_20} text-end border-end`}>
+                                <p>{el?.IsPrimaryMetal  === 1 ? NumberWithCommas(e?.grosswt, 3) : ""}</p>
+                              </div>
+
+                              {/* Net Weight Loss */}
+                              <div className={`${style?.wid_20} text-end border-end`}>
+                                <p>{  NumberWithCommas(el?.Weight, 3)}</p>
+                              </div>
+
+                              {/* Rate */}
+                              <div className={`${style?.wid_20} text-end border-end`}>
+                                <p>{  NumberWithCommas(el?.Rate, 2) }</p>
+                              </div>
+
+                              {/* Amount */}
+                              <div className={`${style?.wid_20} text-end`}>
+                                <p>
+                                  {indd === 0
+                                    ? NumberWithCommas(
+                                      el?.Amount / (json0Data?.CurrencyExchRate || 1),
+                                      2
+                                    )
+                                    : ""}
+                                </p>
+                              </div>
                             </div>
-                            <div
-                              className={`${style?.wid_20} text-end border-end`}
-                            >
-                              {e?.metals.map((el, indd) => {
-                                return (
-                                  <p key={indd}>
-                                    {indd === 0 &&
-                                      NumberWithCommas(e?.grosswt, 3)}
-                                  </p>
-                                );
-                              })}
-                            </div>
-                            <div
-                              className={`${style?.wid_20} text-end border-end`}
-                            >
-                              <p>{NumberWithCommas(e?.netWtLoss, 3)}</p>
-                            </div>
-                            <div
-                              className={`${style?.wid_20} text-end border-end`}
-                            >
-                              {e?.metals.map((el, indd) => {
-                                return (
-                                  <p key={indd}>
-                                    {indd === 0 &&
-                                      NumberWithCommas(el?.Rate, 2)}
-                                  </p>
-                                );
-                              })}
-                            </div>
-                            <div className={`${style?.wid_20} text-end`}>
-                              {e?.metals.map((el, indd) => {
-                                return (
-                                  <p key={indd}>
-                                    {indd === 0 &&
-                                      NumberWithCommas(
-                                        el?.Amount /
-                                        json0Data?.CurrencyExchRate,
-                                        2
-                                      )}
-                                  </p>
-                                );
-                              })}
-                            </div>
-                          </div>
+                          ))}
+
+                          {finalFindings?.length >0 &&(
+                              finalMetals.map((el, indd) => (
+                                <div key={indd} className={`d-flex w-100 ${indd == finalFindings?.length - 1 ? "h-100" : ""}`}>
+                                  {/* Metal Type & Purity */}
+                                  <div className={`${style?.wid_20} border-end ${style?.no_word_break}`}>
+                                    
+                                    <p>{e?.GroupJob !== '' ? "FINDING ACCESSORIES" : el?.FindingTypename + " " + el?.QualityName}</p>
+                                  </div>
+    
+                                  {/* Gross Weight */}
+                                  <div className={`${style?.wid_20} text-end border-end`}>
+                                    {/* <p>{el?.IsPrimaryMetal  === 0 ? NumberWithCommas(e?.grosswt, 3) : ""}</p> */}
+                                  </div>
+    
+                                  {/* Net Weight Loss */}
+                                  <div className={`${style?.wid_20} text-end border-end`}>
+                                    <p>{  NumberWithCommas(e?.Wt, 3)}</p>
+                                  </div>
+    
+                                  {/* Rate */}
+                                  <div className={`${style?.wid_20} text-end border-end`}>
+                                    <p>{  NumberWithCommas(el?.Rate, 2) }</p>
+                                  </div>
+    
+                                  {/* Amount */}
+                                  <div className={`${style?.wid_20} text-end`}>
+                                    <p>
+                                      {indd === 0
+                                        ? NumberWithCommas(
+                                          el?.Amount / (json0Data?.CurrencyExchRate || 1),
+                                          2
+                                        )
+                                        : ""}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))
+
+                          )}
+                          
                           {/* {e?.JobRemark !== "" && (
                             <div>
                               <p>Remark:</p>
@@ -1310,8 +1398,8 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                               className={`${style?.wid_20} text-end border-end`}
                             >
                               <p className={`fw-bold w-100 border-top  `}>
-                                {e?.netWtLoss !== 0 &&
-                                  NumberWithCommas(e?.netWtLoss, 3)}
+                                {e?.rowWiseMetalTotal?.Weight + e?.rowWiseFindingTotal?.Wt !== 0 &&
+                                  NumberWithCommas(e?.rowWiseMetalTotal?.Weight + e?.rowWiseFindingTotal?.Wt, 3)}
                               </p>
                             </div>
                             <div
@@ -1323,7 +1411,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                               <p className={`fw-bold w-100 border-top  `}>
                                 {e?.rowWiseMetalTotal.Amount !== 0 &&
                                   NumberWithCommas(
-                                    e?.rowWiseMetalTotal.Amount /
+                                    (e?.rowWiseMetalTotal.Amount + e?.rowWiseFindingTotal.Amount) /
                                     json0Data?.CurrencyExchRate,
                                     2
                                   )}
@@ -1562,7 +1650,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                           >
                             {/* <p className={` w-100 fw-bold`}>Discount {e?.Discount}% On Amount</p> */}
                             <p className="fw-bold text-end">
-                             Discount {discountDisplay || `${NumberWithCommas(e?.Discount, 2)} @ Total Amount`}
+                              Discount {discountDisplay || `${NumberWithCommas(e?.Discount, 2)} @ Total Amount`}
                             </p>
                           </div>
                           <div
@@ -1663,7 +1751,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     <div
                       className={`${style?.wid_20} text-end border-end d-flex align-items-center justify-content-end`}
                     >
-                      <p>{NumberWithCommas(total?.netWtLoss, 3)}</p>
+                      <p>{NumberWithCommas(total?.metalTotal?.Weight + total?.findingTotal?.Wt, 3)}</p>
                     </div>
                     <div className={`${style?.wid_20} text-end border-end`}>
                       <p></p>
@@ -1673,7 +1761,7 @@ const PackingList1S = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     >
                       <p>
                         {NumberWithCommas(
-                          total?.metalAmount / json0Data?.CurrencyExchRate,
+                          (total?.metalTotal?.Amount + total?.findingTotal?.Amount) / json0Data?.CurrencyExchRate,
                           2
                         )}
                       </p>

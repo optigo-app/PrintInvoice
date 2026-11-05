@@ -179,7 +179,7 @@ export default function EvoDesignPrint3({ queries, headers }) {
             .reduce((acc, item) => {
                 const shape = item.ShapeName;
                 const size = parseFloat(item.SizeName) || 0;
-                const purewt = (item.Wt * size) / 100;
+                const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
                 if (!acc[shape]) {
                     acc[shape] = {

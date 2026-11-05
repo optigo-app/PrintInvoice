@@ -19,6 +19,8 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         diaPcs: 0,
         diaAmt: 0,
         grosswt: 0,
+        metalAmt:0,
+        findingAmt:0,
         netWt: 0,
         making: 0,
         otherCharges: 0,
@@ -46,6 +48,8 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         data?.BillPrint_Json1.forEach((e, i) => {
             let obj = { ...e };
             let diamonds = [];
+            let metals=[];
+            let findings=[];
             let csAmt = 0;
             let makingSettingAmount = e?.MakingAmount;
             totals.grosswt += e?.grosswt;
@@ -78,6 +82,12 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     }
                     if (ele?.MasterManagement_DiamondStoneTypeid === 2) {
                         csAmt += ele?.Amount;
+                    }  if (ele?.MasterManagement_DiamondStoneTypeid === 4) {
+                        metals.push(ele);
+                        totals.metalAmt += ele?.Amount;
+                    } if (ele?.MasterManagement_DiamondStoneTypeid === 5) {
+                        findings.push(ele);
+                        totals.findingAmt += ele?.Amount;
                     }
                 }
             });
@@ -85,6 +95,8 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             obj.otherChargesIncluded = e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling;
             totals.otherCharges += obj.otherChargesIncluded;
             obj.diamonds = diamonds;
+            obj.metals = metals;
+            obj.findings = findings;
             obj.csAmt = csAmt;
             obj.makingSettingAmount = makingSettingAmount;
             totals.csAmt += csAmt;
@@ -127,6 +139,9 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         }
         sendData();
     }, []);
+
+    
+    console.log("TCL:data ", data)
 
     return (
         loader ? <Loader /> : msg === "" ? <>
@@ -181,6 +196,11 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 </div>
                 {/* table data */}
                 {data.length > 0 && data.map((e, i) => {
+
+                    const totalMetalAmount = e?.metals?.reduce((acc, curr) => acc + (curr?.Amount || 0), 0);
+                    const totalFindingAmount = e?.findings?.reduce((acc, curr) => acc + (curr?.Amount || 0), 0);
+                    
+                 
                     const mergedDiamonds = Object.values(
                         e?.diamonds?.reduce((acc, curr) => {
                             const key = `${curr.QualityName}_${curr.Rate}`;
@@ -249,7 +269,7 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         <div className={`${style?.otherCharges} flex-column  p-1 border-end text-end`}><p>{NumberWithCommas(e?.otherChargesIncluded, 2)}</p></div>
                         <div className={`${style?.csAmt}  p-1 border-end text-end`}><p>{NumberWithCommas(e?.csAmt, 2)}</p></div>
                         <div className={`${style?.goldFine}  p-1 border-end text-end`}><p>{NumberWithCommas(e?.convertednetwt, 3)}</p></div>
-                        <div className={`${style?.goldAmt}  p-1 border-end text-end`}><p>{NumberWithCommas(e?.MetalAmount, 2)}</p></div>
+                        <div className={`${style?.goldAmt}  p-1 border-end text-end`}><p>{NumberWithCommas( totalMetalAmount+totalFindingAmount, 2)}</p></div>
                         <div className={`${style?.Amount}  p-1 text-end`}><p>{NumberWithCommas(e?.TotalAmount, 2)}</p></div>
                     </div>
                 })}
@@ -269,7 +289,7 @@ const Summary11 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     <div className={`${style?.otherCharges} flex-column fw-bolder p-1 border-end text-end`}><p>{NumberWithCommas(total?.otherCharges, 2)}</p></div>
                     <div className={`${style?.csAmt} fw-bolder p-1 border-end text-end`}><p>{NumberWithCommas(total?.csAmt, 2)}</p></div>
                     <div className={`${style?.goldFine} fw-bolder p-1 border-end text-end`}><p>{NumberWithCommas(total?.goldFine, 3)}</p></div>
-                    <div className={`${style?.goldAmt} fw-bolder p-1 border-end text-end`}><p>{NumberWithCommas(total?.goldAmt, 2)}</p></div>
+                    <div className={`${style?.goldAmt} fw-bolder p-1 border-end text-end`}><p>{NumberWithCommas(total?.metalAmt+ total?.findingAmt, 2)}</p></div>
                     <div className={`${style?.Amount} fw-bolder p-1 text-end`}><p>{NumberWithCommas(total?.totalAmount, 2)}</p></div>
                 </div>
                 {/* tax */}

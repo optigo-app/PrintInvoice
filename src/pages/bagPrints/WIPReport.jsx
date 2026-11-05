@@ -9,9 +9,7 @@ import Loader from "../../components/Loader";
 import { GetWipData } from "../../GlobalFunctions/GetWipData";
 import { GetUniquejob } from "../../GlobalFunctions/GetUniqueJob";
 import {
-
     handleImageError,
-
 } from "../../GlobalFunctions";
 import { handlePrint } from "../../GlobalFunctions/HandlePrint";
 import { organizeData } from "../../GlobalFunctions/OrganizeBagPrintData";
@@ -389,7 +387,7 @@ export default function WIPReport({ queries, headers }) {
                                             marginBottom: lineflag && diaflag
                                                 ? "4px"
                                                 : diaflag
-                                                    ? "0px"
+                                                    ? "5px"
                                                     : lineflag
                                                         ? "38px"
                                                         : "39px"

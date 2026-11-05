@@ -65,6 +65,8 @@ export const apiCall = async (token, invoiceNo, printName, urls, evn, ApiVer) =>
 
 export  function mergeFindings(data) {
     const map = new Map();
+    
+    console.log("TCL: mergeFindings -> data", data)
 
     data.forEach((item) => {
       const key = [
@@ -82,6 +84,8 @@ export  function mergeFindings(data) {
 
         existing.Pcs += Number(item.Pcs || 0);
         existing.Wt += Number(item.Wt || 0);
+        existing.Weight += Number(item.Weight || 0);
+
         existing.FineWt += Number(item.FineWt || 0);
         existing.Amount += Number(item.Amount || 0);
       } else {
@@ -89,6 +93,7 @@ export  function mergeFindings(data) {
           ...item,
           Pcs: Number(item.Pcs || 0),
           Wt: Number(item.Wt || 0),
+          Weight: Number(item.Weight || 0),
           FineWt: Number(item.FineWt || 0),
           Amount: Number(item.Amount || 0),
         });
@@ -206,6 +211,51 @@ export const mergedBySeetingRate = (data) => Object.values(
     return acc;
   }, {})
 );
+
+export const mergeFindingsIntoPrimaryMetal = (findings = [], metals = [], matchSupplier = true) => {
+  let remainingFindings = [...findings];
+
+  const updatedMetals = metals.map((metal) => {
+    if (metal.IsPrimaryMetal !== 1) return metal;
+
+    const matched = remainingFindings.filter(
+      (f) =>
+        f?.ShapeName?.toLowerCase() === metal?.ShapeName?.toLowerCase() &&
+        f?.QualityName === metal?.QualityName &&
+        f?.Rate === metal?.Rate &&
+        (!matchSupplier || f?.Supplier === metal?.Supplier)
+    );
+
+    if (matched.length === 0) return metal;
+
+    remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
+
+    const totals = matched.reduce(
+      (acc, f) => ({
+        Pcs: acc.Pcs + (f.Pcs || 0),
+        Wt: acc.Wt + (f.Wt || 0),
+        FineWt: acc.FineWt + (f.FineWt || 0),
+        Amount: acc.Amount + (f.Amount || 0),
+        RMwt: acc.RMwt + (f.RMwt || 0),
+        Weight: acc.Weight + (f.Wt || 0),   // changed from f.Weight
+      }),
+      { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
+    );
+
+    return {
+      ...metal,
+      Pcs: (metal.Pcs || 0) + totals.Pcs,
+      Wt: (metal.Wt || 0) + totals.Wt,
+      FineWt: (metal.FineWt || 0) + totals.FineWt,
+      Amount: (metal.Amount || 0) + totals.Amount,
+      RMwt: (metal.RMwt || 0) + totals.RMwt,
+      Weight: (metal.Weight || 0) + totals.Weight,
+    };
+  });
+
+  return { findings: remainingFindings, metals: updatedMetals };
+};
+
 
  
 

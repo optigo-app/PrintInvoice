@@ -12,6 +12,9 @@ import {
   isObjectEmpty,
   otherAmountDetail,
   taxGenrator,
+  mergeMetals,
+  mergeFindings, mergeFindingsIntoPrimaryMetal
+
 } from "../../GlobalFunctions";
 import footer2 from "../../assets/css/footers/footer2.module.css";
 import Loader from "../../components/Loader";
@@ -87,7 +90,14 @@ const DetailPrint8 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
           miscses.Pcs += ele?.Pcs;
         }
       });
-      obj.materials = [...e?.metal, ...e?.diamonds, ...e?.colorstone, ...miscs];
+
+      const mergedMetals = mergeMetals(e?.metal);
+      const mergedFindings = mergeFindings(e?.finding);
+
+      const { findings: finalFindings, metals: finalMetals } =
+        mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+      obj.materials = [...finalMetals,...finalFindings, ...e?.diamonds, ...e?.colorstone, ...miscs];
       arr.push(obj);
     });
     setMiscss({ ...miscss, Wt: miscses?.Wt, Pcs: miscses?.Pcs });
@@ -456,6 +466,9 @@ const DetailPrint8 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
       {/* table data */}
       {data?.resultArray.map((e, i) => {
+
+ 
+
         return (
           <div className="d-flex border-start border-end border-bottom" key={i}>
             <div
@@ -489,7 +502,7 @@ const DetailPrint8 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       </div>
                       <div className={`${style?.Shape} d-flex align-items-center pad_1 py-1 border-end word-wrap`} >
                         {ele?.MasterManagement_DiamondStoneTypeid !== 4 && ele?.ShapeName}
-                        {ele?.MasterManagement_DiamondStoneTypeid === 4 && ele?.IsPrimaryMetal === 0 && ele?.ShapeName}
+                        {ele?.MasterManagement_DiamondStoneTypeid === 4 &&   ele?.ShapeName}
                       </div>
                       <div className={`${style?.Qlty} d-flex align-items-center pad_1 py-1 border-end word-wrap`} >
                         {/* {checkid(ele, "QualityName", "")} */}
@@ -503,31 +516,31 @@ const DetailPrint8 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           ele?.Colorname !== "-" &&
                           ele?.Colorname}
                         {ele?.MasterManagement_DiamondStoneTypeid === 4 &&
-                          ele?.IsPrimaryMetal === 1 &&
+                          
                           ele?.Colorname !== "-" &&
                           ele?.Colorname}
                       </div>
                       <div className={`${style?.Size} d-flex align-items-center pad_1 py-1 border-end word-wrap ${style?.word_breakNormal}`} >
                         {/* {checkid(ele, "", "SizeName")} */}
-                        {(ele?.MasterManagement_DiamondStoneTypeid === 4 && ele?.IsPrimaryMetal === 0) && ele?.SizeName}
+                        {(ele?.MasterManagement_DiamondStoneTypeid === 4  ) && ele?.SizeName}
                         {(ele?.MasterManagement_DiamondStoneTypeid !== 4) && ele?.SizeName}
                       </div>
                       <div className={`${style?.Pcs} d-flex align-items-center justify-content-end pad_1 py-1 border-end text-end word-wrap`} >
                         {/* {checkid(ele, "", "Pcs")} */}
                         {ele?.MasterManagement_DiamondStoneTypeid === 4 &&
-                          ele?.IsPrimaryMetal === 0 &&
+                          
                           NumberWithCommas(ele?.Pcs, 0)}
                         {(ele?.MasterManagement_DiamondStoneTypeid !== 4) && NumberWithCommas(ele?.Pcs, 0)}
                       </div>
                       <div className={`${style?.WtCtw} d-flex align-items-center justify-content-end pad_1 py-1 border-end text-end word-wrap`} >
-                        {NumberWithCommas(ele?.Wt + ele?.ServWt, 3)}
+                        {NumberWithCommas(ele?.Weight + ele?.ServWt, 3)}
                       </div>
                       <div className={`${style?.Rate} d-flex align-items-center justify-content-end pad_1 py-1 border-end text-end word-wrap`} >
                         {ele?.MasterManagement_DiamondStoneTypeid !== 4 &&
                           ele?.Rate !== 0 &&
                           NumberWithCommas(ele?.Rate , 2)}
                         {ele?.MasterManagement_DiamondStoneTypeid === 4 &&
-                          ele?.IsPrimaryMetal === 1 &&
+                          
                           ele?.Rate !== 0 &&
                           NumberWithCommas(
                             (ele?.Rate || 0) / headerData?.CurrencyExchRate,
@@ -542,7 +555,7 @@ const DetailPrint8 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             2
                           )}
                         {ele?.MasterManagement_DiamondStoneTypeid === 4 &&
-                          ele?.IsPrimaryMetal === 1 &&
+                         
                           ele?.Rate !== 0 &&
                           NumberWithCommas(
                             (ele?.Amount ) / headerData?.CurrencyExchRate,

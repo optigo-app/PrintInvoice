@@ -20,6 +20,8 @@ function BagPrint2A({ queries, headers }) {
   const location = useLocation();
   const queryParams = queryString.parse(location.search);
   const resultString = GetUniquejob(queryParams?.str_srjobno);
+
+  const [stampflag, setStampFlag] = useState(false);
   const chunkSize11 = 15;
   const imgUrls = [];
   useEffect(() => {
@@ -286,7 +288,13 @@ function BagPrint2A({ queries, headers }) {
 
  
 
-
+  const handleStampCheckbox = () => {
+    if (stampflag) {
+      setStampFlag(false);
+    } else {
+      setStampFlag(true);
+    }
+  };
 
 
 
@@ -301,6 +309,22 @@ function BagPrint2A({ queries, headers }) {
       ) : (
         <>
           <div className="print_btn ">
+
+          <div>
+            <input
+              type="checkbox"
+              id="DIaType"
+              className="mx-1"
+              checked={stampflag}
+              onChange={handleStampCheckbox}
+            />
+            <label
+              htmlFor="DIaType"
+              className="me-3 user-select-none"
+            >
+              Stamp
+            </label>
+          </div>
             <button
               className="btn_white blue print_btn"
               onClick={(e) => handlePrint(e)}
@@ -449,7 +473,11 @@ function BagPrint2A({ queries, headers }) {
                               >
                                 <div className="midpart2A">
                                   <div style={{display:"flex" ,fontWeight:"bold",justifyContent:"space-around",borderBottom:"1px solid #000"}}>
-                                    <div>SKU# {e?.data?.rd?.OrderNo}</div>
+                                  {(stampflag ? e?.data?.stamping : e?.data?.rd?.OrderNo) && (
+  <div>
+    {stampflag ? e?.data?.stamping : `SKU# ${e?.data?.rd?.OrderNo}`}
+  </div>
+)}
                                     <div>DIAMOND DETAIL</div>
                                   </div>
                                   <div className="print2AMiddlePart">

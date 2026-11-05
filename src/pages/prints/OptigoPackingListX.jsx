@@ -10,7 +10,7 @@ import {
     isObjectEmpty,
     NumberWithCommas,
     mergeMetals,
-    mergeFindings
+    mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import "../../assets/css/prints/optigoPackingListX.css";
@@ -18,13 +18,26 @@ import Button from "./../../GlobalFunctions/Button";
 import { OrganizeInvoicePrintData } from "../../GlobalFunctions/OrganizeInvoicePrintData";
 import { cloneDeep } from "lodash";
 import { MetalShapeNameWiseArr } from "../../GlobalFunctions/MetalShapeNameWiseArr";
+import ReactHTMLTableToExcel from "react-html-table-to-excel";
 
-const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
+// ---- Excel helpers (module level) ----
+const NB = "\u00A0";
+
+const Stack = ({ lines, field }) =>
+    lines.length === 0
+        ? NB
+        : lines.map((l, k) => (
+            <div key={k}>
+                {l[field] === undefined || l[field] === null || l[field] === "" ? NB : l[field]}
+            </div>
+        ));
+
+const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const [result, setResult] = useState(null);
     const [msg, setMsg] = useState("");
     const [loader, setLoader] = useState(true);
     const [imgFlag, setImgFlag] = useState(true);
-
+    const [category, setCategory] = useState([]);
     const [isImageWorking, setIsImageWorking] = useState(true);
     const [diamondArr, setDiamondArr] = useState([]);
     const [MetShpWise, setMetShpWise] = useState([]);
@@ -45,6 +58,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const [json2data, setJson2data] = useState([]);
     const [metalType, setMetaltype] = useState([]);
     const [discountflag, setDiscountflag] = useState(false);
+    const [sizeFlag, setSizeFlag] = useState(true);
 
     useEffect(() => {
         const sendData = async () => {
@@ -125,6 +139,17 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         );
         setJson2data(data?.BillPrint_Json2)
         // console.log("datas", datas);   
+
+        let categories = [];
+        datas?.resultArray?.forEach((e) => {
+            let findCategory = categories.findIndex((ele) => ele?.label === e?.Categoryname);
+            if (findCategory === -1) {
+                categories.push({ label: e?.Categoryname, value: e?.Quantity });
+            } else {
+                categories[findCategory].value += e?.Quantity;
+            }
+        });
+        setCategory(categories);
 
         if (!datas.labour) {
             datas.labour = [];
@@ -473,12 +498,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         const processedAmount = processMetalsAmount(datas?.resultArray);
         setProcessedMetalsAmount(processedAmount);
 
-        // ---- ADDED: metaltype aggregation (ported from the reference loadData) ----
-        // NOTE: this assumes each item in datas.resultArray carries
-        // MetalTypePurity / convertednetwt / MetalAmount / Tunch directly
-        // (same shape as json1Arr in the reference snippet). If your
-        // resultArray items don't have these fields at the top level,
-        // point json1Arr below at the correct array/fields.
+        
         let json1Arr = datas?.resultArray || [];
         let metaltypeResult = [];
 
@@ -689,9 +709,21 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             setDiscountflag(true);
         }
     };
+    const handleSizeFlag = () => {
+        if (sizeFlag) setSizeFlag(false);
+        else {
+            setSizeFlag(true);
+        }
+    };
 
     const handleImageErrors = () => {
         setIsImageWorking(false);
+    };
+
+    // ---- Excel export trigger ----
+    const handleExcelExport = () => {
+        const btn = document.getElementById("packinglist-xls-button");
+        if (btn) btn.click();
     };
 
     function PrintableText({ result }) {
@@ -704,13 +736,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         );
     }
 
-    // const totalMakingAmount = result?.resultArray?.reduce((acc, e) => {
-    //   const calculation = e?.MaKingCharge_Unit * (e?.GroupJob !== '' 
-    //       ? (e?.totals?.metal?.Wt - e?.totals?.metal?.IsNotPrimaryMetalWt) 
-    //       : e?.totals?.metal?.Wt
-    //   );
-    //   return acc + (calculation || 0);
-    // }, 0);
     const totalMakingAmount = result?.resultArray?.reduce((acc, e) => {
 
         const weight = e?.GroupJob !== ''
@@ -756,12 +781,13 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             dataArray.reduce((accumulator, currentItem) => {
                 const shapeName = currentItem.Shape_Code?.toLowerCase() || "";
                 const QualityName = currentItem.Quality_Code?.toLowerCase() || "";
+                const isRateOnPcs = currentItem.isRateOnPcs ?? currentItem.IsRateOnPcs ?? "0";
                 const ColorName = currentItem.Color_Code?.toLowerCase() || "";
                 const SizeName = currentItem.SizeName?.toLowerCase() || "";
                 const Rate = currentItem.Rate || 0;
-                
-    
-                const key = [shapeName, QualityName, ColorName, SizeName, Rate]
+
+
+                const key = [shapeName, QualityName, ColorName, sizeFlag ? SizeName : "", Rate, isRateOnPcs]
                     .filter(Boolean)
                     .join("_");
                 // const key = currentItem.ShapeName;
@@ -796,13 +822,14 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             // const key = current.ShapeName?.toLowerCase() || "unknown";
             const shapeName = current.Shape_Code?.toLowerCase() || "";
             const QualityName = current.Quality_Code?.toLowerCase() || "";
+            const isRateOnPcs = current.isRateOnPcs ?? current.IsRateOnPcs ?? "0";
             const ColorName = current.Color_Code?.toLowerCase() || "";
             const SizeName = current.SizeName?.toLowerCase() || "";
             const Rate = current.Rate || 0;
             const isSolGem = String(current.IsSolGem ?? "0");
             const typename = String(current?.MaterialTypeName || "").toLowerCase();
 
-            const key = [shapeName, QualityName, ColorName, SizeName, Rate, isSolGem, typename]
+            const key = [shapeName, QualityName, ColorName, sizeFlag ? SizeName : "", Rate, isSolGem, typename, isRateOnPcs]
                 .filter(Boolean)
                 .join("_");
 
@@ -876,7 +903,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             .reduce((acc, item) => {
                 const shape = item.ShapeName;
                 const size = parseFloat(item.SizeName) || 0;
-                const purewt = (item.Weight * size) / 100;
+                const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
                 if (!acc[shape]) {
                     acc[shape] = {
@@ -909,52 +936,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     console.log("TCL: mergeDiadetails -> metalType", metalType)
 
 
-    const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
-        let remainingFindings = [...findings];
 
-        const updatedMetals = metals.map((metal) => {
-            if (metal.IsPrimaryMetal !== 1) return metal;
-
-            // findings that match this primary metal on Quality + Size + Rate
-            const matched = remainingFindings.filter(
-                (f) =>
-                    f?.QualityName === metal?.QualityName &&
-                    f?.SizeName === metal?.SizeName &&
-                    f?.Rate === metal?.Rate &&
-                    f?.Supplier === metal?.Supplier
-            );
-
-            if (matched.length === 0) return metal;
-
-            // remove the matched findings from the pool so they aren't reused
-            // by another primary metal row and won't appear in the final findings list
-            remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
-
-            const totals = matched.reduce(
-                (acc, f) => ({
-                    Pcs: acc.Pcs + (f.Pcs || 0),
-                    Wt: acc.Wt + (f.Wt || 0),
-                    FineWt: acc.FineWt + (f.FineWt || 0),
-                    Amount: acc.Amount + (f.Amount || 0),
-                    RMwt: acc.RMwt + (f.RMwt || 0),
-                    Weight: acc.Weight + (f.Weight || 0),
-                }),
-                { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
-            );
-
-            return {
-                ...metal,
-                Pcs: (metal.Pcs || 0) + totals.Pcs,
-                Wt: (metal.Wt || 0) + totals.Wt,
-                FineWt: (metal.FineWt || 0) + totals.FineWt,
-                Amount: (metal.Amount || 0) + totals.Amount,
-                RMwt: (metal.RMwt || 0) + totals.RMwt,
-                Weight: (metal.Weight || 0) + totals.Weight,
-            };
-        });
-
-        return { findings: remainingFindings, metals: updatedMetals };
-    };
 
     const calcFinalAmount = (e) => {
         const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
@@ -1006,6 +988,793 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const GrandfinalAmount =
         result?.resultArray?.reduce((sum, e) => sum + calcFinalAmount(e), 0) || 0;
 
+    // =====================================================================
+    // ===================== EXCEL TABLE (hidden, flag aware) ==============
+    // =====================================================================
+    const renderExcelTable = () => {
+        const R = result?.header?.CurrencyExchRate || 1;
+        const amt = (v) => formatAmount((v || 0) / R);
+
+        const B = "1px solid #000";
+        const bgColor = { backgroundColor: "#F5F5F5" };
+        const bgHead = { backgroundColor: "#E8E8E8" };
+        const cellB = { border: B, verticalAlign: "top" };
+        const right = { textAlign: "right" };
+        const center = { textAlign: "center" };
+        const wrap = { wordBreak: "break-word", overflowWrap: "break-word", wordWrap: "break-word" };
+        const bold = { fontWeight: "bold" };
+
+        // dynamic column count based on flags
+        const dCols = 5 + (sizeFlag ? 1 : 0);          // Diamond / Stone: Code,[Size],Pcs,Wt,Rate,Amount
+        const mCols = 5 + (metalLossFlag ? 1 : 0);     // Metal: Quality,Net,[Pure],Loss,Rate,Amount
+        const N = 2 + dCols + mCols + dCols + 3 + (duty ? 1 : 0) + (discountflag ? 1 : 0) + 1;
+
+        const labourRowsOf = (e) => {
+            const secondaryMetals = e?.metal?.filter((m) => m?.IsPrimaryMetal === 0) || [];
+            const rows = [{ rate: e?.MaKingCharge_Unit, amount: e?.MakingAmount || 0 }];
+            for (const metal of secondaryMetals) {
+                const rateB = metal?.SettingRate;
+                const amountB = metal?.SettingAmount || 0;
+                const existingRow = rows.find((row) => row.rate == rateB);
+                if (existingRow) existingRow.amount += amountB;
+                else rows.push({ rate: rateB, amount: amountB });
+            }
+            return rows;
+        };
+
+        const extraChargeOf = (e) => {
+            const labourRows = labourRowsOf(e);
+            const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+            return (
+                (e?.OtherCharges || 0) +
+                (e?.TotalDiamondHandling || 0) +
+                (e?.totals?.misc?.IsHSCODE_1_amount || 0) +
+                (e?.totals?.misc?.IsHSCODE_2_amount || 0) +
+                (e?.totals?.misc?.IsHSCODE_3_amount || 0) +
+                (e?.totals?.diamonds?.SettingAmount || 0) +
+                (e?.totals?.colorstone?.SettingAmount || 0) +
+                (e?.totals?.finding?.SettingAmount || 0) +
+                (e?.GroupJob !== "" ? (e?.MaKingCharge_Unit || 0) * (e?.totals?.metal?.Wt || 0) : labourTotal)
+            );
+        };
+
+        // ---- summary lists ----
+        const weights = [];
+        MetalData.forEach((e) => weights.push({ l: e?.ShapeName, v: `${fixedValues(e?.TotalPureWt, 3)} gm` }));
+        weights.push({ l: "GROSS WT", v: `${fixedValues(result?.mainTotal?.grosswt, 3)} gm` });
+        weights.push({ l: "*(G+D) WT", v: `${NumberWithCommas(result?.mainTotal?.NetWt + result?.mainTotal?.diamonds?.Wt / 5, 3)} gm` });
+        weights.push({ l: "NET WT", v: `${fixedValues(result?.mainTotal?.NetWt, 3)} gm` });
+        weights.push({ l: "LOSSS WT", v: `${result?.mainTotal?.LossWt?.toFixed(3)} gm` });
+        weights.push({
+            l: "DIAMOND WT",
+            v: `${NumberWithCommas(result?.mainTotal?.diamonds?.Pcs - result?.mainTotal?.solitaire?.Pcs, 0)} / ${NumberWithCommas(result?.mainTotal?.diamonds?.Wt - result?.mainTotal?.solitaire?.Wt, 3)} cts`,
+        });
+        weights.push({
+            l: "SOLITAIRE WT",
+            v: `${NumberWithCommas(result?.mainTotal?.solitaire?.Pcs, 0)} / ${NumberWithCommas(result?.mainTotal?.solitaire?.Wt, 3)} cts`,
+        });
+        weights.push({
+            l: "STONE WT",
+            v: `${NumberWithCommas(result?.mainTotal?.colorstone?.Pcs - result?.mainTotal?.gemstone?.Pcs, 0)} / ${NumberWithCommas(result?.mainTotal?.colorstone?.Wt - result?.mainTotal?.gemstone?.Wt, 3)} cts`,
+        });
+        weights.push({
+            l: "GEMSTONE WT",
+            v: `${NumberWithCommas(result?.mainTotal?.gemstone?.Pcs, 0)} / ${NumberWithCommas(result?.mainTotal?.gemstone?.Wt, 3)} cts`,
+        });
+        weights.push({
+            l: "MISC WT",
+            v: `${NumberWithCommas(result?.mainTotal?.misc?.Pcs, 0)} / ${NumberWithCommas(result?.mainTotal?.misc?.Wt, 3)} cts`,
+        });
+        if (result?.header?.Privilege_discount !== 0) {
+            weights.push({ l: "Privilege Discount", v: `- ${result?.header?.Privilege_discount}` });
+        }
+
+        const amounts = [];
+        MetalData.forEach((e) => amounts.push({ l: e?.ShapeName, v: NumberWithCommas(e?.TotalAmount / R, 2) }));
+        amounts.push({ l: "DIAMOND", v: NumberWithCommas(result?.mainTotal?.diamonds?.Amount - result?.mainTotal?.solitaire?.Amount, 2) });
+        amounts.push({ l: "SOLITAIRE", v: NumberWithCommas(result?.mainTotal?.solitaire?.Amount, 2) });
+        amounts.push({ l: "CST", v: NumberWithCommas(result?.mainTotal?.colorstone?.Amount - result?.mainTotal?.gemstone?.Amount, 2) });
+        amounts.push({ l: "GEMSTONE", v: NumberWithCommas(result?.mainTotal?.gemstone?.Amount, 2) });
+        amounts.push({ l: "MISC", v: NumberWithCommas(result?.mainTotal?.misc?.Amount, 2) });
+        amounts.push({ l: "MAKING", v: NumberWithCommas(totalMakingAmount, 2) });
+        amounts.push({ l: "OTHER", v: NumberWithCommas(result?.mainTotal?.OtherCharges, 2) });
+        amounts.push({ l: "LESS", v: NumberWithCommas(result?.header?.AddLess, 2) });
+
+        const diaList = (diamondDetails || [])
+            .filter((e) => e?.Wt !== undefined)
+            .map((e) => ({
+                l: e?.ShapeName === "OTHER" ? e?.ShapeName : `${e?.ShapeName} ${e?.QualityName} ${e?.Colorname}`,
+                v: `${NumberWithCommas(e?.Pcs, 0)}/${NumberWithCommas(e?.Wt, 3)} Cts`,
+            }));
+
+        const otherList = [];
+        Brokerage.forEach((e) => {
+            const key = Object.keys(e)[0];
+            otherList.push({ l: key?.toUpperCase(), v: NumberWithCommas(e[key], 2) });
+        });
+        category.forEach((e) => otherList.push({ l: e?.label, v: NumberWithCommas(e?.value, 0) }));
+
+        const bankList = bankFlag
+            ? [
+                `Bank name: ${result?.header?.bankname || ""}`,
+                `Branch: ${result?.header?.bankaddress || ""}`,
+                `Account Name: ${result?.header?.accountname || ""}`,
+                `Account No: ${result?.header?.accountnumber || ""}`,
+                `RTGS NEFT IFSC: ${result?.header?.rtgs_neft_ifsc || ""}`,
+            ]
+            : [];
+
+        const sumRows = Math.max(weights.length, amounts.length, diaList.length, otherList.length, bankList.length);
+        const restSpan = N - 16; // columns left for Bank block (or blank filler)
+
+        const grandTotalText = NumberWithCommas(
+            (result?.mainTotal?.TotalAmount + result?.header?.AddLess + result?.header?.FreightCharges) / R +
+            result?.allTaxesTotal,
+            2
+        );
+
+        // ---- bill / ship blocks ----
+        const clean = (arr) => arr.filter((x) => x !== undefined && x !== null && String(x).trim() !== "");
+        const billLines = clean([
+            result?.header?.lblBillTo,
+            result?.header?.customerfirmname,
+            result?.header?.customerAddress2,
+            result?.header?.customerAddress1,
+            result?.header?.customerAddress3,
+            [
+                result?.header?.customercity1 ? ` ${result?.header?.customercity1}` : "",
+                result?.header?.PinCode ? ` - ${result?.header?.PinCode}` : "",
+            ].join(""),
+            result?.header?.customeremail1,
+            result?.header?.vat_cst_pan,
+            result?.header?.Cust_CST_STATE_No !== ""
+                ? `${result?.header?.Cust_CST_STATE}-${result?.header?.Cust_CST_STATE_No}`
+                : "",
+        ]);
+        const shipLines = clean(["Ship To,", result?.header?.customerfirmname, ...(address || [])]);
+        const rightLines = [];
+        if (result?.header?.InvoiceNo !== "") rightLines.push({ l: "BILL NO : ", v: result?.header?.InvoiceNo });
+        if (result?.header?.EntryDate !== "") rightLines.push({ l: "DATE : ", v: result?.header?.EntryDate });
+        if (result?.header?.HSN_No !== "") rightLines.push({ l: "HSN : ", v: result?.header?.HSN_No });
+        const custRows = Math.max(billLines.length, shipToFlag ? shipLines.length : 0, rightLines.length);
+        const billSpan = shipToFlag ? 8 : 16;
+        const rightSpan = N - 16;
+
+        // ---- bottom (metal type summary + created / checked) ----
+        const bottomLeft = summarFlag ? 9 : 0;
+        const createdSpan = Math.floor((N - bottomLeft) / 2);
+        const checkedSpan = N - bottomLeft - createdSpan;
+        const bottomRowSpan = summarFlag ? sortedData.length + 1 : 1;
+
+        return (
+            <table id="packinglist-table-to-xls" style={{ borderCollapse: "collapse" }}>
+                <tbody>
+                    {companyDetail && (
+                        <>
+                            <tr>
+                                <td colSpan={N} style={{ ...bold, fontSize: "16px", ...bgHead }}>
+                                    {result?.header?.PrintHeadLabel || NB}
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td colSpan={N - 6} style={bold}>{result?.header?.CompanyFullName}</td>
+                                <td colSpan={6} rowSpan={7} style={{ textAlign: "right", verticalAlign: "top" }} width={150} height={120}>
+                                    {isImageWorking && result?.header?.PrintLogo !== "" && (
+                                        <img src={result?.header?.PrintLogo} alt="" onError={handleImageErrors} width={120} height={120} />
+                                    )}
+                                </td>
+                            </tr>
+                            <tr><td colSpan={N - 6}>{result?.header?.CompanyAddress || NB}</td></tr>
+                            <tr><td colSpan={N - 6}>{result?.header?.CompanyAddress2 || NB}</td></tr>
+                            <tr>
+                                <td colSpan={N - 6}>
+                                    {result?.header?.CompanyCity !== "" && `${result?.header?.CompanyCity}`}
+                                    {result?.header?.CompanyPinCode !== "" && `-${result?.header?.CompanyPinCode},`}
+                                    {result?.header?.CompanyState !== "" && `${result?.header?.CompanyState}`}
+                                    {result?.header?.CompanyCountry !== "" && `${result?.header?.CompanyCountry}`}
+                                </td>
+                            </tr>
+                            <tr><td colSpan={N - 6}>{result?.header?.CompanyTellNo !== "" ? `T ${result?.header?.CompanyTellNo}` : NB}</td></tr>
+                            <tr>
+                                <td colSpan={N - 6}>
+                                    {result?.header?.CompanyEmail} {result?.header?.CompanyWebsite !== "" && `| ${result?.header?.CompanyWebsite}`}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colSpan={N - 6}>
+                                    {result?.header?.Company_VAT_GST_No}
+                                    {result?.header?.Company_CST_STATE_No !== "" && `| ${result?.header?.Company_CST_STATE}`}
+                                    {result?.header?.Company_CST_STATE_No !== "" && `-${result?.header?.Company_CST_STATE_No}`}{" "}
+                                    {result?.header?.Pannumber !== "" && `| PAN-${result?.header?.Pannumber}`}
+                                </td>
+                            </tr>
+
+                            <tr><td colSpan={N}>{NB}</td></tr>
+
+                            {Array.from({ length: custRows }).map((_, k) => {
+                                const first = k === 0;
+                                const last = k === custRows - 1;
+                                const top = first ? { borderTop: B } : {};
+                                const bottom = last ? { borderBottom: B } : {};
+                                return (
+                                    <tr key={`bs-${k}`}>
+                                        <td colSpan={billSpan} style={{ borderLeft: B, borderRight: B, ...top, ...bottom, ...wrap, fontWeight: k === 1 ? "bold" : "normal" }}>
+                                            {billLines[k] ?? NB}
+                                        </td>
+                                        {shipToFlag && (
+                                            <td colSpan={8} style={{ borderRight: B, ...top, ...bottom, ...wrap, fontWeight: k === 1 ? "bold" : "normal" }}>
+                                                {shipLines[k] ?? NB}
+                                            </td>
+                                        )}
+                                        <td colSpan={rightSpan} style={{ borderRight: B, ...top, ...bottom }}>
+                                            {rightLines[k] ? (<><b>{rightLines[k].l}</b>{rightLines[k].v}</>) : NB}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+
+                            <tr><td colSpan={N}>{NB}</td></tr>
+                        </>
+                    )}
+
+                    {/* ---------- Table head ---------- */}
+                    <tr>
+                        <th rowSpan={2} width={30} style={{ ...cellB, ...bgHead, ...center }}>Sr</th>
+                        <th rowSpan={2} width={150} style={{ ...cellB, ...bgHead, ...center }}>Design</th>
+                        <th colSpan={dCols} style={{ ...cellB, ...bgHead, ...center }}>Diamond</th>
+                        <th colSpan={mCols} style={{ ...cellB, ...bgHead, ...center }}>Metal</th>
+                        <th colSpan={dCols} style={{ ...cellB, ...bgHead, ...center }}>Stone &amp; Misc</th>
+                        <th colSpan={3} style={{ ...cellB, ...bgHead, ...center }}>Labour &amp; Other Charges</th>
+                        {duty && <th rowSpan={2} width={80} style={{ ...cellB, ...bgHead, ...center }}>Duty Amount</th>}
+                        {discountflag && <th rowSpan={2} width={110} style={{ ...cellB, ...bgHead, ...center }}>Discount</th>}
+                        <th rowSpan={2} width={90} style={{ ...cellB, ...bgHead, ...center }}>Total Amount</th>
+                    </tr>
+                    <tr>
+                        <th width={110} style={{ ...cellB, ...bgHead, ...center }}>Code</th>
+                        {sizeFlag && <th width={50} style={{ ...cellB, ...bgHead, ...center }}>Size</th>}
+                        <th width={40} style={{ ...cellB, ...bgHead, ...center }}>Pcs</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Wt</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+                        <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+                        <th width={110} style={{ ...cellB, ...bgHead, ...center }}>Quality</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Net</th>
+                        {metalLossFlag && <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Pure</th>}
+                        <th width={50} style={{ ...cellB, ...bgHead, ...center }}>Loss</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+                        <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+                        <th width={110} style={{ ...cellB, ...bgHead, ...center }}>Code</th>
+                        {sizeFlag && <th width={50} style={{ ...cellB, ...bgHead, ...center }}>Size</th>}
+                        <th width={40} style={{ ...cellB, ...bgHead, ...center }}>Pcs</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Wt</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+                        <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+                        <th width={80} style={{ ...cellB, ...bgHead, ...center }}>Charges</th>
+                        <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+                        <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+                    </tr>
+
+                    {/* ---------- Rows ---------- */}
+                    {result?.resultArray?.map((e, i) => {
+                        const extraCharge = extraChargeOf(e);
+                        const finalAmount = extraCharge / R;
+                        const labourRows = labourRowsOf(e);
+
+                        const discountDisplay = discountCriteria
+                            .filter(({ key }) => e?.[key] > 0)
+                            .map(({ key, isAmountKey, label, disAmount }) => {
+                                const num = Number(e[key]);
+                                const decimals = e[isAmountKey] === 1 ? 3 : 2;
+                                const val = num.toFixed(decimals);
+                                const am = Number(e[disAmount]);
+                                const discountValue =
+                                    e[isAmountKey] === 0
+                                        ? `${Number(val)?.toFixed(0)}% ${am} `
+                                        : `${(val / R)?.toFixed(2)}`;
+                                return { label, value: discountValue };
+                            });
+
+                        const mergedFindings = mergeFindings(e?.finding);
+                        const mergedMetals = mergeMetals(e?.metal);
+                        const miscdata = mergeMiscData(e?.misc_0List);
+                        const diamonddata = mergeDiadetails(e?.diamonds);
+                        const colorstonedata = mergeDiadetails(e?.colorstone);
+                        const { findings: finalFindings, metals: finalMetals } =
+                            mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+                        // Diamond lines
+                        const getFirstNumber = (val) => {
+                            if (!val) return 0;
+                            const match = String(val).match(/[\d.]+/);
+                            return match ? parseFloat(match[0]) : 0;
+                        };
+                        const diaLines = diamonddata
+                            .slice()
+                            .sort((a, b) => {
+                                const aCustom = a?.SizeName?.toLowerCase() === "custom";
+                                const bCustom = b?.SizeName?.toLowerCase() === "custom";
+                                if (aCustom && !bCustom) return 1;
+                                if (!aCustom && bCustom) return -1;
+                                if (!aCustom && !bCustom) return getFirstNumber(a?.SizeName) - getFirstNumber(b?.SizeName);
+                                return getFirstNumber(b?.CustomSize) - getFirstNumber(a?.CustomSize);
+                            })
+                            .map((el) => ({
+                                code: `${el?.IsSolGem === 1 ? "S:" : ""}${el?.MaterialTypeName?.slice(0, 3) || ""} ${el?.Shape_Code} ${el?.Quality_Code} ${el?.Color_Code}`,
+                                size: el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName,
+                                pcs: el?.Pcs,
+                                wt: el?.Wt?.toFixed(3),
+                                rate:
+                                    formatAmount(((el?.Amount / (el?.isRateOnPcs == "1" ? el?.Pcs : el?.Wt)) / R)?.toFixed(2)) +
+                                    (el?.isRateOnPcs == "1" ? "/PC" : ""),
+                                amount: formatAmount(el?.Amount / R),
+                            }));
+
+                        // Metal + Finding lines
+                        const sortedMetals = finalMetals
+                            ?.slice()
+                            ?.sort((a, b) => {
+                                const aG = a?.StockBarcode === e?.GroupJob ? 1 : 0;
+                                const bG = b?.StockBarcode === e?.GroupJob ? 1 : 0;
+                                if (aG !== bG) return bG - aG;
+                                const aP = a?.IsPrimaryMetal === 1 ? 1 : 0;
+                                const bP = b?.IsPrimaryMetal === 1 ? 1 : 0;
+                                if (aP !== bP) return bP - aP;
+                                return 0;
+                            });
+
+                        const metalLines = [];
+                        sortedMetals?.forEach((el) => {
+                            metalLines.push({
+                                q: `${el?.ShapeName} ${el?.QualityName}`,
+                                net:
+                                    el?.IsPrimaryMetal == 1
+                                        ? (
+                                            el?.Weight - e?.LossWt -
+                                            (evn == "RkcgUHVyY2hhc2U=" ? e?.totals?.finding?.Wt : 0) -
+                                            (evn == "RkcgUHVyY2hhc2U=" ? e?.totals?.metal?.IsNotPrimaryMetalWt : 0)
+                                        )?.toFixed(3)
+                                        : el?.Weight?.toFixed(3),
+                                pure: Number(((el?.Weight * el?.SizeName) / 100).toFixed(3)).toFixed(3),
+                                loss: el?.IsPrimaryMetal == 1 ? el?.LossWt?.toFixed(2) : "",
+                                rate: el?.Rate?.toFixed(2),
+                                amount: (el?.Amount / R)?.toFixed(2),
+                            });
+                        });
+                        const primaryRate = e?.metal?.filter((m) => m?.IsPrimaryMetal === 1)[0]?.Rate;
+                        finalFindings?.forEach((data) => {
+                            metalLines.push({
+                                q: e?.GroupJob !== "" ? "FINDING ACCESSORIES" : "F:" + data?.FindingTypename + " " + data?.QualityName,
+                                net: data?.Wt?.toFixed(3),
+                                pure: Number(((data?.Weight * data?.SizeName) / 100).toFixed(3)).toFixed(3),
+                                loss: "",
+                                rate: e?.GroupJob !== "" ? primaryRate?.toFixed(2) : data?.Rate?.toFixed(2),
+                                amount:
+                                    e?.GroupJob !== ""
+                                        ? ((primaryRate * (parseFloat(data?.Wt) || 0)) / R)?.toFixed(2)
+                                        : (data?.Amount / R)?.toFixed(2),
+                            });
+                        });
+
+                        // Stone & Misc lines
+                        const stoneLines = [];
+                        colorstonedata?.forEach((el) => {
+                            stoneLines.push({
+                                code: `${el?.IsSolGem === 1 ? "G:" : ""}${el?.ShapeName}`,
+                                size: el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName,
+                                pcs: el?.Pcs,
+                                wt: el?.Wt?.toFixed(3),
+                                rate:
+                                    formatAmount(((el?.Amount / (el?.isRateOnPcs == "1" ? el?.Pcs : el?.Wt)) / R)?.toFixed(2)) +
+                                    (el?.isRateOnPcs == "1" ? "/PC" : ""),
+                                amount: formatAmount(el?.Amount / R),
+                            });
+                        });
+                        miscdata?.forEach((el) => {
+                            stoneLines.push({
+                                code: `${el?.ShapeName?.length !== 0 ? "M : " : ""}${el?.ShapeName}`,
+                                size: el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName,
+                                pcs: el?.Pcs,
+                                wt: el?.Wt?.toFixed(3),
+                                rate:
+                                    formatAmount(((el?.Amount / (el?.isRateOnPcs == "1" ? el?.Pcs : el?.Wt)) / R)?.toFixed(2)) +
+                                    (el?.isRateOnPcs == "1" ? "/PC" : ""),
+                                amount: formatAmount(el?.Amount / R),
+                            });
+                        });
+
+                        // Labour lines
+                        const labourLines = [];
+                        if (e?.GroupJob !== "") {
+                            result?.labour
+                                ?.filter((el) => el?.GroupjobNo === e?.GroupJob)
+                                ?.forEach((el) =>
+                                    labourLines.push({
+                                        name: el?.name,
+                                        rate: formatAmount(el?.MakingUnit),
+                                        amount: formatAmount(el?.MakingCharge / R, 2),
+                                    })
+                                );
+                        } else {
+                            labourRows.forEach((row) => {
+                                if (row.rate !== 0) {
+                                    labourLines.push({
+                                        name: "Labour",
+                                        rate: formatAmount(row.rate),
+                                        amount: formatAmount(row.amount / R, 2),
+                                    });
+                                }
+                            });
+                        }
+                        e?.other_details_array?.forEach((ele) =>
+                            labourLines.push({ name: ele?.label, rate: "", amount: ele?.value })
+                        );
+                        [e?.misc_1List, e?.misc_2List, e?.misc_3List].forEach((list) =>
+                            list?.forEach((ele) => {
+                                if (ele?.Amount !== 0) {
+                                    labourLines.push({ name: ele?.ShapeName, rate: "", amount: formatAmount(ele?.Amount / R) });
+                                }
+                            })
+                        );
+                        if (e?.totals?.diamonds?.SettingAmount + e?.totals?.colorstone?.SettingAmount !== 0) {
+                            labourLines.push({
+                                name: "Setting",
+                                rate: "",
+                                amount: formatAmount((e?.totals?.diamonds?.SettingAmount + e?.totals?.colorstone?.SettingAmount) / R),
+                            });
+                        }
+                        if (e?.totals?.finding?.SettingAmount !== 0) {
+                            labourLines.push({
+                                name: "Labour",
+                                rate: formatAmount(e?.totals?.finding?.SettingRate),
+                                amount: formatAmount(e?.totals?.finding?.SettingAmount / R),
+                            });
+                        }
+                        if (e?.TotalDiamondHandling !== 0) {
+                            labourLines.push({ name: "Handling", rate: "", amount: formatAmount(e?.TotalDiamondHandling / R) });
+                        }
+
+                        const totalAmtJob = (e?.UnitCost + e?.CustomDuty_Amount) / R;
+                        const tb = { ...cellB, ...bgColor };
+
+                        return (
+                            <React.Fragment key={i}>
+                                {/* ---- detail row ---- */}
+                                <tr>
+                                    <td rowSpan={2} style={{ ...cellB, ...center }}>{i + 1}</td>
+
+                                    <td rowSpan={2} style={{ ...cellB, ...wrap }}>
+                                        <div>{e?.designno} &nbsp;&nbsp; {e?.GroupJob !== "" ? e?.GroupJob : e?.SrJobno}</div>
+                                        <div style={right}>{e?.MetalColor}</div>
+                                        {imgFlag && e?.DesignImage ? (
+                                            <div style={center}>
+                                                <img src={e?.DesignImage} alt="design" width="80" height="80" onError={(ev) => handleImageError(ev)} />
+                                            </div>
+                                        ) : null}
+                                        {e?.Categoryname !== "" && <div style={{ ...center, ...bold }}>{e?.Categoryname}</div>}
+                                        {e?.CertificateNo !== "" && <div style={center}>Certificate# : <b>{e?.CertificateNo}</b></div>}
+                                        {e?.HUID !== "" && <div style={center}>HUID : <b>{e?.HUID}</b></div>}
+                                        {e?.PO !== "" && <div style={{ ...center, ...bold }}>PO : {e?.PO}</div>}
+                                        {e?.Tunch !== "" && <div style={center}>Tunch : <b>{e?.Tunch?.toFixed(3)}</b></div>}
+                                        {e?.lineid !== "" && <div style={center}>line id : <b>{e?.lineid}</b></div>}
+                                        {e?.Size !== "" && <div style={center}>Size : {e?.Size}</div>}
+                                        {e?.grosswt !== "" && <div style={{ ...center, ...bold }}>{e?.grosswt?.toFixed(3)} gm Gross</div>}
+                                    </td>
+
+                                    {/* Diamond */}
+                                    <td style={{ ...cellB, ...wrap }}><Stack lines={diaLines} field="code" /></td>
+                                    {sizeFlag && <td style={{ ...cellB, ...center }}><Stack lines={diaLines} field="size" /></td>}
+                                    <td style={{ ...cellB, ...right }}><Stack lines={diaLines} field="pcs" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={diaLines} field="wt" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={diaLines} field="rate" /></td>
+                                    <td style={{ ...cellB, ...right, ...bold }}><Stack lines={diaLines} field="amount" /></td>
+
+                                    {/* Metal */}
+                                    <td style={{ ...cellB, ...wrap }}>
+                                        <Stack lines={metalLines} field="q" />
+                                        {e?.JobRemark !== "" && (
+                                            <>
+                                                <div>Remark :</div>
+                                                <div style={bold}>{e?.JobRemark}</div>
+                                            </>
+                                        )}
+                                    </td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="net" /></td>
+                                    {metalLossFlag && <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="pure" /></td>}
+                                    <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="loss" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="rate" /></td>
+                                    <td style={{ ...cellB, ...right, ...bold }}><Stack lines={metalLines} field="amount" /></td>
+
+                                    {/* Stone & Misc */}
+                                    <td style={{ ...cellB, ...wrap }}><Stack lines={stoneLines} field="code" /></td>
+                                    {sizeFlag && <td style={{ ...cellB, ...center }}><Stack lines={stoneLines} field="size" /></td>}
+                                    <td style={{ ...cellB, ...right }}><Stack lines={stoneLines} field="pcs" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={stoneLines} field="wt" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={stoneLines} field="rate" /></td>
+                                    <td style={{ ...cellB, ...right, ...bold }}><Stack lines={stoneLines} field="amount" /></td>
+
+                                    {/* Labour */}
+                                    <td style={{ ...cellB, ...wrap }}><Stack lines={labourLines} field="name" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={labourLines} field="rate" /></td>
+                                    <td style={{ ...cellB, ...right }}><Stack lines={labourLines} field="amount" /></td>
+
+                                    {duty && <td style={{ ...cellB, ...right, ...bold }}>{formatAmount(e?.CustomDuty_Amount)}</td>}
+
+                                    {discountflag && (
+                                        <td style={{ ...cellB, ...right }}>
+                                            {e?.DiscountAmt > 0 ? (
+                                                <>
+                                                    {discountDisplay.map((d, k) => (
+                                                        <div key={k}><b>{d.label}</b>: {d.value}</div>
+                                                    ))}
+                                                    <div>{formatAmount(e?.DiscountAmt)}</div>
+                                                </>
+                                            ) : NB}
+                                        </td>
+                                    )}
+
+                                    <td style={{ ...cellB, ...right, ...bold }}>{formatAmount(totalAmtJob)}</td>
+                                </tr>
+
+                                {/* ---- per job total row ---- */}
+                                <tr>
+                                    {/* Diamond totals */}
+                                    <td style={tb}>{NB}</td>
+                                    {sizeFlag && <td style={tb}>{NB}</td>}
+                                    <td style={{ ...tb, ...right, ...bold }}>{e?.totals?.diamonds?.Pcs !== 0 ? e?.totals?.diamonds?.Pcs : NB}</td>
+                                    <td style={{ ...tb, ...right, ...bold }}>{e?.totals?.diamonds?.Wt !== 0 ? e?.totals?.diamonds?.Wt?.toFixed(3) : NB}</td>
+                                    <td style={tb}>{NB}</td>
+                                    <td style={{ ...tb, ...right, ...bold }}>{e?.totals?.diamonds?.Amount !== 0 ? amt(e?.totals?.diamonds?.Amount) : "0.00"}</td>
+
+                                    {/* Metal totals */}
+                                    <td style={tb}>{NB}</td>
+                                    <td style={{ ...tb, ...right, ...bold }}>{e?.NetWt !== 0 ? e?.NetWt?.toFixed(3) : NB}</td>
+                                    {metalLossFlag && <td style={tb}>{NB}</td>}
+                                    <td style={{ ...tb, ...right, ...bold }}>{e?.LossWt !== 0 ? e?.LossWt?.toFixed(3) : NB}</td>
+                                    <td style={tb}>{NB}</td>
+                                    <td style={{ ...tb, ...right, ...bold }}>
+                                        {e?.totals?.metal?.Amount !== 0 ? amt(e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) : NB}
+                                    </td>
+
+                                    {/* Stone totals */}
+                                    <td style={tb}>{NB}</td>
+                                    {sizeFlag && <td style={tb}>{NB}</td>}
+                                    <td style={{ ...tb, ...right, ...bold }}>
+                                        {e?.totals?.misc?.IsHSCODE_0_pcs + e?.totals?.colorstone?.Pcs !== 0
+                                            ? e?.totals?.misc?.IsHSCODE_0_pcs + e?.totals?.colorstone?.Pcs
+                                            : NB}
+                                    </td>
+                                    <td style={{ ...tb, ...right, ...bold }}>
+                                        {e?.totals?.misc?.IsHSCODE_0_wt + e?.totals?.colorstone?.Wt !== 0
+                                            ? (e?.totals?.colorstone?.Wt + e?.totals?.misc?.IsHSCODE_0_wt)?.toFixed(3)
+                                            : NB}
+                                    </td>
+                                    <td style={tb}>{NB}</td>
+                                    <td style={{ ...tb, ...right, ...bold }}>
+                                        {e?.totals?.misc?.IsHSCODE_0_amount + e?.totals?.colorstone?.Amount !== 0
+                                            ? amt(e?.totals?.misc?.IsHSCODE_0_amount + e?.totals?.colorstone?.Amount)
+                                            : "0.00"}
+                                    </td>
+
+                                    {/* Labour total */}
+                                    <td style={tb}>{NB}</td>
+                                    <td style={tb}>{NB}</td>
+                                    <td style={{ ...tb, ...right, ...bold }}>{extraCharge !== 0 ? formatAmount(finalAmount) : NB}</td>
+
+                                    {duty && <td style={{ ...tb, ...right, ...bold }}>{formatAmount(e?.CustomDuty_Amount)}</td>}
+                                    {discountflag && <td style={{ ...tb, ...right, ...bold }}>{formatAmount(e?.DiscountAmt / R)}</td>}
+                                    <td style={{ ...tb, ...right, ...bold }}>{formatAmount(totalAmtJob)}</td>
+                                </tr>
+                            </React.Fragment>
+                        );
+                    })}
+
+                    {/* ---------- Main total ---------- */}
+                    <tr>
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead, ...center, ...bold }}>Total</td>
+
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        {sizeFlag && <td style={{ ...cellB, ...bgHead }}>{NB}</td>}
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{result?.mainTotal?.diamonds?.Pcs}</td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{result?.mainTotal?.diamonds?.Wt?.toFixed(3)}</td>
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{amt(result?.mainTotal?.diamonds?.Amount)}</td>
+
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{result?.mainTotal?.NetWt?.toFixed(3)}</td>
+                        {metalLossFlag && <td style={{ ...cellB, ...bgHead }}>{NB}</td>}
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+                            {amt(result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount)}
+                        </td>
+
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        {sizeFlag && <td style={{ ...cellB, ...bgHead }}>{NB}</td>}
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+                            {result?.mainTotal?.colorstone?.Pcs + result?.mainTotal?.misc?.IsHSCODE_0_pcs}
+                        </td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+                            {(result?.mainTotal?.colorstone?.Wt + result?.mainTotal?.misc?.IsHSCODE_0_wt)?.toFixed(3)}
+                        </td>
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+                            {amt(result?.mainTotal?.misc?.IsHSCODE_0_amount + result?.mainTotal?.colorstone?.Amount)}
+                        </td>
+
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{formatAmount(GrandfinalAmount)}</td>
+
+                        {duty && <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{formatAmount(TotalDuty, 2)}</td>}
+                        {discountflag && <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{amt(result?.mainTotal?.DiscountAmt)}</td>}
+                        <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+                            {amt(result?.mainTotal?.TotalAmount + result?.mainTotal?.DiscountAmt)}
+                        </td>
+                    </tr>
+
+                    {/* ---------- Taxes & grand total ---------- */}
+                    <tr>
+                        <td colSpan={N - 5} style={{ borderLeft: B, verticalAlign: "top" }}>
+                            {result?.header?.PrintRemark ? (
+                                <>
+                                    <b>Remarks: </b>
+                                    <span dangerouslySetInnerHTML={{ __html: result?.header?.PrintRemark }} />
+                                </>
+                            ) : NB}
+                        </td>
+                        <td colSpan={3} style={right}>{result?.mainTotal?.DiscountAmt !== 0 ? "Total Discount" : NB}</td>
+                        <td colSpan={2} style={{ ...right, borderRight: B }}>
+                            {result?.mainTotal?.DiscountAmt !== 0 ? amt(result?.mainTotal?.DiscountAmt) : NB}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colSpan={N - 5} style={{ borderLeft: B }}>{NB}</td>
+                        <td colSpan={3} style={right}>Total Amount</td>
+                        <td colSpan={2} style={{ ...right, borderRight: B }}>{amt(result?.mainTotal?.TotalAmount)}</td>
+                    </tr>
+                    {result?.allTaxes?.map((t, i) => (
+                        <tr key={i}>
+                            <td colSpan={N - 5} style={{ borderLeft: B }}>{NB}</td>
+                            <td colSpan={3} style={right}>{t?.name} @ {t?.per}</td>
+                            <td colSpan={2} style={{ ...right, borderRight: B }}>{formatAmount(t?.amount)}</td>
+                        </tr>
+                    ))}
+                    <tr>
+                        <td colSpan={N - 5} style={{ borderLeft: B }}>{NB}</td>
+                        <td colSpan={3} style={right}>
+                            {result?.header?.AddLess > 0 ? "Add" : result?.header?.AddLess < 0 ? "Less" : NB}
+                        </td>
+                        <td colSpan={2} style={{ ...right, borderRight: B }}>
+                            {result?.header?.AddLess !== 0 ? amt(result?.header?.AddLess) : NB}
+                        </td>
+                    </tr>
+                    {result?.header?.FreightCharges !== 0 && (
+                        <tr>
+                            <td colSpan={N - 5} style={{ borderLeft: B }}>{NB}</td>
+                            <td colSpan={3} style={right}>{result?.header?.ModeOfDel || NB}</td>
+                            <td colSpan={2} style={{ ...right, borderRight: B }}>{amt(result?.header?.FreightCharges)}</td>
+                        </tr>
+                    )}
+                    <tr>
+                        <td colSpan={N - 5} style={{ borderLeft: B, borderBottom: B }}>{NB}</td>
+                        <td colSpan={3} style={{ ...right, ...bold, borderBottom: B }}>Final Amount</td>
+                        <td colSpan={2} style={{ ...right, ...bold, borderRight: B, borderBottom: B }}>
+                            {formatAmount(
+                                (result?.mainTotal?.TotalAmount + result?.header?.AddLess + result?.header?.FreightCharges) / R +
+                                result?.allTaxesTotal
+                            )}
+                        </td>
+                    </tr>
+
+                    <tr><td colSpan={N}>{NB}</td></tr>
+
+                    {/* ---------- Summary block ---------- */}
+                    <tr>
+                        <td colSpan={8} style={{ ...cellB, ...bgColor, ...center, ...bold }}>SUMMARY</td>
+                        <td colSpan={5} style={{ ...cellB, ...bgColor, ...center, ...bold }}>Diamond Detail</td>
+                        <td colSpan={3} style={{ ...cellB, ...bgColor, ...center, ...bold }}>OTHER DETAILS</td>
+                        {bankFlag ? (
+                            <td colSpan={restSpan} style={{ ...cellB, ...bgColor, ...center, ...bold }}>Bank Details</td>
+                        ) : (
+                            <td colSpan={restSpan}>{NB}</td>
+                        )}
+                    </tr>
+                    {Array.from({ length: sumRows }).map((_, k) => {
+                        const w = weights[k];
+                        const a = amounts[k];
+                        const d = diaList[k];
+                        const o = otherList[k];
+                        const bk = bankList[k];
+                        return (
+                            <tr key={k}>
+                                <td colSpan={2} style={{ borderLeft: B, ...bold }}>{w ? w.l : NB}</td>
+                                <td colSpan={2} style={{ ...right, borderRight: B }}>{w ? w.v : NB}</td>
+                                <td colSpan={2} style={bold}>{a ? a.l : NB}</td>
+                                <td colSpan={2} style={{ ...right, borderRight: B }}>{a ? a.v : NB}</td>
+                                <td colSpan={3} style={bold}>{d ? d.l : NB}</td>
+                                <td colSpan={2} style={{ ...right, borderRight: B }}>{d ? d.v : NB}</td>
+                                <td colSpan={2} style={bold}>{o ? o.l : NB}</td>
+                                <td colSpan={1} style={{ ...right, borderRight: B }}>{o ? o.v : NB}</td>
+                                {bankFlag ? (
+                                    <td colSpan={restSpan} style={{ borderRight: B }}>{bk ? bk : NB}</td>
+                                ) : (
+                                    <td colSpan={restSpan}>{NB}</td>
+                                )}
+                            </tr>
+                        );
+                    })}
+                    <tr>
+                        <td colSpan={4} style={{ ...cellB, ...bgColor }}>{NB}</td>
+                        <td colSpan={2} style={{ borderTop: B, borderBottom: B, ...bgColor, ...bold }}>TOTAL</td>
+                        <td colSpan={2} style={{ borderTop: B, borderBottom: B, borderRight: B, ...bgColor, ...right, ...bold }}>
+                            {grandTotalText}
+                        </td>
+                        <td colSpan={5} style={{ ...cellB, ...bgColor }}>{NB}</td>
+                        <td colSpan={3} style={{ ...cellB, ...bgColor }}>{NB}</td>
+                        {bankFlag ? (
+                            <td colSpan={restSpan} style={{ ...cellB, ...bgColor }}>{NB}</td>
+                        ) : (
+                            <td colSpan={restSpan}>{NB}</td>
+                        )}
+                    </tr>
+
+                    {/* ---------- Terms ---------- */}
+                    {result?.header?.SalesRepPolicyTermsDescription !== "" && termsFlag && (
+                        <>
+                            <tr><td colSpan={N} style={bold}>TERMS INCLUDED:</td></tr>
+                            <tr>
+                                <td
+                                    colSpan={N}
+                                    style={{ verticalAlign: "top", ...wrap }}
+                                    dangerouslySetInnerHTML={{ __html: result?.header?.SalesRepPolicyTermsDescription }}
+                                />
+                            </tr>
+                        </>
+                    )}
+
+                    {/* ---------- Metal type summary + Created / Checked ---------- */}
+                    <tr>
+                        {summarFlag && (
+                            <>
+                                <td colSpan={3} style={{ ...cellB, ...bgColor, ...bold }}>Metal Type</td>
+                                <td colSpan={3} style={{ ...cellB, ...bgColor, ...right, ...bold }}>Net Wt (gm)</td>
+                                <td colSpan={3} style={{ ...cellB, ...bgColor, ...right, ...bold }}>Metal Amount</td>
+                            </>
+                        )}
+                        <td
+                            colSpan={createdSpan}
+                            rowSpan={bottomRowSpan}
+                            style={{ ...cellB, verticalAlign: "bottom", ...center, fontStyle: "italic" }}
+                            height={60}
+                        >
+                            Created By
+                        </td>
+                        <td
+                            colSpan={checkedSpan}
+                            rowSpan={bottomRowSpan}
+                            style={{ ...cellB, verticalAlign: "bottom", ...center, fontStyle: "italic" }}
+                        >
+                            Checked By
+                        </td>
+                    </tr>
+                    {summarFlag &&
+                        sortedData.map((m, i) => (
+                            <tr key={i}>
+                                <td colSpan={3} style={cellB}>{m?.metalType}</td>
+                                <td colSpan={3} style={{ ...cellB, ...right }}>{fixedValues(m?.NetWt, 3)}</td>
+                                <td colSpan={3} style={{ ...cellB, ...right }}>{NumberWithCommas(m?.MetalAmount / R, 2)}</td>
+                            </tr>
+                        ))}
+                </tbody>
+            </table>
+        );
+    };
+
+    console.log("TCL: result", result)
 
     return (
         <>
@@ -1016,6 +1785,18 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className="container_pcls" >
                         {/* print btn and flag */}
                         <div className=" d-flex align-items-center justify-content-end my-5 whole_none_pcl3">
+                            <div className="px-2">
+                                <input
+                                    type="checkbox"
+                                    onChange={handleSizeFlag}
+                                    value={sizeFlag}
+                                    checked={sizeFlag}
+                                    id="sizeFlag"
+                                />
+                                <label htmlFor="sizeFlag" className="user-select-none mx-1">
+                                    Size
+                                </label>
+                            </div>
                             <div className="px-2">
                                 <input
                                     type="checkbox"
@@ -1049,7 +1830,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     id="metalLossFlag"
                                 />
                                 <label htmlFor="metalLossFlag" className="user-select-none mx-1">
-                                    Metal Loss
+                                    Metal Pure
                                 </label>
                             </div>
                             <div className="px-2">
@@ -1132,6 +1913,17 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             <div>
                                 <Button />
                             </div>
+
+                            {/* Excel export button (after Print button) */}
+                            <div className="ps-2">
+                                <button
+                                    type="button"
+                                    className="btn btn-success px-3 py-1"
+                                    onClick={handleExcelExport}
+                                >
+                                    Excel
+                                </button>
+                            </div>
                         </div>
 
                         {companyDetail && (
@@ -1211,18 +2003,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                     </p>
                                                 );
                                             })}
-
-                                            {/* {result?.header?.CustName !== "" && (<p className="lhDetailPrint1 pb-1">{result?.header?.CustName}</p>)}
-                 {result?.header?.customerstreet !== "" && (<p className="lhDetailPrint1 pb-1">{result?.header?.customerstreet}</p>)}
-                 <p className="lhDetailPrint1 pb-1">
-                   {result?.header?.customercity} {result?.header?.State}
-                 </p>
-                 <p className="lhDetailPrint1 pb-1">
-                   {result?.header?.CompanyCountry}{result?.header?.PinCode !== "" && `- ${result?.header?.PinCode}`}
-                 </p>
-                 <p className="lhDetailPrint1 pb-1">
-                   {result?.header?.customermobileno !== "" && ( `Mobile No : ${result?.header?.customermobileno}` )}
-                 </p> */}
                                         </div>
 
                                     )}
@@ -1282,9 +2062,13 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         <div className="dcol1_pcls centerall_pcls bright_pcls">
                                             Code
                                         </div>
-                                        <div className="dcol3_5_pcls centerall_pcls bright_pcls">
-                                            Size
-                                        </div>
+
+                                        {sizeFlag && (
+
+                                            <div className="dcol3_5_pcls centerall_pcls bright_pcls">
+                                                Size
+                                            </div>
+                                        )}
 
                                         <div className="dcol3_pcls centerall_pcls bright_pcls">
                                             Pcs
@@ -1305,17 +2089,17 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         <div className="mcol1_pcls centerall_pcls bright_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                             Quality
                                         </div>
-                                        {/* <div className="mcol1_pcls centerall_pcls bright_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
-                                            Gwt
-                                        </div> */}
                                         <div className="mcol1_pcls centerall_pcls bright_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                             Net
                                         </div>
                                         {metalLossFlag && (
                                             <div className="mcol1_pcls centerall_pcls bright_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
-                                                Loss
+                                                Pure
                                             </div>
                                         )}
+                                        <div className="mcol1_pcls centerall_pcls bright_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
+                                            Loss
+                                        </div>
 
                                         <div className="mcol1_pcls centerall_pcls bright_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                             Rate
@@ -1331,9 +2115,13 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         <div className="dcol1_pcls centerall_pcls bright_pcls">
                                             Code
                                         </div>
-                                        <div className="dcol3_5_pcls centerall_pcls bright_pcls">
-                                            Size
-                                        </div>
+                                        {sizeFlag && (
+                                            <div className="dcol3_5_pcls centerall_pcls bright_pcls">
+                                                Size
+                                            </div>
+
+                                        )}
+
 
                                         <div className="dcol3_pcls centerall_pcls bright_pcls">
                                             Pcs
@@ -1406,10 +2194,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 const labourTotal = labourRows.reduce((sum, row) => sum + (row.amount || 0), 0);
 
                                 console.log("TCL: labourTotal", labourTotal)
-                                // const labourTotal = e?.GroupJob !== ""
-                                // ? (result?.labour?.filter((el) => el?.GroupjobNo === e?.GroupJob)
-                                //   ?.reduce((sum, item) => sum + (item.MakingCharge || 0), 0) || 0)
-                                // : 0;
+
 
                                 const extraCharge =
                                     (e?.OtherCharges || 0) +
@@ -1425,26 +2210,12 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             ? (e?.MaKingCharge_Unit || 0) *
                                             ((e?.totals?.metal?.Wt || 0))
                                             :
-                                            // e?.MakingChargeOnid === 4
-                                            //   ? (e?.MaKingCharge_Unit || 0)
-                                            //   : (e?.MaKingCharge_Unit || 0) *
-                                            //   (e?.totals?.metal?.Wt || 0)
                                             labourTotal
                                     );
 
                                 const finalAmount =
                                     extraCharge / (result?.header?.CurrencyExchRate || 1);
 
-                                // const discountDisplay = discountCriteria
-                                //     .filter(({ key }) => e?.[key] > 0)
-                                //     .map(({ key, isAmountKey, label, disAmount }) => {
-                                //         const num = Number(e[key]);
-                                //         const am = Number(e[disAmount])
-                                //         const decimals = e[isAmountKey] === 1 ? 3 : 2;
-                                //         const val = num.toFixed(decimals);
-                                //         return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${(val / result?.header?.CurrencyExchRate)?.toFixed(2)} @${label} Amount`;
-                                //     })
-                                //     .join(', ');
                                 const discountDisplay = discountCriteria
                                     .filter(({ key }) => e?.[key] > 0)
                                     .map(({ key, isAmountKey, label, disAmount }) => {
@@ -1532,11 +2303,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                         PO : {e?.PO}
                                                     </div>
                                                 )}
-                                                {/* {e?.lineid !== "" && (
-                          <div className="centerall_pcls w-100 text-break">
-                            {e?.lineid}
-                          </div>
-                        )} */}
                                                 {e?.Tunch !== "" && (
                                                     <div className="centerall_pcls w-100 text-break">
                                                         Tunch : {" "}
@@ -1604,10 +2370,13 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                     {el?.MaterialTypeName?.slice(0, 3)} {el?.Shape_Code}  {el?.Quality_Code} {el?.Color_Code}
                                                                 </div>
 
+                                                                {sizeFlag && (
 
-                                                                <div className="dcol3_5_pcls end_pcls pdr_pcls" style={{ justifyContent: "center" }}>
-                                                                    {el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName}
-                                                                </div>
+                                                                    <div className="dcol3_5_pcls end_pcls pdr_pcls" style={{ justifyContent: "center" }}>
+                                                                        {el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName}
+                                                                    </div>
+                                                                )}
+
 
 
 
@@ -1620,8 +2389,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                 </div>
 
                                                                 <div className="dcol5_pcls end_pcls pdr_pcls" style={{ textAlign: "right" }}>
-                                                                    {formatAmount(((el?.Amount / el?.Wt) / result?.header?.CurrencyExchRate)?.toFixed(2))}
-                                                                    {/* {formatAmount((el?.Rate)?.toFixed(2))} */}
+                                                                    {formatAmount(((el?.Amount / (el?.isRateOnPcs == "1" ? el?.Pcs : el?.Wt)) / result?.header?.CurrencyExchRate)?.toFixed(2))}{el?.isRateOnPcs == "1" ? "/PC" : ""}
                                                                 </div>
 
                                                                 <div className="dcol6_pcls end_pcls pdr_pcls fw-bold">
@@ -1690,32 +2458,27 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                     <div className="mcol1_pcls spbrWord start_center_pcls pdl_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                                                         {el?.ShapeName} {el?.QualityName}
                                                                     </div>
-                                                                    {/* <div className="mcol2_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
-                                                                        {e?.GroupJob == "" ? el?.IsPrimaryMetal == 1 ? e?.grosswt?.toFixed(3) : "" : e?.GroupJob == el?.StockBarcode ? e?.grosswt?.toFixed(3) : ""}
-
-                                                                       
-                                                                    </div> */}
                                                                     <div className="mcol3_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                                                         {el?.IsPrimaryMetal == 1
                                                                             ? (
-                                                                                el?.Weight
+                                                                                el?.Weight - e?.LossWt - (evn == "RkcgUHVyY2hhc2U=" ? e?.totals?.finding?.Wt : 0) - (evn == "RkcgUHVyY2hhc2U=" ? e?.totals?.metal?.IsNotPrimaryMetalWt : 0)
                                                                             )?.toFixed(3)
                                                                             : (el?.Weight)?.toFixed(3)}
                                                                     </div>
 
                                                                     {metalLossFlag && (
                                                                         <div className="mcol3_pcls end_pcls pdr_pcls " style={{ width: metalLossFlag ? "20%" : "25%" }}>
-                                                                            {/* {el?.IsPrimaryMetal == 1 ? fixedValues(e?.LossWt, 3) : ""} */}
-                                                                            {e?.LossWt > 0 && (
-                                                                                <>
-                                                                                    {el?.IsPrimaryMetal == 1 ? e?.LossPer + "%" : ""} <br />
-                                                                                    {el?.IsPrimaryMetal == 1 ? e?.LossWt?.toFixed(3) : ""}
-                                                                                </>
-                                                                            )}
+                                                                            {(
+                                                                                Number(((el.Weight * el?.SizeName) / 100).toFixed(3))
+                                                                            ).toFixed(3)}
 
 
                                                                         </div>
                                                                     )}
+                                                                    <div className="mcol4_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
+                                                                        {el?.IsPrimaryMetal == 1 ? el?.LossWt?.toFixed(2) : ""}
+
+                                                                    </div>
 
                                                                     <div className="mcol4_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                                                         {el?.Rate?.toFixed(2)}
@@ -1765,10 +2528,16 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                                 justifyContent: "flex-end",
                                                                             }}
                                                                         >
-
+                                                                            {(
+                                                                                Number(((data.Weight * data?.SizeName) / 100).toFixed(3))
+                                                                            ).toFixed(3)}
 
                                                                         </div>
                                                                     )}
+                                                                    <div className="mcol4_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
+
+
+                                                                    </div>
                                                                     <div
                                                                         style={{
                                                                             width: metalLossFlag ? "20%" : "25%",
@@ -1808,29 +2577,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                         ))}
                                                     </div>
 
-                                                    {/* Loss */}
-                                                    {/* {e?.LossWt !== 0 && (
-                          <div className="d-flex w-100 pt-1">
-                            <div className="mcol1_pcls start_center_pcls pdl_pcls" style={{ width: "15%" }}>
-                              Loss
-                            </div>
-                            <div className="mcol2_pcls end_pcls pdr_pcls" style={{ width: "22%" }}>
-                              {e?.LossPer?.toFixed(3)} %
-                            </div>
-                            <div className="mcol3_pcls end_pcls pdr_pcls">
-                              {e?.LossWt?.toFixed(3)}
-                            </div>
-                            <div className="mcol4_pcls end_pcls pdr_pcls">
-                              {e?.metal_rate?.toFixed(2)}
-                            </div>
-                            <div className="mcol5_pcls end_pcls pdr_pcls fw-bold">
-                              {
-                                e?.LossAmt?.toFixed(2) // / result?.header?.CurrencyExchRate 10/11/2025
-                              }
-                            </div>
-                          </div>
-                        )} */}
-
                                                     {/* Remark */}
                                                     {e?.JobRemark !== "" && (
                                                         <div className=" w-100 pt-2">
@@ -1847,19 +2593,21 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 {/* Per Job Total */}
                                                 <div className="d-flex w-100 btop_pcls bg_pcls fw-bold">
                                                     <div className="mcol1_pcls " style={{ width: metalLossFlag ? "20%" : "25%" }}>&nbsp;</div>
-                                                    {/* <div className="mcol2_pcls end_pcls pdr_pcls">
-                                                        {e?.grosswt !== 0 && e?.grosswt?.toFixed(3)}
-                                                    </div> */}
                                                     <div className="mcol3_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                                         {e?.NetWt !== 0 &&
                                                             (e?.NetWt)?.toFixed(3)}
                                                     </div>
                                                     {metalLossFlag && (
                                                         <div className="mcol3_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
-                                                            {e?.LossWt !== 0 &&
-                                                                (e?.LossWt)?.toFixed(3)}
+                                                            
+
                                                         </div>
                                                     )}
+                                                    <div className="mcol3_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
+                                                        {e?.LossWt !== 0 &&
+                                                            (e?.LossWt)?.toFixed(3)}
+                                                    </div>
+
                                                     <div className="mcol3_pcls end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
 
                                                     </div>
@@ -1892,9 +2640,14 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                     {el?.IsSolGem === 1 ? "G:" : ""}
                                                                     {el?.ShapeName}
                                                                 </div>
-                                                                <div className="dcol3_5_pcls end_pcls pdr_pcls" style={{ justifyContent: "center" }}>
-                                                                    {el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName}
-                                                                </div>
+
+                                                                {sizeFlag && (
+                                                                    <div className="dcol3_5_pcls end_pcls pdr_pcls" style={{ justifyContent: "center" }}>
+                                                                        {el?.SizeName === "Custom" ? "C:" + el?.CustomSize : el?.SizeName}
+                                                                    </div>
+
+                                                                )}
+
 
                                                                 <div className="dcol3_pcls end_pcls pdr_pcls">
                                                                     {el?.Pcs}
@@ -1903,8 +2656,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                     {el?.Wt?.toFixed(3)}
                                                                 </div>
                                                                 <div className="dcol5_pcls end_pcls pdr_pcls">
-                                                                    {formatAmount(((el?.Amount / el?.Wt) / result?.header?.CurrencyExchRate)?.toFixed(2))}
-                                                                    {/* {formatAmount((el?.Rate)?.toFixed(2))} */}
+                                                                    {formatAmount(((el?.Amount / (el?.isRateOnPcs == "1" ? el?.Pcs : el?.Wt)) / result?.header?.CurrencyExchRate)?.toFixed(2))}{el?.isRateOnPcs == "1" ? "/PC" : ""}
                                                                 </div>
                                                                 <div className="dcol6_pcls end_pcls pdr_pcls fw-bold">
                                                                     {formatAmount(
@@ -1934,8 +2686,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                                     {el?.Wt?.toFixed(3)}
                                                                 </div>
                                                                 <div className="dcol5_pcls end_pcls pdr_pcls">
-                                                                    {/* {formatAmount((el?.Amount/el?.Wt)?.toFixed(2))} */}
-                                                                    {formatAmount((el?.Rate)?.toFixed(2))}
+                                                                    {formatAmount(((el?.Amount / (el?.isRateOnPcs == "1" ? el?.Pcs : el?.Wt)) / result?.header?.CurrencyExchRate)?.toFixed(2))}{el?.isRateOnPcs == "1" ? "/PC" : ""}
                                                                 </div>
                                                                 <div className="dcol6_pcls end_pcls pdr_pcls fw-bold">
                                                                     {formatAmount(
@@ -1995,20 +2746,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                             </div>
                                                         ))
                                                     ) : (
-
-                                                        // <div className="d-flex w-100">
-                                                        //   <div className="lcol1_pcls start_center_pcls pdl_pcls">
-                                                        //     Labour
-                                                        //   </div>
-                                                        //   <div className="lcol1_pcls end_pcls pdr_pcls">
-                                                        //     {formatAmount(e?.MaKingCharge_Unit)}
-                                                        //   </div>
-                                                        //   <div className="lcol1_pcls end_pcls pdr_pcls">
-                                                        //     {/* {formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
-                                                        //     {formatAmount(e?.MakingAmount / result?.header?.CurrencyExchRate, 2)}
-                                                        //     {/* {e?.MakingChargeOnid==4 ? formatAmount(e?.MaKingCharge_Unit) : formatAmount(e?.MaKingCharge_Unit * e?.totals?.metal?.Wt ,2)} */}
-                                                        //   </div>
-                                                        // </div>
                                                         labourRows.map((row, idx) => (
                                                             row.rate !== 0 && (
                                                                 <div className="d-flex w-100" key={idx}>
@@ -2157,14 +2894,12 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 <div className="col65_pcls   d-flex flex-column justify-content-between bright_pcls">
                                                     <div className="start_pcls pdr_pcls fw-bold">
                                                         {formatAmount(
-                                                            // e?.TotalAmount / result?.header?.CurrencyExchRate
                                                             e?.CustomDuty_Amount
                                                         )}
                                                     </div>
                                                     <div className="start_pcls btop_pcls bg_pcls pdr_pcls fw-bold">
                                                         &nbsp;
                                                         {formatAmount(
-                                                            // e?.TotalAmount / result?.header?.CurrencyExchRate
                                                             e?.CustomDuty_Amount
                                                         )}
                                                     </div>
@@ -2199,7 +2934,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                     <div className="start_pcls btop_pcls bg_pcls pdr_pcls fw-bold">
                                                         &nbsp;
                                                         {formatAmount(
-                                                            // e?.TotalAmount / result?.header?.CurrencyExchRate
                                                             (e?.DiscountAmt) / result?.header?.CurrencyExchRate
                                                         )}
                                                     </div>
@@ -2215,7 +2949,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             <div className={duty ? "col7_pcls_duty   d-flex flex-column justify-content-between" : "col7_pcls   d-flex flex-column justify-content-between"} style={{ width: discountflag ? "5%" : "10%" }}>
                                                 <div className="start_pcls pdr_pcls fw-bold" style={{ height: "100%", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-end" }}>
                                                     {formatAmount(
-                                                        // e?.TotalAmount / result?.header?.CurrencyExchRate
                                                         (e?.UnitCost + e?.CustomDuty_Amount) / result?.header?.CurrencyExchRate
                                                     )}
 
@@ -2223,7 +2956,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 <div className="start_pcls btop_pcls bg_pcls pdr_pcls fw-bold">
                                                     &nbsp;
                                                     {formatAmount(
-                                                        // e?.TotalAmount / result?.header?.CurrencyExchRate
                                                         (e?.UnitCost + e?.CustomDuty_Amount) / result?.header?.CurrencyExchRate
                                                     )}
                                                 </div>
@@ -2231,50 +2963,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
 
                                         </div>
-
-                                        {/* {e?.DiscountAmt > 0 && (
-                                            <div
-                                                className="d-flex thead_pcls bbottom_pcls tb_fs_pcls"
-                                                style={{
-                                                    borderBottom: "1px solid black",
-                                                    borderLeft: "1px solid black",
-                                                    borderRight: "1px solid black",
-                                                }}
-                                            >
-                                                <div className="col1_pcls bright_pcls"></div>
-                                                <div className={duty ? "col2_pcls_duty centerall_pcls  bright_pcls" : "col2_pcls centerall_pcls  bright_pcls"}>
-
-                                                </div>
-                                                <div className={duty ? "col3_pcls_duty" : "col3_pcls bright_pcls"}>
-
-                                                </div>
-                                                <div className={duty ? "col4_pcls_duty" : "col4_pcls bright_pcls"}>
-                                                    <div className="d-flex w-100">
-
-                                                    </div>
-                                                </div>
-                                                <div className={duty ? "col5_pcls_duty" : "col5_pcls  bright_pcls"} style={{ wordBreak: "break-word" }}>
-
-                                                   
-                                                </div>
-                                                <div style={{ textAlign: "right" }} className={duty ? "col6_pcls_duty" : "col6_pcls bright_pcls"}>
-                                                    {(NumberWithCommas(e?.DiscountAmt / result?.header?.CurrencyExchRate, 2))}
-                                                </div>
-                                                {duty && (
-                                                    <div className="col65_pcls end_pcls pdr_pcls bright_pcls">
-                                                        {formatAmount(
-                                                            TotalDuty, 2
-                                                        )}
-                                                    </div>
-                                                )}
-                                                <div className={duty ? "col7_pcls_duty  end_pcls" : "col7_pcls end_pcls pdr_pcls"}>
-                                                    {formatAmount(
-                                                        (result?.mainTotal?.TotalAmount) /
-                                                        result?.header?.CurrencyExchRate
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )} */}
 
                                     </>
                                 );
@@ -2318,9 +3006,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 <div className={duty ? "col4_pcls_duty" : "col4_pcls bright_pcls"}>
                                     <div className="d-flex w-100">
                                         <div className="mcol1_pcls  " style={{ width: metalLossFlag ? "20%" : "25%" }}></div>
-                                        {/* <div className="mcol2_pcls end_pcls pdr_pcls ">
-                                            {result?.mainTotal?.grosswt?.toFixed(3)}
-                                        </div> */}
                                         <div className="mcol3_pcls end_pcls pdr_pcls " style={{ width: metalLossFlag ? "20%" : "25%" }}>
                                             {(
                                                 result?.mainTotal?.NetWt
@@ -2328,12 +3013,11 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         </div>
                                         {metalLossFlag && (
                                             <div className="mcol3_pcls end_pcls pdr_pcls " style={{ width: metalLossFlag ? "20%" : "25%" }}>
-                                                {(
-                                                    result?.mainTotal?.LossWt
-                                                )?.toFixed(3)}
                                             </div>
 
-                                        )}
+                                        )}<div className="mcol3_pcls end_pcls pdr_pcls " style={{ width: metalLossFlag ? "20%" : "25%" }}>
+
+                                        </div>
 
                                         <div className="end_pcls pdr_pcls" style={{ width: metalLossFlag ? "20%" : "25%" }}>
 
@@ -2366,8 +3050,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             style={{ width: "45%" }}
                                         >
                                             {formatAmount(
-                                                (result?.mainTotal?.misc?.IsHSCODE_0_amount +
-                                                    result?.mainTotal?.colorstone?.Amount) /
+                                                (result?.mainTotal?.misc?.IsHSCODE_0_amount + result?.mainTotal?.colorstone?.Amount) /
                                                 result?.header?.CurrencyExchRate
                                             )}
                                         </div>
@@ -2378,17 +3061,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         <div className="w-100 end_pcls pdr_pcls">
 
                                             {formatAmount(
-                                                // (
-                                                //   (result?.mainTotal?.OtherCharges || 0) +
-                                                //   (result?.mainTotal?.TotalDiamondHandling || 0) +
-                                                //   (result?.mainTotal?.diamonds?.SettingAmount || 0) +
-                                                //   (result?.mainTotal?.colorstone?.SettingAmount || 0) +
-                                                //   (result?.mainTotal?.finding?.SettingAmount || 0) +
-                                                //   (totalMakingAmount || 0) +
-                                                //   (result?.mainTotal?.misc?.IsHSCODE_1_amount || 0) +
-                                                //   (result?.mainTotal?.misc?.IsHSCODE_2_amount || 0) +
-                                                //   (result?.mainTotal?.misc?.IsHSCODE_3_amount || 0)
-                                                // ) / (result?.header?.CurrencyExchRate || 1)
                                                 GrandfinalAmount
                                             )}
                                         </div>
@@ -2567,9 +3239,14 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             </div>
                                             <div className="d-flex justify-content-between">
                                                 <p className="fw-bold px-1">NET WT</p>
-                                                {/* <p className="px-1"> {fixedValues(result?.mainTotal?.metal?.IsPrimaryMetalWt, 3)} gm</p> */}
                                                 <p className="px-1"> {fixedValues(result?.mainTotal?.NetWt, 3)} gm</p>
 
+                                            </div>
+                                            <div className="d-flex justify-content-between px-1">
+                                                <div className="fw-bold px-1">LOSSS WT</div>
+                                                <div className="px-1">
+                                                    {result?.mainTotal?.LossWt?.toFixed(3)} gm
+                                                </div>
                                             </div>
                                             <div className="d-flex justify-content-between">
                                                 <p className="fw-bold px-1">DIAMOND WT</p>
@@ -2664,7 +3341,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 <p className="fw-bold px-1">MISC</p>
                                                 <p className="px-1">
                                                     {" "}
-                                                    {/* {NumberWithCommas(result?.mainTotal?.miscChargesTotals, 2)} */}
                                                     {NumberWithCommas(result?.mainTotal?.misc?.Amount, 2)}
                                                 </p>
                                             </div>
@@ -2672,9 +3348,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 <p className="fw-bold px-1">MAKING</p>
                                                 <p className="px-1">
                                                     {" "}
-                                                    {/* {NumberWithCommas(summary?.makingAmount, 2)} */}
-                                                    {/* {NumberWithCommas(total?.labourAmount, 2)}
-                                       */}
                                                     {NumberWithCommas(totalMakingAmount, 2)}
                                                 </p>
                                             </div>
@@ -2683,7 +3356,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 <p className="fw-bold px-1">OTHER</p>
                                                 <p className="px-1">
                                                     {" "}
-                                                    {/* {NumberWithCommas(result?.mainTotal?.miscChargesTotals, 2)} */}
                                                     {NumberWithCommas(result?.mainTotal?.OtherCharges, 2)}
                                                 </p>
                                             </div>
@@ -2697,7 +3369,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             <div className="d-flex justify-content-between border-top  position-absolute w-100 border-bottom  bottom-0 totalLineDetailPrint1 lightGrey">
                                                 <p className="fw-bold px-1 pt-1">TOTAL</p>
                                                 <p className="px-1 pt-1">
-                                                    {/* {NumberWithCommas(total?.withDiscountTaxAmount, 2)} */}
                                                     {NumberWithCommas(
                                                         (result?.mainTotal?.TotalAmount +
                                                             result?.header?.AddLess +
@@ -2762,16 +3433,20 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 </div>
                                             );
                                         })}
-                                        <div className="d-flex border-start border-end " style={{ lineHeight: "1", padding: "0px 5px" }}>
-                                            <div className="col-6">
-                                                <p className="fw-bold">RATE IN 24KT</p>
+
+                                        {category.map((e, i) => {
+                                            return <div className="d-flex border-start border-end " style={{ lineHeight: "1", padding: "0px 5px" }}>
+                                                <div className="col-6">
+                                                    <p className="fw-bold">{e?.label}</p>
+                                                </div>
+                                                <div className="col-6">
+                                                    <p className="text-end">
+                                                        {NumberWithCommas(e?.value, 0)}
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="col-6">
-                                                <p className="text-end">
-                                                    {NumberWithCommas(result?.header?.MetalRate24K, 2)}
-                                                </p>
-                                            </div>
-                                        </div>
+                                        })}
+
                                     </div>
                                 </div>
 
@@ -2803,7 +3478,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                             {result?.header?.bankaddress}
                                                         </span>
                                                     </div>
-                                                    {/* <span>{headerData?.spaninCode}</span> */}
                                                     <div className="d-flex w-100">
                                                         <span className="fw-bold spwdth">Account Name</span>:
                                                         <span className="spwdth1 spbrWord" style={{ marginLeft: "5px" }}>
@@ -2827,9 +3501,6 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         </div>
                                     </div>
                                 )}
-
-
-
 
                                 {/* Signature */}
 
@@ -2903,15 +3574,20 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     </div>
                                 </div>
                             </div>
-
-
-
                         </div>
 
-
-
-
-
+                        {/* ===== Hidden Excel export table (not visible, not printed) ===== */}
+                        <div className="d-none">
+                            <ReactHTMLTableToExcel
+                                id="packinglist-xls-button"
+                                className="d-none"
+                                table="packinglist-table-to-xls"
+                                filename={`PackingList_${result?.header?.InvoiceNo}_${Date.now()}`}
+                                sheet="tablexls"
+                                buttonText="Download as XLS"
+                            />
+                            {renderExcelTable()}
+                        </div>
                     </div>
                 </div>
             ) : (
@@ -2924,4 +3600,4 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     );
 };
 
-export default PackingList3;
+export default PackingListOX;

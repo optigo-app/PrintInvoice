@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { CapitalizeWords, NumberWithCommas, apiCall, checkMsg, fixedValues, handleImageError, handlePrint, isObjectEmpty, taxGenrator } from '../../GlobalFunctions';
+import { CapitalizeWords, NumberWithCommas, apiCall, checkMsg, fixedValues, handleImageError, handlePrint, isObjectEmpty, taxGenrator,  mergeMetals,
+  mergeFindings,mergeFindingsIntoPrimaryMetal } from '../../GlobalFunctions';
 import "../../assets/css/prints/retailPrint1.css";
 import Loader from '../../components/Loader';
 import { ToWords } from 'to-words';
@@ -17,6 +18,8 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     const [taxes, setTaxes] = useState([]);
     const [finalD, setFinalD] = useState({});
     const [netWt, setNetWt] = useState(false);
+    const [diasCsMiscPcs, setDiasCsMiscPcs] = useState(false);
+    const [tunchFlag, setTunchFlag] = useState(true);
 
     const [resultArrayC, setResultArryC] = useState();
     let pName = atob(printName).toLowerCase();
@@ -328,12 +331,42 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     // console.log("total", total);
     console.log("finalD", finalD);
     // console.log("taxes", taxes);
+    const SUM_KEYS = ['Pcs', 'Wt', 'ServWt', 'Rate', 'Amount', 'FineWt', 'Weight', 'RMwt'];
 
+// Merges a list into ONE row. Returns a new array, never changes the original.
+const mergeList = (list, nameKey) => {
+    if (!Array.isArray(list) || list.length === 0) return list;
+
+    const merged = { ...list[0] };
+
+    SUM_KEYS.forEach((k) => {
+        merged[k] = list.reduce((sum, x) => sum + (Number(x[k]) || 0), 0);
+    });
+
+    merged[nameKey] = [...new Set(
+        list.map((x) => String(x[nameKey] ?? '').trim()).filter(Boolean)
+    )].join(', ');
+
+    return [merged];
+};
+   
     return (
         <>
             {loader ? <Loader /> : msg === "" ? <div className='container containerRetailPrint mt-5 pad_60_allPrint'>
                 {/* print button */}
                 <div className="d-flex w-100 justify-content-end align-items-baseline print_sec_sum4 no_break position-relative">
+                <div className="form-check pe-3 mb-0">
+                        <input className="form-check-input border-dark" type="checkbox" id='hsn' checked={tunchFlag} onChange={e => setTunchFlag(e.target.checked)} />
+                        <label className="form-check-label h6 mb-0 ratePara pt-1" htmlFor='hsn'>
+                            Tunch
+                        </label>
+                    </div>
+                <div className="form-check pe-3 mb-0">
+                        <input className="form-check-input border-dark" type="checkbox" id='diasCsMiscPcs' checked={diasCsMiscPcs} onChange={e => setDiasCsMiscPcs(e.target.checked)} />
+                        <label className="form-check-label h6 mb-0 ratePara pt-1" htmlFor='diasCsMiscPcs'>
+                            Dia Cs Misc
+                        </label>
+                    </div>
                     <div className="form-check pe-3 mb-0">
                         <input className="form-check-input border-dark" type="checkbox" id='NetLoss' checked={netWt} onChange={e => setNetWt(e.target.checked)} />
                         <label className="form-check-label h6 mb-0 ratePara pt-1" htmlFor='NetLoss'>
@@ -445,7 +478,7 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                 <p className='fw-bold'>Material</p>
                             </div>
                             <div className={`${styles.Qty} ${netWt ? "lossqtyRetailPrint" : ""} border-end d-flex justify-content-center align-items-center`}>
-                                <p className='fw-bold'>Qty</p>
+                                <p className='fw-bold'>Quality</p>
                             </div>
                             <div className={`${styles.Pcs} border-end d-flex justify-content-center align-items-center`}>
                                 <p className='fw-bold'>Pcs</p>
@@ -486,7 +519,22 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 </div>
 
                 {/* data */}
-                {dataFill.map((e, i) => {
+                {dataFill.map((item, i) => {
+                   const e = diasCsMiscPcs
+                   ? {
+                       ...item,
+                       diamonds:   mergeList(item.diamonds,   'QualityName'),
+                       colorstone: mergeList(item.colorstone, 'QualityName'),
+                       misc:       mergeList(item.misc,       'ShapeName'),
+                   }
+                   : item;
+
+                   const mergedMetals = mergeMetals(e?.metal);
+                      const mergedFindings = mergeFindings(e?.finding);
+        
+                      const { findings: finalFindings, metals: finalMetals } =
+                          mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+                    // console.log("TCL: e", e)
                     return (<> <div className="d-flex border-start border-end no_break ft_12_retailPrint" key={i}>
                         <div className="srNoRetailPrint border-end p-1 d-flex justify-content-center align-items-center border-bottom ">
                             <p className='fw-bold'>{NumberWithCommas(i + 1, 0)}</p>
@@ -495,15 +543,19 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                             <p style={{ wordBreak: "normal" }}>{e?.SubCategoryname} {e?.Categoryname} </p>
                             <p>{e?.designno} | {e?.SrJobno}</p>
                             <img src={e?.DesignImage} alt="" className='w-100 product_image_retailPrint' onError={handleImageError} />
+                        
+                        {tunchFlag &&(
                             <p className='text-center fw-bold pt-1 ft_13_retailPrint'>Tunch: {NumberWithCommas(e?.Tunch, 3)}</p>
+
+                        )}    
                             {e?.HUID !== "" && <p className='text-center pt-1'>HUID- {e?.HUID}</p>}
                             <p className='text-center fw-bold pt-1'>{fixedValues(e?.grosswt, 3)}gm <span className='fw-normal'>Gross</span></p>
                         </div>
                         <div className="materialDescriptionRetailPrint border-end">
                             <div className="d-grid h-100">
                                 {
-                                    e?.metal?.map((ele, ind) => {
-                                        return ele?.IsPrimaryMetal === 1 && <div className={`d-flex border-bottom`} key={ind}>
+                                    finalMetals?.map((ele, ind) => {
+                                        return   <div className={`d-flex border-bottom`} key={ind}>
                                             <div className={`${styles.Material} border-end p-1 d-flex align-items-center`}>
                                                 <p>{ele?.ShapeName}</p>
                                             </div>
@@ -517,21 +569,59 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 <>
                                                     <div className={`${styles.Wt} lossWtRetailPrint border-end p-1 d-flex align-items-center justify-content-end`}>
                                                         {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
-                                                        <p className='text-end'>{NumberWithCommas(e?.NetWt, 3)}</p>
+                                                        <p className='text-end'>{NumberWithCommas(ele?.Weight, 3)}</p>
                                                     </div>
                                                     <div className={`${styles.Wt} lossWtRetailPrint border-end p-1 d-flex align-items-center justify-content-end`}>
                                                         {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
-                                                        <p className='text-end'>{NumberWithCommas(e?.NetWt + e?.LossWt, 3)}</p>
+                                                        <p className='text-end'>{NumberWithCommas(  ele?.Weight +  (ele?.IsPrimaryMetal==1?e?.LossWt:0), 3)}</p>
                                                     </div>
                                                 </>
                                             ) : (
                                                 <div className={`${styles.Wt} lossWtRetailPrintNoRate border-end p-1 d-flex align-items-center justify-content-end`}>
                                                     {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
-                                                    <p className='text-end'>{NumberWithCommas(e?.NetWt, 3)}</p>
+                                                    <p className='text-end'>{NumberWithCommas(ele?.Weight, 3)}</p>
                                                 </div>
                                             )}
                                             {rate && <div className={`${pName === 'retail1 print' ? `rateRetailPrint1` : `rateRetailPrint border-end`} p-1 d-flex align-items-center justify-content-end`}>
-                                                <p className='text-end'>{e?.netWtLossWt !== 0 ? NumberWithCommas(((ele?.Amount / jsonData1?.CurrencyExchRate) / ele?.Wt) / jsonData1?.CurrencyExchRate, 2) : "0.00"}</p>
+                                                <p className='text-end'>{ NumberWithCommas((ele?.Rate / jsonData1?.CurrencyExchRate), 2)  }</p>
+                                            </div>}
+                                            {pName !== 'retail1 print' && <div className={`${styles.Amount} p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'>{NumberWithCommas(ele?.Amount / jsonData1?.CurrencyExchRate, 2)}</p>
+                                            </div>}
+                                        </div>
+                                    })
+                                }
+                                {
+                                    finalFindings?.map((ele, ind) => {
+                                        return   <div className={`d-flex border-bottom`} key={ind}>
+                                            <div className={`${styles.Material} border-end p-1 d-flex align-items-center`}>
+                                                <p>{ele?.ShapeName}</p>
+                                            </div>
+                                            <div className={`${styles.Qty} ${netWt ? "lossqtyRetailPrint" : ""} border-end p-1 d-flex align-items-center`}>
+                                                <p>{ele?.QualityName}</p>
+                                            </div>
+                                            <div className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'></p>
+                                            </div>
+                                            {netWt ? (
+                                                <>
+                                                    <div className={`${styles.Wt} lossWtRetailPrint border-end p-1 d-flex align-items-center justify-content-end`}>
+                                                        {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
+                                                        <p className='text-end'>{NumberWithCommas(ele?.Weight, 3)}</p>
+                                                    </div>
+                                                    <div className={`${styles.Wt} lossWtRetailPrint border-end p-1 d-flex align-items-center justify-content-end`}>
+                                                        {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
+                                                        <p className='text-end'>{NumberWithCommas(  ele?.Weight  , 3)}</p>
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <div className={`${styles.Wt} lossWtRetailPrintNoRate border-end p-1 d-flex align-items-center justify-content-end`}>
+                                                    {/* <p className='text-end'>{NumberWithCommas(e?.netWtLossWt, 3)}</p> */}
+                                                    <p className='text-end'>{NumberWithCommas(ele?.Weight, 3)}</p>
+                                                </div>
+                                            )}
+                                            {rate && <div className={`${pName === 'retail1 print' ? `rateRetailPrint1` : `rateRetailPrint border-end`} p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'>{ NumberWithCommas((ele?.Rate / jsonData1?.CurrencyExchRate), 2)  }</p>
                                             </div>}
                                             {pName !== 'retail1 print' && <div className={`${styles.Amount} p-1 d-flex align-items-center justify-content-end`}>
                                                 <p className='text-end'>{NumberWithCommas(ele?.Amount / jsonData1?.CurrencyExchRate, 2)}</p>
@@ -546,7 +636,7 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 <p>{ele?.MasterManagement_DiamondStoneTypeName}</p>
                                             </div>
                                             <div className={`${styles.Qty} ${netWt ? "lossqtyRetailPrint" : ""} border-end p-1 d-flex align-items-center`}>
-                                                <p>{ele?.QualityName}</p>
+                                                <p>{ diasCsMiscPcs?"":ele?.QualityName}</p>
                                             </div>
                                             <div className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}>
                                                 <p className='text-end'>{NumberWithCommas(ele?.Pcs, 0)}</p>
@@ -581,7 +671,7 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 <p>{ele?.MasterManagement_DiamondStoneTypeName}</p>
                                             </div>
                                             <div className={`${styles.Qty} ${netWt ? "lossqtyRetailPrint" : ""} border-end p-1 d-flex align-items-center`}>
-                                                <p>{ele?.QualityName}</p>
+                                                <p>{diasCsMiscPcs?"":ele?.QualityName}</p>
                                             </div>
                                             <div className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}>
                                                 <p className='text-end'>{NumberWithCommas(ele?.Pcs, 0)}</p>
@@ -616,7 +706,7 @@ const RetailPrint1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                 <p>{ele?.MasterManagement_DiamondStoneTypeName}</p>
                                             </div>
                                             <div className={`${styles.Qty} ${netWt ? "lossqtyRetailPrint" : ""} border-end p-1 d-flex align-items-center`}>
-                                                <p>{ele?.ShapeName}</p>
+                                                <p>{diasCsMiscPcs?"":ele?.ShapeName}</p>
                                             </div>
                                             <div className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}>
                                                 <p className='text-end'>{NumberWithCommas(ele?.Pcs, 0)}</p>

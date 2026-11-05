@@ -12,6 +12,8 @@ import {
   NumberWithCommas,
   ReceiveInBank,
   taxGenrator,
+  mergeMetals,
+  mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Button from "../../GlobalFunctions/Button";
 import Loader from "../../components/Loader";
@@ -70,7 +72,7 @@ const RetailInvoiceprint4 = ({
         totals.gwt += e?.grosswt;
         totals.beforeTax += e?.TotalAmount;
         // totals.nwt += e?.NetWt;
-        totals.nwt += e?.MetalDiaWt;
+       
         totals.others += e?.OtherCharges;
         totals.total += e?.UnitCost;
         totals.discount += e?.DiscountAmt;
@@ -102,6 +104,7 @@ const RetailInvoiceprint4 = ({
         data?.BillPrint_Json2.forEach((ele, ind) => {
           if (e?.SrJobno === ele?.StockBarcode) {
             if (ele?.MasterManagement_DiamondStoneTypeid === 4) {
+              totals.nwt += ele?.Weight;
               materials.unshift(ele);
               if (ele?.IsPrimaryMetal === 1) {
                 primaryMetal?.push(ele);
@@ -149,6 +152,7 @@ const RetailInvoiceprint4 = ({
               materials.push(ele);
               totals.multiMetalMiscHsCode += ele?.Wt;
             } else if (ele?.MasterManagement_DiamondStoneTypeid === 5) {
+              totals.nwt += ele?.Weight;
               finding?.push(ele);
               findingWt += ele?.Wt;
               // hallmarkingCount += 1;
@@ -438,7 +442,7 @@ matches.forEach((item) => {
 const OldGolddetails = Object.values(grouped);
 
 
-console.log("TCL: OldGolddetails", OldGolddetails)
+console.log("TCL: data", data)
 
  
 
@@ -726,6 +730,11 @@ console.log("TCL: OldGolddetails", OldGolddetails)
                   {/* data */}
                   {data.length > 0 &&
                     data.map((e, i) => {
+                      const mergedMetals = mergeMetals([...e?.primaryMetal,...e?.otherMetals]);
+                      const mergedFindings = mergeFindings(e?.finding);
+        
+                      const { findings: finalFindings, metals: finalMetals } =
+                          mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
                       return (
                         <div
                           className="border-start border-end border-bottom d-flex no_break"
@@ -767,7 +776,7 @@ console.log("TCL: OldGolddetails", OldGolddetails)
                           <div
                             className={`${style?.materialJewerryRetailInvoicePrint} border-end`} >
                             <div className="d-grid h-100">
-                              {e?.primaryMetal?.map((ele, ind) => {
+                              {finalMetals?.map((ele, ind) => {
                                 return (
                                   <div
                                     className={`d-flex border-bottom`}
@@ -806,7 +815,7 @@ console.log("TCL: OldGolddetails", OldGolddetails)
                                       className={`col-2 border-end d-flex align-items-center justify-content-end`}
                                     >
                                       <p className=" p-1 text-end lh-1">
-                                        {fixedValues(e?.grosswt, 3)}
+                                        { ele?.IsPrimaryMetal==1? fixedValues(e?.grosswt, 3):""}
                                       </p>
                                     </div>
                                     <div
@@ -818,12 +827,66 @@ console.log("TCL: OldGolddetails", OldGolddetails)
                                       className={`col-2 border-end d-flex align-items-center justify-content-end`}
                                     >
                                       <p className=" p-1 text-end lh-1">
-                                        {e?.otherMetals?.length === 0
-                                          ? NumberWithCommas(
-                                            e?.NetWt + e?.LossWt,
-                                            3
-                                          )
-                                          : NumberWithCommas(ele?.Wt, 3)}
+                                        { ele?.IsPrimaryMetal==1? NumberWithCommas(ele?.Weight, 3): NumberWithCommas(ele?.Weight+ e?.LossWt, 3)}
+                                      </p>
+                                    </div>
+                                    <div
+                                      className={`col-2 d-flex align-items-center justify-content-end`}
+                                    >
+                                      <p className=" p-1 text-end lh-1">
+                                        {NumberWithCommas(
+                                          ele?.Rate /
+                                          headerData?.CurrencyExchRate,
+                                          2
+                                        )}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                              {finalFindings?.map((ele, ind) => {
+                                return (
+                                  <div
+                                    className={`d-flex border-bottom`}
+                                    key={ind}
+                                  >
+                                    <div
+                                      className={`col-2 border-end d-flex align-items-center`}
+                                    >
+                                      <p className="p-1 lh-1">
+                                        {ele?.ShapeName}
+                                      </p>
+                                    </div>
+                                    <div
+                                      className={`col-2 border-end d-flex align-items-center`}
+                                      style={{ wordBreak: "normal" }}
+                                    >
+                                      <p
+                                        className="p-1 lh-1"
+                                        style={{ wordBreak: "normal" }}
+                                      >
+                                        {/* {e?.Tunch !== 0 && NumberWithCommas(e?.Tunch, 3)}  */}
+                                        {ele?.QualityName}{" "}
+                                        
+                                      </p>
+                                    </div>
+                                    <div
+                                      className={`col-2 border-end d-flex align-items-center justify-content-end`}
+                                    >
+                                      <p className=" p-1 text-end lh-1">
+                                        
+                                      </p>
+                                    </div>
+                                    <div
+                                      className={`col-2 border-end p-1 d-flex align-items-center justify-content-end`}
+                                    >
+                                      <p className=" text-end lh-1"></p>
+                                    </div>
+                                    <div
+                                      className={`col-2 border-end d-flex align-items-center justify-content-end`}
+                                    >
+                                      <p className=" p-1 text-end lh-1">
+                                        {  NumberWithCommas(ele?.Weight, 3) }
                                       </p>
                                     </div>
                                     <div
@@ -1278,7 +1341,7 @@ console.log("TCL: OldGolddetails", OldGolddetails)
                           })}
                         {/* <p className="pb-1 px-1">Recv. in Bank</p> */}
                         <p className="pb-1 px-1 text-end">Advance</p>
-                        <p className="pb-1 px-1 text-end">Net Bal. Amount</p>
+                        <p className="pb-1 px-1 text-end">(Due Amt.) Net Bal. Amount</p>
                         <p className="fw-bold p-1 border-top text-end">
                           GRAND TOTAL
                         </p>

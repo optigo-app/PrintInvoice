@@ -155,6 +155,7 @@ const InvoicePrintMaterial = ({
       (taxAmont?.tax1Amount || 0) +
       (taxAmont?.tax2Amount || 0) +
       (taxAmont?.deliverycharged || 0) +
+      (taxAmont?.AddLess || 0) +
       (taxAmont?.tax3Amount || 0)) - totalDiscountAMT;
 
   // console.log("taxAmont", taxAmont);
@@ -168,7 +169,7 @@ const InvoicePrintMaterial = ({
   const allowedNamesForRate = ["Metal", "METAL", "metal", "MOUNT", "Mount", "mount", "FINDING", "Finding", "finding"];
 
 
-  
+
   console.log("TCL: json0Data", json0Data)
 
   return (
@@ -329,19 +330,15 @@ const InvoicePrintMaterial = ({
                         <div className="Sucol2_inv2lab spbrRht spbrWord">
                           {/* e?.ItemName?.toLowerCase() === "diamond" ? "CUT AND POLISHED DIAMOND" 01/11/2025_3:10 */}
                           {
-                            e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND"
-                              : e?.ItemName?.toLowerCase() === "color stone" ? "STONE"
-                                : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "gold"
-                                  ? e?.Tunch
-                                    ? `GOLD / Tunch: ${fixedValues(e?.Tunch, 3)}`
-                                    : "GOLD"
-                                  : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "silver"
-                                    ? `SILVER ${e?.quality || ''}${e?.Tunch !== undefined ? ' /' : ''}${e?.Tunch !== undefined ? ` Tunch: ${fixedValues(e.Tunch, 3)}` : ''}`
-                                    : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
-                                      : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
-                                        : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
-                                          : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
-                                            : ""
+                             e?.ItemName?.toLowerCase() === "diamond" ? e?.IsSolGem ==1?"DIAMOND:S":"DIAMOND"
+                              : e?.ItemName?.toLowerCase() === "color stone" ? e?.IsSolGem ==1?"STONE:G":"STONE"
+                                : e?.ItemName?.toLowerCase() === "metal"
+                                  ? `${e?.shape?.toUpperCase() || ''} ${e?.quality || ''}${e?.Tunch !== undefined && e?.Tunch !== '' ? ' / ' : ''}${e?.Tunch !== undefined && e?.Tunch !== '' ? `Tunch:${fixedValues(e.Tunch, 3)}` : ''}`
+                                  : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
+                                    : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
+                                      : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
+                                        : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
+                                          : ""
                           }
                         </div>
                         <div className="Sucol3_inv2lab spbrRht">{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
@@ -349,12 +346,7 @@ const InvoicePrintMaterial = ({
                           {!e?.shape || ["metal", "finding", "mount", "alloy"].includes(e?.ItemName?.toLowerCase()) ? "-" : e?.shape}
                         </div>
                         <div className="Sucol5_inv2lab spbrRht spbrWord">
-                          {e?.quality === "" ? "-"
-                            : e?.ItemName === "METAL" && e?.shape === "Gold" ? "24K"
-                              : e?.ItemName === "METAL" && e?.shape === "gold" ? "24K"
-                                : e?.ItemName === "METAL" && e?.shape === "GOLD" ? "24K"
-                                  : e?.ItemName === "MOUNT" ? "24K"
-                                    : e?.quality
+                          {e?.quality
                           }
                         </div>
                         <div className="Sucol6_inv2lab spbrRht spbrWord">{e?.color === "" ? "-" : e?.color}</div>
@@ -392,19 +384,15 @@ const InvoicePrintMaterial = ({
                         <div className="Sucol2_inv2 spbrRht spbrWord">
                           {/* e?.ItemName?.toLowerCase() === "diamond" ? "CUT AND POLISHED DIAMOND" 01/11/2025_3:10 */}
                           {
-                            e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND"
-                              : e?.ItemName?.toLowerCase() === "color stone" ? "STONE"
-                                : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "gold"
-                                  ? e?.Tunch
-                                    ? `GOLD / Tunch: ${fixedValues(e?.Tunch, 3)}`
-                                    : "GOLD"
-                                  : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "silver"
-                                    ? `SILVER ${e?.quality || ''}${e?.Tunch !== undefined ? ' /' : ''}${e?.Tunch !== undefined ? ` Tunch: ${fixedValues(e.Tunch, 3)}` : ''}`
-                                    : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
-                                      : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
-                                        : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
-                                          : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
-                                            : ""
+                            e?.ItemName?.toLowerCase() === "diamond" ? e?.IsSolGem ==1?"DIAMOND:S":"DIAMOND"
+                              : e?.ItemName?.toLowerCase() === "color stone" ? e?.IsSolGem ==1?"STONE:G":"STONE"
+                                : e?.ItemName?.toLowerCase() === "metal"
+                                  ? `${e?.shape?.toUpperCase() || 'METAL'}${e?.quality ? ` ${e?.quality}` : ''}${e?.Tunch !== undefined && e?.Tunch !== '' ? ` / Tunch:${fixedValues(e.Tunch, 3)}` : ''}`
+                                  : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
+                                    : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
+                                      : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
+                                        : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
+                                          : ""
                           }
                         </div>
                         <div className="Sucol3_inv2 spbrRht">{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
@@ -412,11 +400,7 @@ const InvoicePrintMaterial = ({
                           {!e?.shape || ["metal", "finding", "mount", "alloy"].includes(e?.ItemName?.toLowerCase()) ? "-" : e?.shape}
                         </div>
                         <div className="Sucol5_inv2 spbrRht spbrWord">
-                          {e?.quality === "" ? "-"
-                            : e?.ItemName === "METAL" && e?.shape === "Gold" ? "24K"
-                              : e?.ItemName === "METAL" && e?.shape === "gold" ? "24K"
-                                : e?.ItemName === "METAL" && e?.shape === "GOLD" ? "24K"
-                                  : e?.quality
+                          {e?.quality
                           }
                         </div>
                         <div className="Sucol6_inv2 spbrRht spbrWord">{e?.color === "" ? "-" : e?.color}</div>
@@ -515,22 +499,64 @@ const InvoicePrintMaterial = ({
                 )
               })}
 
- 
-              {taxAmont?.deliverycharged > 0 &&(
+
+
+              {taxAmont?.deliverycharged > 0 && (
+
+
                 <div className="disflx spfntbH">
-
-
-                <div className="taxwdth spbrlFt spbrRht"></div>
-                <div className="taxwdth1 spbrRht">
-                  <p className="spfntBld">{ taxAmont?.modeofdelivery }</p>
+                  {isFindingOrMount ? (
+                    <>
+                      <div className="taxwdthlab spbrlFt spbrRht"></div>
+                      <div className="taxwdth1lab spbrRht">
+                        <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                      </div>
+                      <div className="taxwdth2lab spbrRht">
+                        <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="taxwdth spbrlFt spbrRht"></div>
+                      <div className="taxwdth1 spbrRht">
+                        <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                      </div>
+                      <div className="taxwdth2 spbrRht">
+                        <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                      </div>
+                    </>
+                  )}
                 </div>
-                <div className="taxwdth2 spbrRht">
-                  <p className="spfntBld">{ formatAmount(taxAmont?.deliverycharged, 2)}</p>
-                </div>
-
-              </div>
               )}
-              
+
+              {taxAmont?.AddLess !== 0 && (
+
+
+                <div className="disflx spfntbH">
+                  {isFindingOrMount ? (
+                    <>
+                      <div className="taxwdthlab spbrlFt spbrRht"></div>
+                      <div className="taxwdth1lab spbrRht">
+                        <p className="spfntBld">{taxAmont?.AddLess > 0 ? "Add" : "Less"}</p>
+                      </div>
+                      <div className="taxwdth2lab spbrRht">
+                        <p className="spfntBld">{formatAmount(taxAmont?.AddLess, 2)}</p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="taxwdth spbrlFt spbrRht"></div>
+                      <div className="taxwdth1 spbrRht">
+                        <p className="spfntBld">{taxAmont?.AddLess > 0 ? "Add" : "Less"}</p>
+                      </div>
+                      <div className="taxwdth2 spbrRht">
+                        <p className="spfntBld">{formatAmount(taxAmont?.AddLess, 2)}</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
               {extraTaxAmont?.length === 0 && (
                 <div className="disflx spfntbH pagBrkIsid">
                   {isFindingOrMount ? (<div className="taxwdthlab spbrlFt spbrRht"></div>) : (<div className="taxwdth spbrlFt spbrRht"></div>)}

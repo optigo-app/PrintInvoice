@@ -305,19 +305,17 @@ const InvoicePrint2Material = ({
                   <div key={i} className="disflx spbrlFt brBtom spfntbH">
                     <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
                     <div className="Sucol2_inv2 spbrRht">
-                      {e?.ItemName === "DIAMOND" ? `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}` :
-                        e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}` :
-                          e?.ItemName === "METAL" && e?.shape === "GOLD" ? "GOLD" :
-                            e?.ItemName === "METAL" && e?.shape === "gold" ? "GOLD" :
-                              e?.ItemName === "METAL" && e?.shape === "Gold" ? "GOLD" :
-                                e?.ItemName === "METAL" && e?.shape === "Silver" ? `SILVER ${e?.quality ? e?.quality : ''}` :
-                                  e?.ItemName === "METAL" && e?.shape === "SILVER" ? `SILVER ${e?.quality ? e?.quality : ''}` :
-                                    e?.ItemName === "METAL" && e?.shape === "silver" ? `SILVER ${e?.quality ? e?.quality : ''}` :
-                                      e?.ItemName === "MISC" ? "MISC" :
-                                        e?.ItemName === "FINDING" ? "FINDING" :
-                                          e?.ItemName === "ALLOY" ? "ALLOY" :
-                                            e?.ItemName === "MOUNT" ? `MOUNT : ${e?.MountCategory?.toUpperCase()}` :
-                                              ""}
+                    {
+  e?.ItemName === "DIAMOND" ? `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}` :
+    e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}` :
+      e?.ItemName === "METAL"
+        ? `${e?.shape ? e.shape.toUpperCase() : "METAL"}${e?.quality ? ` ${e?.quality}` : ''}`
+        : e?.ItemName === "MISC" ? "MISC" :
+          e?.ItemName === "MOUNT" ? `MOUNT : ${e?.MountCategory?.toUpperCase() || ''}` :
+            e?.ItemName === "FINDING" ? "FINDING" :
+              e?.ItemName === "ALLOY" ? "ALLOY" :
+                ""
+}
                     </div>
                     <div className="Sucol3_inv2 spbrRht">{e?.shape === "" || allowedNamesForRate.includes(e?.ItemName) ? "-" : e?.shape}</div>
                     <div className="Sucol4_inv2 spbrRht">{e?.quality === "" ? "-" : e?.quality}</div>
@@ -325,18 +323,20 @@ const InvoicePrint2Material = ({
                     <div className="Sucol6_inv2 spbrRht">{e?.size === "" ? "-" : e?.size}</div>
                     <div className="Sucol7_inv2 spfntCen spbrRht">{fixedValues(e?.Weight === 0 ? "" : e?.Weight, 3)}</div>
                     <div className="Sucol8_inv2 spfnted spbrRht">
-                      {formatAmount(e?.Rate === "" ? "-"
+                      {/* {formatAmount(e?.Rate === "" ? "-"
                         : allowedNamesForRate.includes(e?.ItemName) && e?.Tunch !== 0
                           ? ((e?.Weight * e?.Rate * e?.Tunch / 100) / e?.Weight)
                           : e?.Rate, 2
-                      )}
+                      )} */}
+                      {formatAmount(e?.Rate, 2)}
                     </div>
                     <div className="Sucol9_inv2 spfnted spbrRht">
-                      {formatAmount(e?.Amount === "" ? "-"
+                      {/* {formatAmount(e?.Amount === "" ? "-"
                         : allowedNamesForRate.includes(e?.ItemName) && e?.Tunch !== 0
                           ? ((e?.Weight * e?.Rate * e?.Tunch / 100))
                           : e?.Amount, 2
-                      )}
+                      )} */}
+                      {formatAmount(e?.Amount, 2)}
                     </div>
                   </div>
                 )

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { CapitalizeWords, NumberWithCommas, apiCall, checkMsg, fixedValues, handleImageError, handlePrint, isObjectEmpty, taxGenrator } from '../../GlobalFunctions';
+import { CapitalizeWords, NumberWithCommas, apiCall, checkMsg, fixedValues, handleImageError, handlePrint, isObjectEmpty, taxGenrator,  mergeMetals,
+    mergeFindings,mergeFindingsIntoPrimaryMetal } from '../../GlobalFunctions';
 import "../../assets/css/prints/retailPrint.css";
 import Loader from '../../components/Loader';
 import { ToWords } from 'to-words';
@@ -332,6 +333,16 @@ const Retail1Print = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 </div>
                 {/* data */}
                 {dataFill?.resultArray?.map((e, i) => {
+
+
+ 
+                    const mergedMetals = mergeMetals(e?.metal);
+                                          const mergedFindings = mergeFindings(e?.finding);
+                            
+                                          const { findings: finalFindings, metals: finalMetals } =
+                                              mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+
                     return <div className="d-flex border-start border-end no_break ft_12_retail1Print" key={i}>
                         <div className="srNoRetailPrint border-bottom border-end p-1 d-flex justify-content-center align-items-center">
                             <p className='fw-bold'>{NumberWithCommas(i + 1, 0)}</p>
@@ -344,20 +355,46 @@ const Retail1Print = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         <div className="materialDescriptionRetailPrint border-end">
                             <div className="d-grid h-100">
                                 {
-                                    e?.metal?.map((ele, ind) => {
-                                        return ele?.IsPrimaryMetal === 1 && <div className={`d-flex border-bottom`} key={ind}>
+                                    finalMetals?.map((ele, ind) => {
+                                        return <div className={`d-flex border-bottom`} key={ind}>
                                             <div className={`${styles.Material} border-end p-1 d-flex align-items-center`}>
-                                                <p>{ele?.IsPrimaryMetal === 1 && ele?.ShapeName}</p>
+                                                <p>{ele?.ShapeName}</p>
                                             </div>
                                             <div className={`${styles.Qty} border-end p-1 d-flex align-items-center`}>
-                                                <p>{ele?.IsPrimaryMetal === 1 && ele?.QualityName}</p>
+                                                <p>{ele?.QualityName}</p>
                                             </div>
                                             <div className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}>
                                                 <p className='text-end'>{ }</p>
                                             </div>
                                             <div className={`${styles.Wt} border-end p-1 d-flex align-items-center justify-content-end`}>
                                                 <p className='text-end'>
-                                                    {NumberWithCommas(e?.secondaryWt, 3)}
+                                                    {NumberWithCommas(ele?.Weight, 3)}
+                                                    {/* {ind === 0 ? NumberWithCommas(e?.netWtLossWt, 3) : NumberWithCommas(ele?.Wt, 3)} */}
+                                                </p>
+                                            </div>
+                                            <div className={`${pName === 'retail1 print' ? `rateRetailPrint1` : `rateRetailPrint border-end`} p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'>{NumberWithCommas(ele?.Rate / jsonData1?.CurrencyExchRate, 2)}</p>
+                                            </div>
+                                            {pName !== 'retail1 print' && <div className={`${styles.Amount} p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'>{NumberWithCommas(ele?.Amount / jsonData1?.CurrencyExchRate, 2)}</p>
+                                            </div>}
+                                        </div>
+                                    })
+                                } {
+                                    finalFindings?.map((ele, ind) => {
+                                        return <div className={`d-flex border-bottom`} key={ind}>
+                                            <div className={`${styles.Material} border-end p-1 d-flex align-items-center`}>
+                                                <p>{ele?.ShapeName}</p>
+                                            </div>
+                                            <div className={`${styles.Qty} border-end p-1 d-flex align-items-center`}>
+                                                <p>{ele?.QualityName}</p>
+                                            </div>
+                                            <div className={`${styles.Pcs} border-end p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'>{ }</p>
+                                            </div>
+                                            <div className={`${styles.Wt} border-end p-1 d-flex align-items-center justify-content-end`}>
+                                                <p className='text-end'>
+                                                    {NumberWithCommas(ele?.Weight, 3)}
                                                     {/* {ind === 0 ? NumberWithCommas(e?.netWtLossWt, 3) : NumberWithCommas(ele?.Wt, 3)} */}
                                                 </p>
                                             </div>

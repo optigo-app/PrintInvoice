@@ -430,7 +430,8 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                          const mergedMetals = mergeMetals(e?.metal);
                         const mergedFindings = mergeFindings(e?.finding);
                         
-                        console.log("TCL: mergedMetals",mergedMetals )
+                        
+                       
                       return (
                         <div className="d-flex border border-top-0 trows2 pbias2 fsh2_s2" key={i}>
                           <div className={`${classIs.col1} border-end d-flex justify-content-center align-items-start fsh2_s2`}>{i + 1}</div>
@@ -441,8 +442,8 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                             <div className="centers2">{e?.HUID}</div>
                             <div className="centers2 fw-bold">Tunch : {e?.Tunch?.toFixed(3)}</div>
                           </div>
-                          {/* <div className={`${classIs.col3} border-end toplefts2 ps-1`}>{e?.MetalTypePurity}</div> */}
-                          <div className={`${classIs.col3} border-end `}>
+                          <div className={`${classIs.col3} border-end toplefts2 ps-1`}>{e?.MetalTypePurity}</div>
+                          {/* <div className={`${classIs.col3} border-end `}>
                             {
                               mergedMetals?.map((el) => {
                                 return (
@@ -450,7 +451,7 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                 )
                               })
                             }
-                          </div>
+                          </div> */}
                           <div className={`${classIs.col4} border-end `}>
                             {
                               e?.diamonds?.map((el) => {
@@ -488,8 +489,8 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                             }
                           </div>
                           <div className={`${classIs.col8} border-end tops2 pe-1`}>{e?.grosswt?.toFixed(3)}</div>
-                          {/* {hsnetwt ? <div className={`${classIs.col9} border-end tops2 pe-1`}>{e?.NetWt?.toFixed(3)}</div> : ''} */}
-                          <div className={`${classIs.col9} border-end `}>
+                          {hsnetwt ? <div className={`${classIs.col9} border-end tops2 pe-1`}>{e?.NetWt?.toFixed(3)}</div> : ''}
+                          {/* <div className={`${classIs.col9} border-end `}>
                             {
                               mergedMetals?.map((el) => {
                                 return (
@@ -497,7 +498,7 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                 )
                               })
                             }
-                          </div>
+                          </div> */}
                           <div className={`${classIs.col10} border-end tops2 pe-1`}>
                             {
                               formatAmount(
@@ -508,8 +509,8 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                           </div>
                           <div className={`${classIs.col11} border-end tops2 pe-1`}>{formatAmount(e?.totals?.colorstone?.Amount)}</div>
                           <div className={`${classIs.col12} border-end tops2 pe-1`}>{e?.convertednetwt?.toFixed(3)}</div>
-                          {/* <div className={`${classIs.col13} border-end tops2 pe-1`}>{formatAmount(e?.MetalAmount)}</div> */}
-                          <div className={`${classIs.col13} border-end `}>
+                          <div className={`${classIs.col13} border-end tops2 pe-1`}>{formatAmount(e?.totals?.metal?.Amount + e?.totals?.finding?.Amount)}</div>
+                          {/* <div className={`${classIs.col13} border-end `}>
                             {
                               mergedMetals?.map((el) => {
                                 return (
@@ -517,7 +518,7 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                 )
                               })
                             }
-                          </div>
+                          </div> */}
                           <div className={`${classIs.col14} tops2 pe-1`} style={{ width: `${hsnetwt ? '' : '14%'}` }}>{formatAmount(e?.TotalAmount)}</div>
                         </div>
                       );
@@ -546,7 +547,7 @@ const Summary2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                       ))}</div>
                     <div className={`${classIs.col11} border-end ends2 pe-1`}>{formatAmount(result?.mainTotal?.total_csamount)}</div>
                     <div className={`${classIs.col12} border-end ends2 pe-1`}>{result?.mainTotal?.convertednetwt?.toFixed(3)}</div>
-                    <div className={`${classIs.col13} border-end ends2 pe-1`}>{formatAmount(result?.mainTotal?.MetalAmount)}</div>
+                    <div className={`${classIs.col13} border-end ends2 pe-1`}>{formatAmount(result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount)}</div>
                     <div className={`${classIs.col14} ends2 pe-1`} style={{ width: `${hsnetwt ? '' : '14%'}` }}>{formatAmount(result?.mainTotal?.total_amount)}</div>
                   </div>
                 </div>

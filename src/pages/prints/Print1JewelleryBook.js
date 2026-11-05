@@ -23,6 +23,7 @@ export default function Print1JewelleryBook({
   const [msg, setMsg] = useState("");
   const [loader, setLoader] = useState(true);
   const [withImage, setWithImage] = useState(true);
+  const [srFlag, setSrFlag] = useState(true);
   const [checkedItems, setCheckedItems] = useState({
     "On Hand": true,
     "Sold": false,
@@ -116,11 +117,18 @@ export default function Print1JewelleryBook({
         const numA = extractNumber(invoiceA);
         const numB = extractNumber(invoiceB);
 
-        return numA - numB;
+        if (numA !== numB) return numA - numB;
+
+
+        return String(a?.JobNo ?? "").localeCompare(
+          String(b?.JobNo ?? ""),
+          undefined,
+          { numeric: true }
+        );
       });
     }
     setResult(res);
-    setCurrentPage(1); // reset to first page on new data load
+    setCurrentPage(1);
   };
 
 
@@ -167,51 +175,61 @@ export default function Print1JewelleryBook({
     const pages = [];
     const totalPageCount = totalPages;
     const maxVisible = 5;
-  
+
     let start = Math.max(currentPage - 2, 1);
     let end = Math.min(start + maxVisible - 1, totalPageCount);
-  
+
     // Shift start if we're at the end to still show 5 pages
     if (end - start < maxVisible - 1) {
       start = Math.max(end - maxVisible + 1, 1);
     }
-  
+
     for (let i = start; i <= end; i++) {
       pages.push(i);
     }
-  
+
     return pages;
   };
-  
+
 
   const handleImageHideShow = useCallback(() => {
     if (!isAnyStatusChecked) return; // block toggling when no status is selected
     setWithImage(!withImage);
   }, [withImage, isAnyStatusChecked]);
-  
+
+  const handleSrHideShow = useCallback(() => {
+    if (!isAnyStatusChecked) return; // block toggling when no status is selected
+    setSrFlag(!srFlag);
+  }, [srFlag, isAnyStatusChecked]);
+
 
   const handleCheckedChange = useCallback((e) => {
     const newCheckedItems = {
       ...checkedItems,
       [e.target.name]: e.target.checked,
     };
-  
+
     const wasPreviouslyNoneChecked = !statusKeys.some((key) => checkedItems[key]);
     const isNowAnyChecked = statusKeys.some((key) => newCheckedItems[key]);
-  
+
     // Auto-check 'With Image' if transitioning from none → some
     if (!wasPreviouslyNoneChecked && !isNowAnyChecked) {
       setWithImage(false);
     } else if (wasPreviouslyNoneChecked && isNowAnyChecked) {
       setWithImage(true);
     }
-  
+
     setCheckedItems(newCheckedItems);
     setCurrentPage(1);
-  }, [checkedItems]);  
-  
+  }, [checkedItems]);
+
 
   const imgPath = result?.DT1?.[0]?.ImageUploadLogicalPath || "";
+
+
+
+  console.log("TCL: visibleItems", visibleItems)
+
 
   return loader ? (
     <Loader />
@@ -251,6 +269,17 @@ export default function Print1JewelleryBook({
               disabled={!isAnyStatusChecked}
             />
             with Image
+          </label>
+          <label htmlFor="SrFlag" className="inline-flex items-center cursor-pointer gap-2">
+            <input
+              type="checkbox"
+              checked={srFlag}
+              onChange={handleSrHideShow}
+              name="SrFlag"
+              id="SrFlag"
+              disabled={!isAnyStatusChecked}
+            />
+            sr
           </label>
         </div>
 
@@ -297,24 +326,33 @@ export default function Print1JewelleryBook({
 
       <div className="w-full flex items-center justify-center">
         <div className="container disflx">
-          {visibleItems.map((e, i) => (
-            <div key={i} className="col1 brbxAll spfntbH pagBrkIns">
-              {e?.Customer ? <div className="w-100 brBtom spaclftTpm spacBtom spfntHead">{e?.Customer}</div> : <div className="minheit brBtom"></div>}
-              {withImage && e?.ImageName !== "" && (
-                <div className="w-100 brBtom imgwdtheit">
-                  <img
-                    src={`${imgPath}/${e?.ImageName}`}
-                    loading="lazy"
-                    alt="Design_Image"
-                    onError={handleImageError}
-                  />
-                </div>
-              )}
-              <div className="w-100 spaclftTpm">
-                <div className="w-100 spfntBld spbrWord spfntHead">{e?.DesNo}</div>
-              </div>
+          {visibleItems
+            ?.sort((a, b) => {
+              const first = String(a?.JobNo ?? "");
+              const second = String(b?.JobNo ?? "");
 
-              <div className="w-100 disflxCen spaclftTpm">
+              return srFlag
+                ? first.localeCompare(second, undefined, { numeric: true })
+                : second.localeCompare(first, undefined, { numeric: true });
+            })
+            ?.map((e, i) => (
+              <div key={i} className="col1 brbxAll spfntbH pagBrkIns">
+                {e?.Customer ? <div className="w-100 brBtom spaclftTpm spacBtom spfntHead">{e?.Customer}</div> : <div className="minheit brBtom"></div>}
+                {withImage && e?.ImageName !== "" && (
+                  <div className="w-100 brBtom imgwdtheit">
+                    <img
+                      src={`${imgPath}/${e?.ImageName}`}
+                      loading="lazy"
+                      alt="Design_Image"
+                      onError={handleImageError}
+                    />
+                  </div>
+                )}
+                <div className="w-100 spaclftTpm">
+                  <div className="w-100 spfntBld spbrWord spfntHead">{e?.DesNo}</div>
+                </div>
+
+                <div className="w-100 disflxCen spaclftTpm">
                   <div className="wdth_45 spbrWord">{e?.Status}</div>
                   {e?.JobNo !== "" ? (
                     <div className="spfntBld">|</div>
@@ -389,8 +427,8 @@ export default function Print1JewelleryBook({
                     Pur. Return: {e?.InvoiceNo}
                   </div>
                 )}
-            </div>
-          ))}
+              </div>
+            ))}
         </div>
       </div>
     </div>

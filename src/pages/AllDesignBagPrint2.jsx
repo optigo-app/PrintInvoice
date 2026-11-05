@@ -40,6 +40,9 @@ const AllDesignBagPrint2 = () => {
     cust_id: queryParams?.cust_id,
     PrintFor: queryParams?.PrintFor,
     OrderDate: queryParams?.OrderDate,
+    schemename: queryParams?.schemename,
+    fenddate: queryParams?.fenddate,
+    fstartdate: queryParams?.fstartdate,
   };
   const headers = {
     "Content-Type": "application/json",

@@ -439,6 +439,9 @@
 .border-start{
     border-color: black !important;
 }
+.border-top {
+    border-top-color: black !important;
+}
 @media print {
     .trowJL {
         page-break-inside: avoid;

@@ -100,8 +100,14 @@ const InvoicePrint4Material = ({
     return words;
   }
 
+  // const totalWeight = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
+  //   const weight = parseFloat(item?.Weight);
+  //   return sum + (isNaN(weight) ? 0 : weight);
+  // }, 0);
+  const getRowWeight = (e) =>
+    ["METAL", "MOUNT", "FINDING"].includes(e?.ItemName) ? e?.PureWeight : e?.Weight;
   const totalWeight = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
-    const weight = parseFloat(item?.Weight);
+    const weight = parseFloat(getRowWeight(item));
     return sum + (isNaN(weight) ? 0 : weight);
   }, 0);
 
@@ -133,7 +139,42 @@ const InvoicePrint4Material = ({
   // console.log("taxAmont", taxAmont);
   // console.log("extraTaxAmont", extraTaxAmont);
   // console.log("json0Data", json0Data);
-  // console.log("finalD", finalD);
+  console.log("finalD", finalD);
+
+
+
+  // one layout decision for the whole table (same condition as the header)
+const noGst = taxAmont?.CGSTTotalAmount === 0;
+
+// pure weight for metal / mount / finding, normal weight for the rest
+
+
+const getDescription = (e) => {
+  switch (e?.ItemName) {
+    case "METAL":
+      return (
+        <>
+          {`${e?.shape ? e.shape.toUpperCase() : "METAL"}${e?.quality ? ` ${e.quality}` : ""}`}
+          {e?.Tunch ? <><br />Tunch:{fixedValues(e.Tunch, 3)}</> : null}
+          {e?.MaterialTypeName ? ` - ${e.MaterialTypeName}` : ""}
+        </>
+      );
+    case "DIAMOND":
+      return `DIAMOND${e?.MaterialTypeName ? `- ${e.MaterialTypeName}` : ""} ${e?.IsSolGem ==1?":S":""}`;
+    case "COLOR STONE":
+      return `STONE${e?.MaterialTypeName ? `- ${e.MaterialTypeName}` : ""} ${e?.IsSolGem ==1?":G":""}`;
+    case "MISC":
+      return `MISC${e?.MaterialTypeName ? `- ${e.MaterialTypeName}` : ""}`;
+    case "FINDING":
+      return "FINDING";
+    case "MOUNT":
+      return "MOUNT";
+    case "ALLOY":
+      return "ALLOY";
+    default:
+      return "";
+  }
+};
 
   return (
     <>
@@ -224,66 +265,55 @@ const InvoicePrint4Material = ({
               </div>
 
               {/** table Body */}
-              {finalD?.map((e, i) => {
-                return (
-                  <div key={i} className="disflx spbrlFt brBtom spfntbH2 pagBrkIsid">
-                    <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol2_inv2NGSt" : "Sucol2_inv2"} spbrRht spbrWord spfntSt`}>
-                      {
-                        e?.ItemName === "DIAMOND" ? "CUT AND POLISHED DIAMOND" :
-                          e?.ItemName === "COLOR STONE" ? "STONE" :
-                            e?.ItemName === "METAL" && e?.shape === "Gold" ?
-                              e?.Tunch ? (
-                                <>
-                                  GOLD<br />
-                                  Tunch: {fixedValues(e?.Tunch, 3)}
-                                </>
-                              ) : 'GOLD' :
-                              e?.ItemName === "METAL" && e?.shape === "Silver" ? "SILVER" :
-                                e?.ItemName === "MISC" ? "MISC"
-                                  : e?.ItemName === "FINDING" ? "FINDING"
-                                    : e?.ItemName === "MOUNT" ? "MOUNT"
-                                      : e?.ItemName === "ALLOY" ? "ALLOY"
-                                        : ""
-                      }
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol3_inv2NGSt" : "Sucol3_inv2"} spbrRht spbrWord spfntSt`}>
-                      {e?.shape === "" || e?.ItemName === "METAL" ? "-" : e?.shape}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol4_inv2NGSt" : "Sucol4_inv2"} spbrRht spbrWord spfntSt`}>
-                      {e?.quality === "" ? "-" : e?.quality}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol5_inv2NGSt" : "Sucol5_inv2"} spbrRht spbrWord spfntSt`}>
-                      {e?.color === "" ? "-" : e?.color}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol6_inv2NGSt" : "Sucol6_inv2"} spbrRht spbrWord spfntSt`}>
-                      {e?.size === "" ? "-" : e?.size}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol7_inv2NGSt" : "Sucol7_inv2"} spfnted spbrRht`}>
-                      {e?.CGSTAmount === 0 ? e?.HSN_No === "" ? "-" : e?.HSN_No : fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3)}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol8_inv2NGSt" : "Sucol8_inv2"} spfnted spbrRht`}>
-                      {e?.CGSTAmount === 0 ? fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3) : (e?.pieces === "" ? "-" : e?.pieces)}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol9_inv2NGSt" : "Sucol9_inv2"} spfnted spbrRht`}>
-                      {e?.CGSTAmount === 0 ? (e?.pieces === "" ? "-" : e?.pieces) : formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol10_inv2NGSt" : "Sucol10_inv2"} spfnted spbrRht`}>
-                      {e?.CGSTAmount === 0 ? formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2) : formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}
-                    </div>
-                    <div className={`${e?.CGSTAmount === 0 ? "Sucol11_inv2NGSt" : "Sucol11_inv2"} spbrRht spfnted`}>
-                      {e?.CGSTAmount === 0 ? formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2) : e?.HSN_No === "" ? "-" : e?.HSN_No}
-                    </div>
-                    {e?.CGSTAmount === 0 ? "" : <>
-                      <div className="Sucol12_inv2 spfnted spbrRht">{fixedValues(e?.CGST === "" ? "-" : e?.CGST, 3)}</div>
-                      <div className="Sucol13_inv2 spfnted spbrRht">{formatAmount(e?.CGSTAmount === 0 ? "-" : e?.CGSTAmount, 2)}</div>
-                      <div className="Sucol14_inv2 spfnted spbrRht">{fixedValues(e?.SGST === "" ? "-" : e?.SGST, 3)}</div>
-                      <div className="Sucol15_inv2 spfnted spbrRht">{formatAmount(e?.SGSTAmount === 0 ? "-" : e?.SGSTAmount, 2)}</div>
-                      <div className="Sucol16_inv2 spfnted spbrRht">{formatAmount(e?.Amount === "" ? "-" : e?.Amount + e?.CGSTAmount + e?.SGSTAmount, 2)}</div>
-                    </>}
-                  </div>
-                )
-              })}
+              {/** table Body */}
+{finalD?.map((e, i) => {
+  return (
+    <div key={i} className="disflx spbrlFt brBtom spfntbH2 pagBrkIsid">
+      <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
+
+      <div className={`${noGst ? "Sucol2_inv2NGSt" : "Sucol2_inv2"} spbrRht spbrWord spfntSt`}>
+        {getDescription(e)}
+      </div>
+      <div className={`${noGst ? "Sucol3_inv2NGSt" : "Sucol3_inv2"} spbrRht spbrWord spfntSt`}>
+        {e?.shape === "" || e?.ItemName === "METAL" ? "-" : e?.shape}
+      </div>
+      <div className={`${noGst ? "Sucol4_inv2NGSt" : "Sucol4_inv2"} spbrRht spbrWord spfntSt`}>
+        {e?.quality === "" ? "-" : e?.quality}
+      </div>
+      <div className={`${noGst ? "Sucol5_inv2NGSt" : "Sucol5_inv2"} spbrRht spbrWord spfntSt`}>
+        {e?.color === "" ? "-" : e?.color}
+      </div>
+      <div className={`${noGst ? "Sucol6_inv2NGSt" : "Sucol6_inv2"} spbrRht spbrWord spfntSt`}>
+        {e?.size === "" ? "-" : e?.size}
+      </div>
+
+      {noGst ? (
+        <>
+          <div className="Sucol7_inv2NGSt spfnted spbrRht">{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
+          <div className="Sucol8_inv2NGSt spfnted spbrRht">{fixedValues(getRowWeight(e), 3)}</div>
+          <div className="Sucol9_inv2NGSt spfnted spbrRht">{e?.pieces === "" ? "-" : e?.pieces}</div>
+          <div className="Sucol10_inv2NGSt spfnted spbrRht">{formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}</div>
+          <div className="Sucol11_inv2NGSt spbrRht spfnted">{formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}</div>
+        </>
+      ) : (
+        <>
+          <div className="Sucol7_inv2 spfnted spbrRht">{fixedValues(getRowWeight(e), 3)}</div>
+          <div className="Sucol8_inv2 spfnted spbrRht">{e?.pieces === "" ? "-" : e?.pieces}</div>
+          <div className="Sucol9_inv2 spfnted spbrRht">{formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}</div>
+          <div className="Sucol10_inv2 spfnted spbrRht">{formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}</div>
+          <div className="Sucol11_inv2 spbrRht spfnted">{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
+          <div className="Sucol12_inv2 spfnted spbrRht">{fixedValues(e?.CGST === "" ? "-" : e?.CGST, 3)}</div>
+          <div className="Sucol13_inv2 spfnted spbrRht">{formatAmount(e?.CGSTAmount, 2)}</div>
+          <div className="Sucol14_inv2 spfnted spbrRht">{fixedValues(e?.SGST === "" ? "-" : e?.SGST, 3)}</div>
+          <div className="Sucol15_inv2 spfnted spbrRht">{formatAmount(e?.SGSTAmount, 2)}</div>
+          <div className="Sucol16_inv2 spfnted spbrRht">
+            {formatAmount(e?.Amount === "" ? "-" : e?.Amount + e?.CGSTAmount + e?.SGSTAmount, 2)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+})}
 
               {/** Table Total */}
               <div className="disflx spbrlFt brBtom spfntbH2 pagBrkIsid">

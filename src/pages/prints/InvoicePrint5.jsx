@@ -6,6 +6,8 @@ import {
   handlePrint,
   isObjectEmpty,
   numberToWord,
+    mergeMetals,
+    mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
 import Loader from "../../components/Loader";
@@ -183,6 +185,10 @@ const InvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     // })
 
   }
+
+  
+  
+  console.log("TCL: metaltypewise", metaltypewise)
   return (
     <>
       {loader ? (
@@ -318,6 +324,14 @@ const InvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   {/* table body */}
                   <div>
                     {metaltypewise?.map((e, i) => {
+                       const mergedMetals = mergeMetals(e?.metal);
+                       const mergedFindings = mergeFindings(e?.finding);
+
+                       const { findings: finalFindings, metals: finalMetals } =
+                         mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
+                         const qualityNames = mergedMetals.map((e) => e?.ShapeName).join(", ");
+                       const label = e?.totals?.diamonds?.Wt >0?`Diamond Studded ${qualityNames} Jewellery`:  e?.totals?.colorstone?.Wt >0?`Studded ${qualityNames} Jewellery`:` Plain ${qualityNames} Jewellery`
+                            
                       return (
                         <div
                           className="tbodyip5 border border-top-0 fsgip5 texpartivp5"
@@ -330,13 +344,20 @@ const InvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           </div>
                           <div
                             className={`col2ip5  border-end startip5 px-1`}
+                            style={{wordBreak:"break-word"}}
                           >
-                            Diamond Studded Gold Jewellery
+                            {label}
                           </div>
+
                           <div
-                            className={`col3ip5  border-end startip5 px-1`}
+                            className={`col3ip5  border-end startip5 `}
+                            style={{flexDirection:"column",justifyContent:"center"}}
                           >
-                            {e?.MetalPurity}
+                            
+                          {[...finalMetals,...finalFindings]?.map((ele,i)=>{
+                           return  <p className="flex-center" style={{minHeight:[...finalMetals,...finalFindings]?.length>1?"30px":"auto",borderBottom: [...finalMetals,...finalFindings]?.length>1? "1px solid #dee2e6":"none",width:"100%",textAlign:"center"}} key={i}>{ele?.QualityName}</p> 
+                             })}
+                            
                           </div>
                           <div
                             className={`col4ip5  border-end endip5 px-1`}
@@ -359,9 +380,13 @@ const InvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             {e?.totals?.colorstone?.Wt?.toFixed(3)}
                           </div>
                           <div
-                            className={`col5ip5  border-end endip5 px-1`}
+                            className={`col5ip5  border-end endip5`}
+                            style={{flexDirection:"column",justifyContent:"center"}}
                           >
-                            {e?.NetWt?.toFixed(3)}
+                            {/* {e?.NetWt?.toFixed(3)} */}
+                            {[...finalMetals,...finalFindings]?.map((ele,i)=>{
+                           return  <p className="flex-center" style={{minHeight:[...finalMetals,...finalFindings]?.length>1?"30px":"auto",borderBottom: [...finalMetals,...finalFindings]?.length>1? "1px solid #dee2e6":"none",width:"100%",textAlign:"center"}} key={i}>{ele?.Weight}</p> 
+                             })}
                           </div>
                           <div
                             className={`col6ip5  border-end endip5 px-1`}
@@ -416,7 +441,7 @@ const InvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       <div
                         className={`col5ip5  border-end endip5 px-1`}
                       >
-                        {result?.mainTotal?.netwt?.toFixed(3)}
+                        {(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt)?.toFixed(3)}
                       </div>
                       <div className={`col6ip5  border-end endip5 px-1`} >
                         {/* {formatAmount((result?.mainTotal?.total_other + result?.mainTotal?.total_otherChargesMiscHallStamp))} */}

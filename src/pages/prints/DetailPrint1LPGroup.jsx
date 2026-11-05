@@ -1,7 +1,10 @@
 import React, { useEffect } from "react";
 import "../../assets/css/prints/detailPrint1.css";
 import { useState } from "react";
-import { NumberWithCommas, apiCall, brokarageDetail, checkMsg, discountCriteria, fixedValues, formatAmount, handleImageError, handlePrint, isObjectEmpty, otherAmountDetail, taxGenrator, } from "../../GlobalFunctions";
+import {
+  NumberWithCommas, apiCall, brokarageDetail, checkMsg, discountCriteria, fixedValues, formatAmount, handleImageError, handlePrint, isObjectEmpty, otherAmountDetail, taxGenrator, mergeMetals,
+  mergeFindings, mergeFindingsIntoPrimaryMetal
+} from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { cloneDeep } from "lodash";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
@@ -126,14 +129,14 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
     );
 
     let met_shp_arr = MetalShapeNameWiseArr(datas?.json2);
-      
+
     setMetShpWise(met_shp_arr);
     let tot_met = 0;
     let tot_met_wt = 0;
     met_shp_arr?.forEach((e, i) => {
       tot_met += e?.Amount;
       tot_met_wt += e?.metalfinewt;
-    })    
+    })
     setNotGoldMetalTotal(tot_met);
     setNotGoldMetalWtTotal(tot_met_wt);
 
@@ -145,7 +148,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
       let primaryMetalWt = 0;
       let netWtlossWt = 0;
       let counts = 0;
-      let str_discountOn = discountCriteriaList(e); 
+      // let str_discountOn = discountCriteriaList(e); 
       let otherMisc = e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling;
       let findMetal = e?.metal?.find((ele) => ele?.IsPrimaryMetal === 1);
       if (findMetal !== undefined) {
@@ -153,13 +156,13 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
         totalMetalWt += findMetal?.Wt;
       }
       e?.metal?.forEach((ele) => {
-        if(ele?.IsPrimaryMetal === 1){
+        if (ele?.IsPrimaryMetal === 1) {
           netWtlossWt += ele?.Wt;
-        }else{
-          counts++; 
+        } else {
+          counts++;
         }
       });
-      if(counts ===  0){
+      if (counts === 0) {
         netWtlossWt = e?.NetWt + e?.LossWt;
       }
       metalWts += netWtlossWt;
@@ -186,7 +189,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
       obj.miscCharges = miscCharges;
       obj.miscChargesTotal = miscChargesTotal;
       obj.miscChargesss = miscChargesss;
-      obj.str_discountOn = str_discountOn;
+      // obj.str_discountOn = str_discountOn;
       finalArr.push(obj);
     });
     datas.mainTotal.miscChargesTotals = miscChargesTotals;
@@ -282,7 +285,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
   useEffect(() => {
     const sendData = async () => {
       try {
-        const data = await apiCall( token, invoiceNo, printName, urls, evn, ApiVer );
+        const data = await apiCall(token, invoiceNo, printName, urls, evn, ApiVer);
         if (data?.Status === "200") {
           let isEmpty = isObjectEmpty(data?.Data);
           if (!isEmpty) {
@@ -302,8 +305,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
           setLoader(false);
           // setMsg(data?.Message);
           const err = checkMsg(data?.Message);
-                    console.log(data?.Message);
-                    setMsg(err);
+          console.log(data?.Message);
+          setMsg(err);
         }
       } catch (error) {
         console.error(error);
@@ -427,7 +430,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
             if (el?.IsPrimaryMetal === 1) {
               primaryMetalWt += el?.Wt;
               obj.netWtlossWt += el?.Wt;
-            }else{
+            } else {
               counts += 1;
             }
             // totals.metalWt += el?.Wt;
@@ -450,7 +453,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
           summary.makingAmount += el?.SettingAmount;
         }
       });
-      if(counts === 0){
+      if (counts === 0) {
         obj.netWtlossWt = e?.NetWt + e?.LossWt;
       }
       metalWt = metalWt / 5 + e?.NetWt;
@@ -584,12 +587,12 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
     totalWt: totalWt1,
   };
   const discountCriteriaList = [
-    { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond' ,disAmount:"DiamondDiscountAmount" },
-    { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal' ,disAmount:"MetalDiscountAmount" },
-    { key: 'StoneDiscount', isAmountKey: 'IsStoneDiscInAmount', label: 'Colorstone' ,disAmount:"StoneDiscountAmount" },
-    { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour' ,disAmount:"LabourDiscountAmount" },
-    { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire' ,disAmount:"SolitaireDiscountAmount1" },
-    { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc' ,disAmount:"MiscDiscountAmount" },
+    { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond', disAmount: "DiamondDiscountAmount" },
+    { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal', disAmount: "MetalDiscountAmount" },
+    { key: 'StoneDiscount', isAmountKey: 'IsStoneDiscInAmount', label: 'Colorstone', disAmount: "StoneDiscountAmount" },
+    { key: 'LabourDiscount', isAmountKey: 'IsLabourDiscInAmount', label: 'Labour', disAmount: "LabourDiscountAmount" },
+    { key: 'SolitaireDiscount', isAmountKey: 'IsSolitaireDiscInAmount', label: 'Solitaire', disAmount: "SolitaireDiscountAmount1" },
+    { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc', disAmount: "MiscDiscountAmount" },
   ];
   calculatedData.push(other);
 
@@ -761,9 +764,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 <p className="fw-bold p-1">Design</p>
               </div>
               <div
-                className={`${
-                  dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"
-                } border-end `}
+                className={`${dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"
+                  } border-end `}
               >
                 <div className="d-grid h-100">
                   <div className="d-flex justify-content-center border-bottom ">
@@ -792,9 +794,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 </div>
               </div>
               <div
-                className={`${
-                  dpp ? "metalGoldDetailPrint1p" : "metalGoldDetailPrint1l"
-                } border-end `}
+                className={`${dpp ? "metalGoldDetailPrint1p" : "metalGoldDetailPrint1l"
+                  } border-end `}
               >
                 <div className="d-grid h-100">
                   <div className="d-flex justify-content-center align-items-center border-bottom ">
@@ -820,9 +821,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 </div>
               </div>
               <div
-                className={`${
-                  dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"
-                } border-end `}
+                className={`${dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"
+                  } border-end `}
               >
                 <div className="d-grid h-100">
                   <div className="d-flex justify-content-center border-bottom ">
@@ -851,9 +851,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 </div>
               </div>
               <div
-                className={`${
-                  dpp ? "otherAmountDetailPrint1p" : "otherAmountDetailPrint1l"
-                } border-end  border-bottom d-flex align-items-center justify-content-center flex-column`}
+                className={`${dpp ? "otherAmountDetailPrint1p" : "otherAmountDetailPrint1l"
+                  } border-end  border-bottom d-flex align-items-center justify-content-center flex-column`}
               >
                 <p
                   className="fw-bold text-center d-flex align-items-center justify-content-center"
@@ -887,15 +886,21 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
 
 
               const discountDisplay = discountCriteriaList
-              .filter(({ key }) => e?.[key] > 0)
-              .map(({ key, isAmountKey, label,disAmount }) => {
-                const num = Number(e[key]);  
-                const am= Number(e[disAmount])
-                const decimals = e[isAmountKey] === 1 ? 3 : 2;  
-                const val = num.toFixed(decimals);  
-                return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
-              })
-              .join(', ');
+                .filter(({ key }) => e?.[key] > 0)
+                .map(({ key, isAmountKey, label, disAmount }) => {
+                  const num = Number(e[key]);
+                  const am = Number(e[disAmount])
+                  const decimals = e[isAmountKey] === 1 ? 3 : 2;
+                  const val = num.toFixed(decimals);
+                  return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
+                })
+                .join(', ');
+              const mergedMetals = mergeMetals(e?.metal);
+              const mergedFindings = mergeFindings(e?.finding);
+
+              const { findings: finalFindings, metals: finalMetals } =
+                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
 
 
               return (
@@ -973,7 +978,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         )}
                       </div>
                     </div>
-                    <div className={`${ dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l" } border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
+                    <div className={`${dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"} border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
                       <div className="h-100 paddingBottomTotalDetailPrint1">
                         {e?.diamonds.length > 0 &&
                           e?.diamonds.map((ele, ind) => {
@@ -1024,27 +1029,52 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         </div>
                       </div>
                     </div>
-                  
-                    <div className={`${ dpp ? "metalGoldDetailPrint1p" : "metalGoldDetailPrint1l" } border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
+
+                    <div className={`${dpp ? "metalGoldDetailPrint1p" : "metalGoldDetailPrint1l"} border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
                       <div className="h-100 paddingBottomTotalDetailPrint1">
-                        {e?.metal.length > 0 &&
-                          e?.metal.map((ele, ind) => {
+                        {finalMetals.length > 0 &&
+                          finalMetals.map((ele, ind) => {
                             return (
                               <div className={`d-flex`} key={ind}>
                                 <p className="col-3  paddingRightDetailPrint1">
                                   {ele?.ShapeName + " " + ele?.QualityName}
                                 </p>
                                 <p className="col-2  text-end paddingRightDetailPrint1">
-                                  {ind === 0 ? NumberWithCommas( e?.NetWt + e?.totals?.diamonds?.Wt / 5, 3 ) : NumberWithCommas(ele?.Wt, 3)}
+                                  {NumberWithCommas(ele?.Weight + e?.totals?.diamonds?.Wt / 5, 3)}
                                 </p>
                                 <p className="col-2  text-end paddingRightDetailPrint1">
-                                  {ind > 0 ? NumberWithCommas(ele?.Wt, 3) : fixedValues(e?.NetWt, 3)}
+                                  {NumberWithCommas(ele?.Weight, 3)}
                                 </p>
                                 <p className="col-2  text-end paddingRightDetailPrint1">
                                   {NumberWithCommas(ele?.Rate, 2)}
                                 </p>
                                 <p
-                                  className={`col-3 text-end ${ ind > 0 && "fw-bold" }`}
+                                  className={`col-3 text-end ${ind > 0 && "fw-bold"}`}
+                                >
+                                  {NumberWithCommas(ele?.Amount, 2)}
+                                </p>
+                              </div>
+                            );
+                          })}
+
+                        {finalFindings.length > 0 &&
+                          finalFindings.map((ele, ind) => {
+                            return (
+                              <div className={`d-flex`} key={ind}>
+                                <p className="col-3  paddingRightDetailPrint1">
+                                  {ele?.ShapeName + " " + ele?.QualityName}
+                                </p>
+                                <p className="col-2  text-end paddingRightDetailPrint1">
+                                  {NumberWithCommas(ele?.Weight  , 3)}
+                                </p>
+                                <p className="col-2  text-end paddingRightDetailPrint1">
+                                  {NumberWithCommas(ele?.Weight, 3)}
+                                </p>
+                                <p className="col-2  text-end paddingRightDetailPrint1">
+                                  {NumberWithCommas(ele?.Rate, 2)}
+                                </p>
+                                <p
+                                  className={`col-3 text-end ${ind > 0 && "fw-bold"}`}
                                 >
                                   {NumberWithCommas(ele?.Amount, 2)}
                                 </p>
@@ -1060,9 +1090,9 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         <div className="d-flex position-absolute bottom-0 w-100  totalMinHeightDetailPrint1 border-top border-bottom lightGrey start-0">
                           <p className="col-3  paddingRightDetailPrint1"></p>
                           <p className="col-2 text-end fw-bold d-flex justify-content-end align-items-center paddingRightDetailPrint1">
-                            {e?.totals?.metal?.Wt !== 0 &&
+                            {e?.totals?.metal?.Weight !== 0 &&
                               fixedValues(
-                                e?.NetWt + e?.totals?.diamonds?.Wt / 5,
+                                e?.totals?.metal?.Weight + e?.totals?.finding?.Wt + e?.totals?.diamonds?.Wt / 5,
                                 3
                               )}
                             {/* fixedValues(e?.totals?.metal?.Wt + (e?.totals?.diamonds?.Wt / 5), 3)} */}
@@ -1072,17 +1102,17 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                               (dp1lp
                                 ? fixedValues(e?.primaryMetalWt, 3)
                                 : fixedValues(e?.NetWt + e?.LossWt, 3))} */}
-                                {NumberWithCommas(e?.netWtlossWt, 3)}
+                            {NumberWithCommas( e?.totals?.metal?.Weight + e?.totals?.finding?.Wt, 3)}
                           </p>
                           <p className="col-2 text-end paddingRightDetailPrint1"></p>
                           <p className="col-3 text-end fw-bold d-flex justify-content-end align-items-center  paddingRightDetailPrint1 ">
                             {e?.totals?.metal.Amount !== 0 &&
-                              NumberWithCommas(e?.metal[0].Amount, 2)}
+                              NumberWithCommas(e?.totals?.metal?.Amount + e?.totals?.finding?.Amount, 2)}
                           </p>
                         </div>
                       </div>
                     </div>
-                    <div className={`${ dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l" } border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
+                    <div className={`${dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"} border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
                       <div className="h-100 paddingBottomTotalDetailPrint1">
                         {e?.colorstone.length > 0 &&
                           e?.colorstone.map((ele, ind) => {
@@ -1105,8 +1135,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                                   {NumberWithCommas(ele?.Rate, 2)}
                                 </p>
                                 <p
-                                  className={`col-2 text-end fw-bold ${ detailPrintK && "paddingRightDetailPrint1"
-                                  }`}
+                                  className={`col-2 text-end fw-bold ${detailPrintK && "paddingRightDetailPrint1"
+                                    }`}
                                 >
                                   {NumberWithCommas(ele?.Amount, 2)}
                                 </p>
@@ -1135,90 +1165,90 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         </div>
                       </div>
                     </div>
-                    <div className={`${ dpp ? "otherAmountDetailPrint1p" : "otherAmountDetailPrint1l" } border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
+                    <div className={`${dpp ? "otherAmountDetailPrint1p" : "otherAmountDetailPrint1l"} border-end  position-relative pt-1 paddingLeftDetailPrint1 paddingRightDetailPrint1`} >
                       <div className="paddingBottomTotalDetailPrint1">
                         <div>
-                    
-                            <>
-                              {dp1lp ? (
-                                dpp ? (
-                                  <>
-                                    {e?.other_details?.map((ele, ind) => {
-                                      return (
+
+                          <>
+                            {dp1lp ? (
+                              dpp ? (
+                                <>
+                                  {e?.other_details?.map((ele, ind) => {
+                                    return (
+                                      <div
+                                        className="d-flex justify-content-between"
+                                        style={{ fontSize: "10.5px" }}
+                                        key={ind}
+                                      >
+                                        <p className="paddingRightDetailPrint1">
+                                          {ele?.label}
+                                        </p>
+                                        <p className="">
+                                          {NumberWithCommas(+ele?.value, 2)}
+                                        </p>
+                                      </div>
+                                    );
+                                  })}
+                                  {e?.miscCharges?.map((ele, ind) => {
+                                    return (
+                                      ele?.Amount !== 0 && (
                                         <div
                                           className="d-flex justify-content-between"
                                           style={{ fontSize: "10.5px" }}
                                           key={ind}
                                         >
                                           <p className="paddingRightDetailPrint1">
-                                            {ele?.label}
+                                            {ele?.ShapeName} {ele?.IsHSCOE}
                                           </p>
                                           <p className="">
-                                            {NumberWithCommas(+ele?.value, 2)}
+                                            {NumberWithCommas(
+                                              +ele?.Amount,
+                                              2
+                                            )}
                                           </p>
                                         </div>
-                                      );
-                                    })}
-                                    {e?.miscCharges?.map((ele, ind) => {
-                                      return (
-                                        ele?.Amount !== 0 && (
-                                          <div
-                                            className="d-flex justify-content-between"
-                                            style={{ fontSize: "10.5px" }}
-                                            key={ind}
-                                          >
-                                            <p className="paddingRightDetailPrint1">
-                                              {ele?.ShapeName} {ele?.IsHSCOE}
-                                            </p>
-                                            <p className="">
-                                              {NumberWithCommas(
-                                                +ele?.Amount,
-                                                2
-                                              )}
-                                            </p>
-                                          </div>
-                                        )
-                                      );
-                                    })}
-                                    {e?.miscChargesss !== 0 && (
-                                      <div
-                                        className="d-flex justify-content-between"
-                                        style={{ fontSize: "10.5px" }}
-                                      >
-                                        <p className="paddingRightDetailPrint1">
-                                          Misc Charges
-                                        </p>
-                                        <p className="">
-                                          {NumberWithCommas(
-                                            e?.miscChargesss,
-                                            2
-                                          )}
-                                        </p>
-                                      </div>
-                                    )}
-                                    {e?.TotalDiamondHandling !== 0 && (
-                                      <div
-                                        className="d-flex justify-content-between"
-                                        style={{ fontSize: "10.5px" }}
-                                      >
-                                        <p className="paddingRightDetailPrint1">
-                                          Handling
-                                        </p>
-                                        <p className="">
-                                          {NumberWithCommas(
-                                            e?.TotalDiamondHandling,
-                                            2
-                                          )}
-                                        </p>
-                                      </div>
-                                    )}
-                                  </>
-                                ) : (
-                                  <>
-                                    {e?.OtherCharges +
-                                      e?.MiscAmount +
-                                      e?.TotalDiamondHandling !==
-                                      0 && (
+                                      )
+                                    );
+                                  })}
+                                  {e?.miscChargesss !== 0 && (
+                                    <div
+                                      className="d-flex justify-content-between"
+                                      style={{ fontSize: "10.5px" }}
+                                    >
+                                      <p className="paddingRightDetailPrint1">
+                                        Misc Charges
+                                      </p>
+                                      <p className="">
+                                        {NumberWithCommas(
+                                          e?.miscChargesss,
+                                          2
+                                        )}
+                                      </p>
+                                    </div>
+                                  )}
+                                  {e?.TotalDiamondHandling !== 0 && (
+                                    <div
+                                      className="d-flex justify-content-between"
+                                      style={{ fontSize: "10.5px" }}
+                                    >
+                                      <p className="paddingRightDetailPrint1">
+                                        Handling
+                                      </p>
+                                      <p className="">
+                                        {NumberWithCommas(
+                                          e?.TotalDiamondHandling,
+                                          2
+                                        )}
+                                      </p>
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  {e?.OtherCharges +
+                                    e?.MiscAmount +
+                                    e?.TotalDiamondHandling !==
+                                    0 && (
                                       <div
                                         className="d-flex justify-content-between"
                                         style={{ fontSize: "10.5px" }}
@@ -1227,39 +1257,39 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                                         <p className="">
                                           {NumberWithCommas(
                                             e?.OtherCharges +
-                                              e?.MiscAmount +
-                                              e?.TotalDiamondHandling,
+                                            e?.MiscAmount +
+                                            e?.TotalDiamondHandling,
                                             2
                                           )}
                                         </p>
                                       </div>
                                     )}
-                                  </>
-                                )
-                              ) : (
-                                <>
-                                  {e?.OtherCharges + e?.MiscAmount+e?.TotalDiamondHandling !== 0 && (
-                                    <div
-                                      className="d-flex justify-content-between"
-                                      style={{ fontSize: "10.5px" }}
-                                    >
-                                      <p className="paddingRightDetailPrint1"></p>
-                                      <p className="">
-                                        {NumberWithCommas( e?.OtherCharges + e?.MiscAmount+e?.TotalDiamondHandling, 2 )}
-                                      </p>
-                                    </div>
-                                  )}
                                 </>
-                              )}
-                            </>
+                              )
+                            ) : (
+                              <>
+                                {e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling !== 0 && (
+                                  <div
+                                    className="d-flex justify-content-between"
+                                    style={{ fontSize: "10.5px" }}
+                                  >
+                                    <p className="paddingRightDetailPrint1"></p>
+                                    <p className="">
+                                      {NumberWithCommas(e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling, 2)}
+                                    </p>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </>
                         </div>
                       </div>
                       <div className="position-absolute bottom-0 w-100 border-top border-bottom  totalMinHeightDetailPrint1 lightGrey d-flex align-items-center justify-content-end paddingRightDetailPrint1 start-0">
                         <p className="text-end fw-bold  ">
                           {dp1lp ? e?.totalOther !== 0 && NumberWithCommas(e?.miscChargesTotal, 2) : e?.totalOther !== 0 && NumberWithCommas(
-                                e?.OtherCharges + e?.MiscAmount+e?.TotalDiamondHandling,
-                                2
-                              )}
+                            e?.OtherCharges + e?.MiscAmount + e?.TotalDiamondHandling,
+                            2
+                          )}
                         </p>
                       </div>
                     </div>
@@ -1273,7 +1303,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                           </div>
                           <div className="col-7">
                             <p className="text-end text-end">
-                              {e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost !== 0 && NumberWithCommas( e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost, 2 )}
+                              {e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost !== 0 && NumberWithCommas(e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost, 2)}
                             </p>
                           </div>
                         </div>
@@ -1287,7 +1317,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         </div>
                         <div className="col-7">
                           <p className="text-end fw-bold  ">
-                            {e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost !== 0 && NumberWithCommas( e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost, 2 )}
+                            {e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost !== 0 && NumberWithCommas(e?.MakingAmount + e?.TotalCsSetcost + e?.TotalDiaSetcost, 2)}
                           </p>
                         </div>
                       </div>
@@ -1316,23 +1346,20 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                       </div>
                       <div className="designDetalPrint1 border-end  p-1 border-bottom"></div>
                       <div
-                        className={`${
-                          dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"
-                        } border-end  position-relative border-bottom lightGrey`}
+                        className={`${dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"
+                          } border-end  position-relative border-bottom lightGrey`}
                       >
                         <div className="d-grid"></div>
                       </div>
                       <div
-                        className={`${
-                          dpp
+                        className={`${dpp
                             ? "metalGoldDetailPrint1p"
                             : "metalGoldDetailPrint1l"
-                        } border-end  position-relative border-bottom lightGrey`}
+                          } border-end  position-relative border-bottom lightGrey`}
                       ></div>
                       <div
-                        className={`${
-                          dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"
-                        } border-end position-relative border-bottom pt-1 lightGrey`}
+                        className={`${dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"
+                          } border-end position-relative border-bottom pt-1 lightGrey`}
                       >
                         <div className="d-grid">
                           {e?.DiscountAmt !== 0 && (
@@ -1340,16 +1367,15 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                               {/* Discount{" "}
                               { NumberWithCommas(e?.Discount, 2)} {!detailPrintK && "%"} @Total Amount  */}
                               Discount {discountDisplay || `${NumberWithCommas(e?.Discount, 2)} @ Total Amount`}
-                              </p>
+                            </p>
                           )}
                         </div>
                       </div>
                       <div
-                        className={`${
-                          dpp
+                        className={`${dpp
                             ? "otherAmountDetailPrint1p"
                             : "otherAmountDetailPrint1l"
-                        } border-end  border-bottom lightGrey`}
+                          } border-end  border-bottom lightGrey`}
                       >
                         <p className="d-flex align-items-center justify-content-end"></p>
                       </div>
@@ -1370,7 +1396,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                       </div>
                       <div className="totalAmountDetailPrint1 border-end  border-bottom d-flex align-tems-center justify-content-end lightGrey">
                         <p className="d-flex align-items-center">
-                           
+
                           <span className="fw-bold">
                             {e?.TotalAmount !== 0 &&
                               NumberWithCommas(e?.TotalAmount, 2)}
@@ -1421,9 +1447,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 </p>
               </div>
               <div
-                className={`${
-                  dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"
-                } border-end  position-relative border-bottom d-flex flex-column justify-content-center paddingLeftDetailPrint1 paddingRightDetailPrint1`}
+                className={`${dpp ? "diamondDetailPrint1p" : "diamondDetailPrint1l"
+                  } border-end  position-relative border-bottom d-flex flex-column justify-content-center paddingLeftDetailPrint1 paddingRightDetailPrint1`}
               >
                 <div className="d-flex">
                   <div className=" col-2">
@@ -1452,14 +1477,14 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                   </div>
                 </div>
               </div>
-              <div className={`${ dpp ? "metalTotalDetailPrint1p" : "metalTotalDetailPrint1l" } border-end  position-relative border-bottom d-flex flex-column justify-content-center`} >
+              <div className={`${dpp ? "metalTotalDetailPrint1p" : "metalTotalDetailPrint1l"} border-end  position-relative border-bottom d-flex flex-column justify-content-center`} >
                 <div className="d-flex">
                   <div className="col-3 paddingRightDetailPrint1">
                     <p className=""></p>
                   </div>
                   <div className="col-2 text-end paddingRightDetailPrint1">
                     <p className="fw-bold">
-                      {NumberWithCommas( finalD?.mainTotal?.netwt + finalD?.mainTotal?.diamonds?.Wt / 5, 3 )}
+                      {NumberWithCommas(finalD?.mainTotal?.netwt + finalD?.mainTotal?.diamonds?.Wt / 5, 3)}
                     </p>
                   </div>
                   <div className="col-2 text-end paddingRightDetailPrint1">
@@ -1478,9 +1503,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 </div>
               </div>
               <div
-                className={`${
-                  dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"
-                } border-end  position-relative border-bottom d-flex flex-column justify-content-center paddingLeftDetailPrint1 paddingRightDetailPrint1`}
+                className={`${dpp ? "stoneDetailsPrint1p" : "stoneDetailsPrint1l"
+                  } border-end  position-relative border-bottom d-flex flex-column justify-content-center paddingLeftDetailPrint1 paddingRightDetailPrint1`}
               >
                 <div className="d-flex">
                   <div className="col-2 paddingRightDetailPrint1">
@@ -1510,9 +1534,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                 </div>
               </div>
               <div
-                className={`${
-                  dpp ? "otherAmountDetailPrint1p" : "otherAmountDetailPrint1l"
-                } border-end  border-bottom d-table paddingLeftDetailPrint1 paddingRightDetailPrint1`}
+                className={`${dpp ? "otherAmountDetailPrint1p" : "otherAmountDetailPrint1l"
+                  } border-end  border-bottom d-table paddingLeftDetailPrint1 paddingRightDetailPrint1`}
               >
                 <p className="py-1 d-flex align-items-center justify-content-end d-table-cell align-middle fw-bold">
                   <span>
@@ -1555,26 +1578,26 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                     <div className="d-flex justify-content-between">
                       <p className="fw-bold px-1 pt-1">GOLD IN 24KT</p>
                       <p className="px-1 pt-1">
-                     
+
                         {/* {detailtPrintR || detailtPrintL || detailtPrintp
                           ? NumberWithCommas(summary?.gold24Kt, 3)
                           : fixedValues(
                               finalD?.mainTotal?.convertednetwt,
                               3
                             )} */}
-                       {     NumberWithCommas((finalD?.mainTotal?.total_purenetwt - notGoldMetalWtTotal),3)}
+                        {NumberWithCommas((finalD?.mainTotal?.total_purenetwt - notGoldMetalWtTotal), 3)}
                         gm
                       </p>
                     </div>
-                    { MetShpWise?.map((e, i) => {
+                    {MetShpWise?.map((e, i) => {
                       return <div className="d-flex justify-content-between" key={i}>
-                      <p className="fw-bold px-1 pt-1">{e?.ShapeName}</p>
-                      <p className="px-1 pt-1">
-                       { NumberWithCommas(e?.metalfinewt, 3)} gm
-                      </p>
-                    </div>
+                        <p className="fw-bold px-1 pt-1">{e?.ShapeName}</p>
+                        <p className="px-1 pt-1">
+                          {NumberWithCommas(e?.metalfinewt, 3)} gm
+                        </p>
+                      </div>
                     })
-                  }
+                    }
                     <div className="d-flex justify-content-between">
                       <p className="fw-bold px-1 pt-1">GROSS WT</p>
                       <p className="px-1 pt-1">
@@ -1588,7 +1611,7 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                       <p className="px-1 pt-1">
                         {NumberWithCommas(
                           finalD?.mainTotal?.netwt +
-                            finalD?.mainTotal?.diamonds?.Wt / 5,
+                          finalD?.mainTotal?.diamonds?.Wt / 5,
                           3
                         )}{" "}
                         gm
@@ -1643,16 +1666,16 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         {NumberWithCommas((finalD?.mainTotal?.MetalAmount - notGoldMetalTotal), 2)}
                       </p>
                     </div>
-                    { MetShpWise?.map((e, i) => {
+                    {MetShpWise?.map((e, i) => {
                       return <div className="d-flex justify-content-between" key={i}>
-                      <p className="fw-bold px-1 pt-1">{e?.ShapeName}</p>
-                      <p className="px-1 pt-1">
-                        {" "}
-                        {NumberWithCommas(e?.Amount, 2)}
-                      </p>
-                    </div>
+                        <p className="fw-bold px-1 pt-1">{e?.ShapeName}</p>
+                        <p className="px-1 pt-1">
+                          {" "}
+                          {NumberWithCommas(e?.Amount, 2)}
+                        </p>
+                      </div>
                     })
-                  }
+                    }
                     <div className="d-flex justify-content-between">
                       <p className="fw-bold px-1 pt-1">DIAMOND</p>
                       <p className="px-1 pt-1">
@@ -1709,10 +1732,9 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
               {/* summaryPadBotDetailPrint1 */}
               <div className="col-2   pe-1">
                 <div
-                  className={`border-end border-start border-top ${
-                    diamondDetails?.length === 1 &&
+                  className={`border-end border-start border-top ${diamondDetails?.length === 1 &&
                     `d-flex flex-column justify-content-between h-100`
-                  }`}
+                    }`}
                 >
                   <p className="fw-bold text-center border-bottom  w-100 lightGrey">
                     Diamond Detail
@@ -1723,9 +1745,8 @@ const DetailPrint1LGroup = ({ token, invoiceNo, printName, urls, evn, ApiVer, })
                         e?.Wt !== undefined && (
                           <React.Fragment key={i}>
                             <div
-                              className={`d-flex justify-content-between px-1 pb-1  align-items-center ${
-                                i === 0 && "pt-1"
-                              }`}
+                              className={`d-flex justify-content-between px-1 pb-1  align-items-center ${i === 0 && "pt-1"
+                                }`}
                             >
                               <p className="fw-bold">
                                 {e?.ShapeName === "OTHER" ? (

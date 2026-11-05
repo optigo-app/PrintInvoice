@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import "../../assets/css/prints/detailprint6.css";
 import { ToWords } from "to-words";
-import { apiCall, checkMsg, formatAmount, handleImageError, handlePrint, isObjectEmpty } from '../../GlobalFunctions';
+import { apiCall, checkMsg, formatAmount, handleImageError, handlePrint, isObjectEmpty, mergeMetals,
+  mergeFindings, mergeFindingsIntoPrimaryMetal } from '../../GlobalFunctions';
 import { cloneDeep } from 'lodash';
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
 import Loader from '../../components/Loader';
@@ -412,6 +413,13 @@ const DetailPrint6 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 {
                   result?.resultArray?.map((e, i) => {
 
+                    const mergedMetals = mergeMetals(e?.metal);
+                    const mergedFindings = mergeFindings(e?.finding);
+            
+                    const { findings: finalFindings, metals: finalMetals } =
+                      mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+            
+
                     return(
                       <div className='d-flex border border-top-0 pbia_dp6' key={i}>
                       <div className='col1_dp6_tb d-flex justify-content-center align-items-center  border-end'>{i+1}</div>
@@ -481,22 +489,44 @@ const DetailPrint6 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 </div>
                               </div> */}
                               {
-                                e?.metal?.map((a, i) => {
+                               finalMetals?.map((a, i) => {
                                   
                                   return(
                                     // <React.Fragment key={i}>
                                     <div className='d-flex justify-content-between align-items-center h-100 border-bottom' key={i}>
-                                      <div className='border-end col3_dp6_1 pad_st_dp6 center_start_dp6 h-100'>{a?.IsPrimaryMetal === 1 ? a?.ShapeName : ''}</div>
-                                      <div className='border-end col3_dp6_2 pad_st_dp6 center_start_dp6 h-100'>{a?.IsPrimaryMetal === 1 ? '' : a?.ShapeName}</div>
+                                      <div className='border-end col3_dp6_1 pad_st_dp6 center_start_dp6 h-100'>{ a?.ShapeName }</div>
+                                      <div className='border-end col3_dp6_2 pad_st_dp6 center_start_dp6 h-100'>{ a?.ShapeName}</div>
                                       <div className='border-end col3_dp6_3 pad_st_dp6 center_start_dp6 h-100'>{a?.QualityName}</div>
-                                      <div className='border-end col3_dp6_4 pad_st_dp6 center_start_dp6 h-100' style={{wordBreak:'break-word'}}>{a?.IsPrimaryMetal === 1 ?  a?.Colorname : ''}</div>
+                                      <div className='border-end col3_dp6_4 pad_st_dp6 center_start_dp6 h-100' style={{wordBreak:'break-word'}}>{ a?.Colorname }</div>
                                       {/* <div className='border-end col3_dp6_5 pad_st_dp6 center_start_dp6 h-100'>{a?.SizeName}</div> */}
-                                      <div className='border-end col3_dp6_5 pad_st_dp6 center_start_dp6 h-100'>{a?.IsPrimaryMetal === 1 ? '' : a?.SizeName}</div>
+                                      <div className='border-end col3_dp6_5 pad_st_dp6 center_start_dp6 h-100'>{ a?.SizeName}</div>
                                       {/* <div className='border-end col3_dp6_6 end_dp6 pad_end_dp6 h-100'>{a?.Pcs}</div> */}
-                                      <div className='border-end col3_dp6_6 end_dp6 pad_end_dp6 h-100'>{a?.IsPrimaryMetal === 1 ? '' : a?.Pcs}</div>
-                                      <div className='border-end col3_dp6_7 end_dp6 pad_end_dp6 h-100'>{a?.Wt?.toFixed(3)}</div>
-                                      <div className='border-end col3_dp6_8 end_dp6 pad_end_dp6 h-100' >{a?.IsPrimaryMetal === 1 ? formatAmount((a?.Rate/(result?.header?.CurrencyExchRate))) : ''}</div>
-                                      <div className='col3_dp6_9 end_dp6 pad_end_dp6 h-100'>{a?.IsPrimaryMetal === 1 ? formatAmount((a?.Amount/(result?.header?.CurrencyExchRate))) : '' }</div>
+                                      <div className='border-end col3_dp6_6 end_dp6 pad_end_dp6 h-100'>{ a?.Pcs}</div>
+                                      <div className='border-end col3_dp6_7 end_dp6 pad_end_dp6 h-100'>{a?.Weight?.toFixed(3)}</div>
+                                      <div className='border-end col3_dp6_8 end_dp6 pad_end_dp6 h-100' >{ formatAmount((a?.Rate/(result?.header?.CurrencyExchRate)))}</div>
+                                      <div className='col3_dp6_9 end_dp6 pad_end_dp6 h-100'>{ formatAmount((a?.Amount/(result?.header?.CurrencyExchRate))) }</div>
+                                    </div>
+                                    // </React.Fragment>
+                                  )
+                                })
+                              }
+                               {
+                               finalFindings?.map((a, i) => {
+                                  
+                                  return(
+                                    // <React.Fragment key={i}>
+                                    <div className='d-flex justify-content-between align-items-center h-100 border-bottom' key={i}>
+                                      <div className='border-end col3_dp6_1 pad_st_dp6 center_start_dp6 h-100'>{a?.FindingTypename}</div>
+                                      <div className='border-end col3_dp6_2 pad_st_dp6 center_start_dp6 h-100'>{ a?.ShapeName}</div>
+                                      <div className='border-end col3_dp6_3 pad_st_dp6 center_start_dp6 h-100'>{a?.QualityName}</div>
+                                      <div className='border-end col3_dp6_4 pad_st_dp6 center_start_dp6 h-100' style={{wordBreak:'break-word'}}>{ a?.Colorname }</div>
+                                      {/* <div className='border-end col3_dp6_5 pad_st_dp6 center_start_dp6 h-100'>{a?.SizeName}</div> */}
+                                      <div className='border-end col3_dp6_5 pad_st_dp6 center_start_dp6 h-100'>{ a?.SizeName}</div>
+                                      {/* <div className='border-end col3_dp6_6 end_dp6 pad_end_dp6 h-100'>{a?.Pcs}</div> */}
+                                      <div className='border-end col3_dp6_6 end_dp6 pad_end_dp6 h-100'>{ a?.Pcs}</div>
+                                      <div className='border-end col3_dp6_7 end_dp6 pad_end_dp6 h-100'>{a?.Weight?.toFixed(3)}</div>
+                                      <div className='border-end col3_dp6_8 end_dp6 pad_end_dp6 h-100' >{ formatAmount((a?.Rate/(result?.header?.CurrencyExchRate)))}</div>
+                                      <div className='col3_dp6_9 end_dp6 pad_end_dp6 h-100'>{ formatAmount((a?.Amount/(result?.header?.CurrencyExchRate))) }</div>
                                     </div>
                                     // </React.Fragment>
                                   )

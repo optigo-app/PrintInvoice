@@ -10,6 +10,8 @@ import {
   isObjectEmpty,
   otherAmountDetail,
   taxGenrator,
+  mergeMetals,
+  mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { useState } from "react";
 import { useEffect } from "react";
@@ -60,6 +62,7 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       totals.TotalAmount += e?.TotalAmount;
       let obj = { ...e };
       let diamonds = [];
+      let findings = [];
       let colorstone = [];
       let misc = [];
       let metals = [];
@@ -106,7 +109,13 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
               colorstone[findColorStones].Pcs += ele?.Pcs;
               colorstone[findColorStones].Amount += ele?.Amount;
             }
-          } else if (ele?.MasterManagement_DiamondStoneTypeid === 3) {
+          } 
+           
+          else if (ele?.MasterManagement_DiamondStoneTypeid === 5) {
+             findings.push(ele);
+          }
+          
+          else if (ele?.MasterManagement_DiamondStoneTypeid === 3) {
             // if (ele?.ServWt) {
             //     totals.miscWt += ele?.ServWt;
             // }
@@ -167,6 +176,7 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         }
       });
       obj.diamonds = diamonds;
+      obj.findings = findings;
       obj.colorstone = colorstone;
       obj.misc = misc;
       obj.netWtlossWt = netWtlossWt;
@@ -379,6 +389,9 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       return { label: label.trim(), value: value?.trim() };
     });
 
+    
+    console.log("TCL: data", data)
+
   return (
     <>
       {loader ? (
@@ -553,6 +566,12 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
           
           {/* table data */}
           {data.map((e, i) => {
+            
+                                  const mergedMetals = mergeMetals(e?.metals);
+                                  const mergedFindings = mergeFindings(e?.findings);
+            
+                                  const { findings: finalFindings, metals: finalMetals } =
+                                    mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
             return (
               <div
                 className={`border-start border-end d-flex no_break ${style?.word_break} ${style?.font_12}`}
@@ -593,13 +612,15 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 </div>
                 <div className="col-6">
                   <div className="d-grid h-100 border-end">
-                    <div className="d-flex border-bottom">
+                    {finalMetals?.map((ele,ind)=>{
+                      return(
+                        <div className="d-flex border-bottom">
                       <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
                         <p
                           className="text-center"
                           style={{ wordBreak: "normal" }}
                         >
-                          {e?.MetalType}
+                          {ele?.ShapeName}
                         </p>
                       </div>
                       <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
@@ -607,12 +628,12 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           className="text-center"
                           style={{ wordBreak: "normal" }}
                         >
-                          {e?.MetalPurity}
+                          {ele?.QualityName}
                         </p>
                       </div>
                       <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
                         <p className="text-center">
-                          {NumberWithCommas(e?.grosswt, 3)}{" "}
+                          {ele?.IsPrimaryMetal==1?  NumberWithCommas(e?.grosswt, 3) :" "}
                         </p>
                       </div>
                       <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
@@ -620,23 +641,71 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       </div>
                       <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
                         <p className="text-center">
-                          {e?.netWtlossWt !== 0 &&
-                            NumberWithCommas(e?.netWtlossWt, 3)}
+                          {ele?.Weight !== 0 &&
+                            NumberWithCommas(ele?.Weight, 3)}
                         </p>
                       </div>
                       <div className="col-2 d-flex align-items-center justify-content-center p-1">
                         <p className="text-center">
-                          {e?.netWtlossWt !== 0 &&
+                          {ele?.Amount !== 0 &&
                             NumberWithCommas(
-                              e?.MetalAmount /
-                                json0Data?.CurrencyExchRate /
-                                e?.netWtlossWt /
-                                json0Data?.CurrencyExchRate,
+                              ele?.Amount /
+                                json0Data?.CurrencyExchRate ,
+                               
                               2
                             )}
                         </p>
                       </div>
                     </div>
+                      )
+                    })}
+                    {finalFindings?.map((ele,ind)=>{
+                      return(
+                        <div className="d-flex border-bottom">
+                      <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
+                        <p
+                          className="text-center"
+                          style={{ wordBreak: "normal" }}
+                        >
+                          {ele?.ShapeName} ({ele?.FindingTypename})
+                        </p>
+                      </div>
+                      <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
+                        <p
+                          className="text-center"
+                          style={{ wordBreak: "normal" }}
+                        >
+                          {ele?.QualityName}
+                        </p>
+                      </div>
+                      <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
+                        <p className="text-center">
+                        
+                        </p>
+                      </div>
+                      <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
+                        <p className="text-center"></p>
+                      </div>
+                      <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">
+                        <p className="text-center">
+                          {ele?.Weight !== 0 &&
+                            NumberWithCommas(ele?.Weight, 3)}
+                        </p>
+                      </div>
+                      <div className="col-2 d-flex align-items-center justify-content-center p-1">
+                        <p className="text-center">
+                          {ele?.Amount !== 0 &&
+                            NumberWithCommas(
+                              ele?.Amount /
+                                json0Data?.CurrencyExchRate ,
+                               
+                              2
+                            )}
+                        </p>
+                      </div>
+                    </div>
+                      )
+                    })}
                     {e?.diamonds.map((ele, ind) => {
                       return (
                         <div className="d-flex border-bottom" key={ind}>
@@ -645,7 +714,7 @@ const EstimatePrint1 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               className="text-center"
                               style={{ wordBreak: "normal" }}
                             >
-                              {ele?.ShapeName}
+                              {ele?.ShapeName }
                             </p>
                           </div>
                           <div className="col-2 d-flex align-items-center justify-content-center p-1 border-end">

@@ -1,4 +1,3 @@
-//http://localhost:3000/?tkn=OTA2NTQ3MTcwMDUzNTY1MQ==&invn=TVMvNDk0LzIwMjQ=&evn=TWF0ZXJpYWwgU2FsZQ==&pnm=RGV0YWlsIFByaW50&up=aHR0cDovL256ZW4vam8vYXBpLWxpYi9BcHAvTWF0ZXJpYWxCaWxsX0pzb24=&ctv=NzE=&ifid=TaxInvoiceA&pid=undefined
 import React, { useEffect } from "react";
 import "../../assets/css/prints/detailPrintMaterialSale.css";
 import { useState } from "react";
@@ -14,16 +13,17 @@ import {
 import Loader from "../../components/Loader";
 import { ToWords } from "to-words";
 
-const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}) => {
+const PrintMaterialPurchase = ({ token, invoiceNo, printName, urls, evn, ApiVer, }) => {
   const [loader, setLoader] = useState(true);
   const [json0Data, setJson0Data] = useState({});
   const [msg, setMsg] = useState("");
   const [finalD, setFinalD] = useState({});
   const [custAddress, setCustAddress] = useState([]);
-  const [taxAmont , setTaxAmount] = useState();
-  const [extraTaxAmont , setExtraTaxAmount] = useState();
+  const [taxAmont, setTaxAmount] = useState();
+  const [extraTaxAmont, setExtraTaxAmount] = useState();
   const toWords = new ToWords();
   const [headFlag, setHeadFlag] = useState(true);
+  const [labourFlag, setLabourFlag] = useState(true);
   const [isImageWorking, setIsImageWorking] = useState(true);
   const handleImageErrors = () => {
     setIsImageWorking(false);
@@ -47,7 +47,7 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
               data?.Data?.MaterialPurchasePrint_Json[0]?.Printlable?.split("\r\n");
             setCustAddress(address);
             console.log("data", data);
-            
+
             setJson0Data(data?.Data?.MaterialPurchasePrint_Json[0]);
             const sortedItems = [...(data?.Data?.MaterialPurchasePrint_Json1 || [])].sort(
               (a, b) => parseFloat(a?.ItemId || 0) - parseFloat(b?.ItemId || 0)
@@ -55,7 +55,7 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
             setFinalD(sortedItems);
             setTaxAmount(data?.Data?.MaterialPurchasePrint_Json2[0]);
             setExtraTaxAmount(data?.Data?.MaterialPurchasePrint_Json3);
-            
+
             setLoader(false);
           } else {
             setLoader(false);
@@ -90,9 +90,9 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
     }
     return sum;
   }, 0);
-  
+
   const diamondAndClrStonWeight = totalDiamondWeight + totalColrStonWeight;
-  
+
   const remainingWeight = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const weight = parseFloat(item?.Weight);
     if (item?.ItemName !== 'DIAMOND' && item?.ItemName !== 'COLOR STONE') {
@@ -100,7 +100,7 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
     }
     return sum;
   }, 0);
-  
+
   const totalMetalWeight = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const weight = parseFloat(item?.Weight);
     if (item?.ItemName === 'METAL') {
@@ -112,7 +112,11 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
   const totalPieces = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const pieces = parseFloat(item?.Pieces);
     return sum + (isNaN(pieces) ? 0 : pieces);
-  }, 0);  
+  }, 0);
+  const totalLabourAmt = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
+    const labourAmt = parseFloat(item?.LabourAmount);
+    return sum + (isNaN(labourAmt) ? 0 : labourAmt);
+  }, 0);
 
   const totalAmount = (Array.isArray(finalD) ? finalD : []).reduce((sum, item) => {
     const Amount = parseFloat(item?.Amount);
@@ -122,7 +126,7 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
   const totalEtraTaxAmount = (Array.isArray(extraTaxAmont) ? extraTaxAmont : []).reduce((sum, item) => {
     const amount = parseFloat(item?.TaxAmount);
     return sum + (isNaN(amount) ? 0 : amount);
-  }, 0); 
+  }, 0);
 
   // const getDueDate = (entryDateStr, orderDue) => {
   //   const date = new Date(entryDateStr);
@@ -137,22 +141,52 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
   console.log("finalD", finalD);
   // console.log("json0Data", json0Data);
 
+  /** ---------- Column widths (always add up to 100%) ---------- */
+  // With Labour: 4+24+16+5+9+9+7+8+7+11 = 100
+  // Without Labour: 4+28+20+6+10+10+9+13 = 100
+  const W = labourFlag
+    ? { sr: 4, desc: 24, rem: 16, pcs: 5, wt: 9, rate: 9, lrate: 7, lamt: 8, disc: 7, amt: 11 }
+    : { sr: 4, desc: 28, rem: 20, pcs: 6, wt: 10, rate: 10, lrate: 0, lamt: 0, disc: 9, amt: 13 };
+
+  const labourGroupW = W.lrate + W.lamt;
+  const totalLabelW = W.sr + W.desc + W.rem;
+
+  // same style for header / body / total => borders always align
+  const cs = (w, extra = {}) => ({
+    width: `${w}%`,
+    boxSizing: "border-box",
+    flex: "none",
+    padding: "5px",
+    ...extra,
+  });
+  const center = { alignContent: "center" };
+
   return (
     <>
       {loader ? (
         <Loader />
       ) : msg === "" ? (
         <>
-          <div className="w-full flex">
-            <div className="w-full flex items-center justify-end spfnthead head_Chkbx">
+          <div className=" flex" style={{ justifyContent: "flex-end" }}>
+            <div className=" flex items-center justify-end spfnthead head_Chkbx">
               <input
                 type="checkbox"
-                id="Finding"
+                id="Labour"
+                className="mx-1"
+                checked={labourFlag}
+                onChange={() => setLabourFlag(!labourFlag)}
+              />
+              <label htmlFor="Labour" className="me-3 user-select-none">Labour</label>
+            </div>
+            <div className=" flex items-center justify-end spfnthead head_Chkbx">
+              <input
+                type="checkbox"
+                id="Header"
                 className="mx-1"
                 checked={headFlag}
                 onChange={() => setHeadFlag(!headFlag)}
               />
-              <label htmlFor="Finding" className="me-3 user-select-none">Header</label>
+              <label htmlFor="Header" className="me-3 user-select-none">Header</label>
             </div>
             <div className="prnt_btn">
               <input
@@ -185,10 +219,10 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
 
                   {typeof json0Data?.PrintLogo === 'string' && json0Data.PrintLogo.trim() !== '' && (
                     <div>
-                      <img 
-                        src={json0Data.PrintLogo} 
-                        alt="#companylogo"  
-                        className="cmpnyLogo" 
+                      <img
+                        src={json0Data.PrintLogo}
+                        alt="#companylogo"
+                        className="cmpnyLogo"
                         onError={handleImageErrors}
                       />
                     </div>
@@ -197,16 +231,23 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
                 </div>
               )}
               <div className="disflx brbxAll">
-                <div className="w1_inv2 spTpMrgHD spfnthead disflx">
-                  <div className="spfntBld">From,</div>
-                  <div className="spfntsZ spfntBld" style={{ paddingLeft: "4px" }}>{json0Data?.customerfirmname}</div>
+                <div className="w1_inv2 spTpMrgHD spfnthead ">
+                  <div style={{ display: "flex" }}>
+                    <div className="spfntBld">From,</div>
+                    <div className="spfntsZ spfntBld" style={{ paddingLeft: "4px" }}>{json0Data?.customerfirmname}</div>
+                  </div>
+                  <div style={{ marginLeft: "37px" }}>
+                    <div>{json0Data?.customerAddress1}</div>
+                    <div>{json0Data?.customermobileno}</div>
+                  </div>
                 </div>
                 <div className="w2_inv2">
+
                 </div>
                 <div className="w30_inv2 spTpMrgHD spfnthead">
                   <div className="disflx">
                     <div className="wdthHd spfntBld">
-                    VOUCHER</div>
+                      VOUCHER</div>
                     <div className="wdthHd1">{json0Data?.InvoiceNo}</div>
                   </div>
                   <div className="disflx">
@@ -221,91 +262,163 @@ const PrintMaterialPurchase = ({token, invoiceNo, printName, urls, evn, ApiVer,}
               </div>
 
               {/** Table Header */}
-              <div className="disflx brbxAll spfntbH" style={{ marginTop: "2px"}}>
-                <div className="col1_inv2 spfntBld spbrRht spfntCen">SR#</div>
-                <div className="col2_inv2 spfntBld spbrRht">DESCRIPTION</div>
-                <div className="col3_inv2 spfntBld spbrRht">REMARKS</div>
-                <div className="col6_inv2 spfntBld spbrRht spfnted">PCS</div>
-                <div className="col7_inv2 spbrRht spfntBld spfnted">WEIGHT</div>
-                <div className="col8_inv2 spfntBld spbrRht spfnted">RATE</div>
-                <div className="col8_inv2 spfntBld spbrRht spfnted">Discount</div>
-                <div className="col9_inv2 spfntBld spfnted">AMOUNT</div>
+              <div className="disflx spbrlFt brBtom brTpm spfntbH" style={{ marginTop: "2px" }}>
+                <div className="spfntBld spbrRht spfntCen" style={cs(W.sr, center)}>SR#</div>
+                <div className="spfntBld spbrRht" style={cs(W.desc, center)}>DESCRIPTION</div>
+                <div className="spfntBld spbrRht" style={cs(W.rem, center)}>REMARKS</div>
+                <div className="spfntBld spbrRht spfnted" style={cs(W.pcs, center)}>PCS</div>
+                <div className="spbrRht spfntBld spfnted" style={cs(W.wt, center)}>WEIGHT</div>
+                <div className="spfntBld spbrRht spfnted" style={cs(W.rate, center)}>RATE</div>
+
+                {/* Labour group (Rate + Amount) - only when labourFlag is true */}
+                {labourFlag && (
+                  <div
+                    className="spfntBld"
+                    style={{
+                      width: `${labourGroupW}%`,
+                      boxSizing: "border-box",
+                      flex: "none",
+                      display: "flex",
+                      flexDirection: "column",
+                    }}
+                  >
+                    <div
+                      className="brBtom spfntCen spbrRht"
+                      style={{ padding: "2px 4px", boxSizing: "border-box" }}
+                    >
+                      LABOUR
+                    </div>
+                    <div style={{ display: "flex", flex: 1 }}>
+                      <div
+                        className="spbrRht spfntCen"
+                        style={{
+                          width: `${(W.lrate / labourGroupW) * 100}%`,
+                          boxSizing: "border-box",
+                          padding: "3px 4px",
+                        }}
+                      >
+                        RATE
+                      </div>
+                      <div
+                        className="spbrRht spfntCen"
+                        style={{
+                          width: `${(W.lamt / labourGroupW) * 100}%`,
+                          boxSizing: "border-box",
+                          padding: "3px 4px",
+                        }}
+                      >
+                        AMOUNT
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="spfntBld spbrRht spfnted" style={cs(W.disc, center)}>DISCOUNT</div>
+                <div className="spfntBld spbrRht spfnted" style={cs(W.amt, center)}>AMOUNT</div>
               </div>
 
               {/** table Body */}
               {finalD?.map((e, i) => {
                 return (
                   <div key={i} className="disflx spbrlFt brBtom spfntbH">
-                    <div className="col1_inv2 spbrRht spfntCen" style={{ width: "4.10%"}}>{i + 1}</div>
-                    <div className="Sucol2_inv2 spbrRht">
-                    {e?.ItemName === "DIAMOND" 
-                      ? `DIAMOND:${e?.LotNo}${e?.LotNo ? '/' : ''}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}${e?.size ? '/' : ''}${e?.purity}`
-                      : e?.ItemName === "COLOR STONE" 
-                        ? `CS:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}` 
-                        : e?.ItemName === "METAL" 
-                          ? `METAL:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch,3)}`
-                          : e?.ItemName === "MISC" 
-                            ? `MISC:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
-                            : e?.ItemName === "FINDING" 
-                            ? `FINDING:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}${formatAmount(e?.Tunch,3)}`
-                              : e?.ItemName === "ALLOY" 
-                              ? `ALLOY:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
-                                : e?.ItemName === "MOUNT" 
-                                ? `MOUNT:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch,3)}`
-                            : ""
-                    }
-                    </div>
-                    <div className="Sucol3_inv2 spbrRht">
-                      {["mount"].includes(e?.ItemName?.toLowerCase())
-                        ? `${e?.MountCategory !== '' ? e?.MountCategory : ""} / ${e?.MaterialRemark}`
-                        : ["finding"].includes(e?.ItemName?.toLowerCase())
-                          ? `${e?.FindingType !== '' ? e?.FindingType : ""}(${e?.FindingAccessories !== '' ? e?.FindingAccessories : ""}) / ${e?.MaterialRemark}`
-                          : e?.MaterialRemark
+                    <div className="spbrRht spfntCen" style={cs(W.sr, center)}>{i + 1}</div>
+                    <div className="spbrRht" style={cs(W.desc, { ...center, wordBreak: "break-word" })}>
+                      {e?.ItemName === "DIAMOND"
+                        ? `DIAMOND:${e?.IsSolGem == 1 ? "S:" : ""}${e?.LotNo}${e?.LotNo ? '/' : ''}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                        : e?.ItemName === "COLOR STONE"
+                          ? `CS:${e?.IsSolGem == 1 ? "G:" : ""}${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                          : e?.ItemName === "METAL"
+                            ? `METAL:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch + e?.Wastage, 3)}`
+                            : e?.ItemName === "MISC"
+                              ? `MISC:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                              : e?.ItemName === "FINDING"
+                                ? `FINDING:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}${formatAmount(e?.Tunch + e?.Wastage, 3)}`
+                                : e?.ItemName === "ALLOY"
+                                  ? `ALLOY:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
+                                  : e?.ItemName === "MOUNT"
+                                    ? `MOUNT:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${formatAmount(e?.Tunch + e?.Wastage, 3)}`
+                                    : ""
                       }
                     </div>
-                    <div className="Sucol6_inv2 spbrRht spfnted">{e?.Pieces === "" ? "-" : e?.Pieces}</div>
-                    <div className="Sucol7_inv2 spbrRht spfnted">{fixedValues(e?.Weight === "" ? "-" : e?.Weight,3)}</div>
-                    <div className="Sucol8_inv2 spfnted spbrRht">{formatAmount(e?.Rate === "" ? "-" : e?.Rate,2)}</div>
-                    <div className="Sucol8_inv2 spfnted spbrRht">{formatAmount(e?.Discount === "" ? "-" : e?.Discount,2)}</div>
-                    <div className="Sucol9_inv2 spfnted spbrRht">{formatAmount(e?.Amount === "" ? "-" : e?.Amount,2)}</div>
+
+                    <div className="spbrRht" style={cs(W.rem, { ...center, wordBreak: "break-word" })}>
+                      {["mount"].includes(e?.ItemName?.toLowerCase())
+                        ? [e?.MountCategory, e?.MaterialRemark].filter(v => v && v.trim() !== "").join(' / ')
+                        : ["finding"].includes(e?.ItemName?.toLowerCase())
+                          ? [
+                            e?.FindingType && e?.FindingAccessories
+                              ? `${e?.FindingType}(${e?.FindingAccessories})`
+                              : (e?.FindingType || e?.FindingAccessories),
+                            e?.MaterialRemark
+                          ].filter(v => v && v.trim() !== "").join(' / ')
+                          : e?.MaterialRemark || ""}
+                    </div>
+                    <div className="spbrRht spfnted" style={cs(W.pcs, center)}>{e?.Pieces === "" ? "-" : e?.Pieces}</div>
+                    <div className="spbrRht spfnted" style={cs(W.wt, center)}>{fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3)}</div>
+                    <div className="spfnted spbrRht" style={cs(W.rate, center)}>{formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}</div>
+
+                    {/* Labour Rate + Amount - only when labourFlag is true */}
+                    {labourFlag && (
+                      <>
+                        <div className="spbrRht spfnted" style={cs(W.lrate, center)}>{formatAmount(e?.LabourRate, 2)}</div>
+                        {/* TODO: put your labour amount field here when available e.g. formatAmount(e?.LabourTotalAmount, 2) */}
+                        <div className="spbrRht spfnted" style={cs(W.lamt, center)}>{formatAmount(e?.LabourAmount, 2)}</div>
+                      </>
+                    )}
+
+                    <div className="spfnted spbrRht" style={cs(W.disc, center)}>{formatAmount(e?.Discount === "" ? "-" : e?.Discount, 2)}</div>
+                    <div className="spfnted spbrRht" style={cs(W.amt, center)}>{formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}</div>
                   </div>
                 )
               })}
 
               {/** Table Total */}
               <div className="disflx spbrlFt brBtom spfntbH">
-                <div className="Sucol1_inv2 spbrRht spfntBld"><b>TOTAL</b></div>
-                <div className="Sucol6_inv2 spbrRht spfnted spfntBld"><b>{totalPieces}</b></div>
-                <div className="SeSucol7_inv2 spfnted spfntBld spbrRht spbrWord">
+                <div
+                  className="spbrRht spfntBld"
+                  style={cs(totalLabelW, { ...center, fontSize: "20px", paddingLeft: "8px" })}
+                >
+                  <b>TOTAL</b>
+                </div>
+                <div className="spbrRht spfnted spfntBld" style={cs(W.pcs, center)}><b>{totalPieces}</b></div>
+                <div className="spfnted spfntBld spbrRht spbrWord" style={cs(W.wt, center)}>
                   <b>
                     {diamondAndClrStonWeight !== 0 && `${fixedValues(diamondAndClrStonWeight, 3)} ctw`} <br />
                     {remainingWeight !== 0 && `${fixedValues(remainingWeight, 3)} gm`}
                   </b>
                 </div>
-                <div className="SeSucol8_inv2 spfnted spbrRht"></div>
-                <div className="SeSucol8_inv2 spfnted spbrRht"></div>
-                <div className="SeSucol9_inv2 spfnted spfntBld spbrRht"><b>{formatAmount(totalAmount,2)}</b></div>
+                <div className="spfnted spbrRht" style={cs(W.rate, center)}></div>
+
+                {labourFlag && (
+                  <>
+                    <div className="spfnted spbrRht" style={cs(W.lrate, center)}></div>
+                    <div className="spfnted spbrRht" style={cs(W.lamt, center)}>{formatAmount(totalLabourAmt, 2)}</div>
+                  </>
+                )}
+
+                <div className="spfnted spbrRht" style={cs(W.disc, center)}></div>
+                <div className="spfnted spfntBld spbrRht" style={cs(W.amt, center)}><b>{formatAmount(totalAmount, 2)}</b></div>
               </div>
-              
+
               {/** Total */}
               <div className="sprmrk disflx spbgClr brbxAll">
-                <div className="sptxtVcen">Gold In 24K : <b>{fixedValues(totalMetalWeight,3)}</b></div>
-                <div className="spfntBld sptxtVcen">TOTAL IN HK$ : {NumberWithCommas(GrandTotal,2)}</div>
+                <div className="sptxtVcen">Gold In 24K : <b>{fixedValues(totalMetalWeight, 3)}</b></div>
+                <div className="spfntBld sptxtVcen">TOTAL IN  <span  dangerouslySetInnerHTML={{__html:json0Data?.CurrSymbol}}></span> : {NumberWithCommas(GrandTotal, 2)}</div>
               </div>
               <div className="sprmrk brbxAll spfnted">
-                <div className="spfntBld">TOTAL IN : HKD {NumberWithCommas(GrandTotal,2)}</div>
+                <div className="spfntBld">TOTAL IN <span  dangerouslySetInnerHTML={{__html:json0Data?.CurrSymbol}}></span>  : {NumberWithCommas(GrandTotal, 2)}</div>
               </div>
-              
-              {/** Instuction */} 
+
+              {/** Instuction */}
               <div className="brbxAll spinst">
                 **We hereby confirm that we have received the above goods in good condition and order.
               </div>
-              
+
               {/** Signature */}
               <div className="disflx brbxAll spfntCen spfntbH" style={{ marginTop: "24px" }}>
                 <div className="spbnkdtl1 spbrRht">
                   <div className="disflx w-100 align-items-center text-center">
-                  <div className="w-100 text-center">Authorised,&nbsp;<b>{json0Data?.customerfirmname}</b></div>
+                    <div className="w-100 text-center">Authorised,&nbsp;<b>{json0Data?.customerfirmname}</b></div>
                   </div>
                 </div>
                 <div className="spbnkdtl1">

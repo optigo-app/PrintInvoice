@@ -193,7 +193,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
             setDecimalflag(true);
         }
     };
-  
+
 
 
 
@@ -481,7 +481,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                         {result?.header?.HSN_No && (
                                             <div>HSN: <span className='fw-bold'>{result?.header?.HSN_No}</span></div>
                                         )}
-                                        {result?.header?.CustPanno &&(
+                                        {result?.header?.CustPanno && (
                                             <div>PAN#: <span className='fw-bold'>{result?.header?.CustPanno}</span></div>
 
                                         )}
@@ -550,12 +550,14 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                     <div className="th col-wt">Wt.</div>
                                                 </>
                                             )}
+                                         
                                             {activeType === "B2B" && (
                                                 <>
                                                     <div className="th col-amt">Amount</div>
-                                                    <div className="th col-amt wordBreak">Labour Amt.</div>
+                                                    <div className="th col-lab  wordBreak">Labour Amt.</div>
                                                 </>
                                             )}
+                                               <div className="th col-disc">Discount</div>
                                             <div className="th col-amt">Cost</div>
                                         </div>
 
@@ -563,7 +565,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                         <div className="table-body">
                                             {result?.resultArray?.map((row, index) => {
 
-                                                
+
                                                 console.log("TCL:row ", row)
 
                                                 const totalDiamonds = row?.diamonds.reduce(
@@ -619,7 +621,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                     }
                                                 );
 
- 
+
 
 
                                                 return (
@@ -638,7 +640,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                             </div>
                                                         )}
 
-                                                        <div className="td col-sku sku-text wordBreak" style={{ flexDirection: "column" ,textAlign:"center"}}>
+                                                        <div className="td col-sku sku-text wordBreak" style={{ flexDirection: "column", textAlign: "center" }}>
                                                             <div> {row?.SrJobno || ""}</div>
                                                             <div className="wordBreak"> {row?.designno || "-"} </div>
                                                             <div className="wordBreak"> {row?.Categoryname || "-"} </div>
@@ -654,12 +656,12 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                         )}
                                                         {activeType === "B2B" && (
                                                             <div className="td col-amt" style={{ justifyContent: "flex-end" }}>
-                                                            {decimalflag
-                                                              ? (Number(row?.MetalAmount || 0) + Number(row?.totals?.finding?.Amount || 0)).toFixed(2)
-                                                              : Math.round(
-                                                                  Number(row?.MetalAmount || 0) + Number(row?.totals?.finding?.Amount || 0)
-                                                                )}
-                                                          </div>          )}
+                                                                {decimalflag
+                                                                    ? (Number(row?.MetalAmount || 0) + Number(row?.totals?.finding?.Amount || 0)).toFixed(2)
+                                                                    : Math.round(
+                                                                        Number(row?.MetalAmount || 0) + Number(row?.totals?.finding?.Amount || 0)
+                                                                    )}
+                                                            </div>)}
 
                                                         {(activeType === "B2B" || activeType === "B2C") && (
                                                             <>
@@ -711,33 +713,38 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                                 </div>
                                                             </>
                                                         )}
+                                                       
+
                                                         {activeType === "B2B" && (
                                                             <>
                                                                 <div className="td col-amt" style={{ flexDirection: "column", alignItems: "flex-end" }}>
                                                                     {totalDiamonds?.totalWt > 0 && (
-                                                                        <div> {decimalflag? totalDiamonds?.totalAmt?.toFixed(2): Math.round(totalDiamonds?.totalAmt)}     </div>
+                                                                        <div> {decimalflag ? totalDiamonds?.totalAmt?.toFixed(2) : Math.round(totalDiamonds?.totalAmt)}     </div>
 
                                                                     )}
                                                                     {
                                                                         ColorstoneData?.length > 0 &&
                                                                         ColorstoneData?.map((item) => (
-                                                                            <div key={item.totalAmt}>  {decimalflag? item.totalAmt?.toFixed(2): Math.round(item.totalAmt)}     </div>
+                                                                            <div key={item.totalAmt}>  {decimalflag ? item.totalAmt?.toFixed(2) : Math.round(item.totalAmt)}     </div>
                                                                         ))
                                                                     }
                                                                     {miscSummary?.totalWt > 0 && (
-                                                                        <div> {decimalflag? miscSummary?.totalAmt?.toFixed(2): Math.round(miscSummary?.totalAmt)}     </div>
+                                                                        <div> {decimalflag ? miscSummary?.totalAmt?.toFixed(2) : Math.round(miscSummary?.totalAmt)}     </div>
                                                                     )}
                                                                 </div>
-                                                                <div className="td col-amt" style={{ justifyContent: "flex-end" }}>
-                                                                   
-                                                                   
-                                                                   
-                                                                   {decimalflag ?NumberWithCommas(  row?.MakingAmount / result?.header?.CurrencyExchRate, 2 ):NumberWithCommas(Math.round(  row?.MakingAmount / result?.header?.CurrencyExchRate) ) }
-                                                                    
+                                                                <div className="td col-lab " style={{ justifyContent: "flex-end" }}>
+
+
+
+                                                                    {decimalflag ? NumberWithCommas(row?.MakingAmount / result?.header?.CurrencyExchRate, 2) : NumberWithCommas(Math.round(row?.MakingAmount / result?.header?.CurrencyExchRate))}
+
                                                                 </div>
                                                             </>
                                                         )}
-                                                        <div className="td col-amt" style={{ justifyContent: "flex-end" }}> {decimalflag? NumberWithCommas(row?.UnitCost, 2): NumberWithCommas(Math.round(row?.UnitCost))}     </div>
+                                                         <div className="td col-disc" style={{ flexDirection: "column", alignItems: "flex-end" }}>
+                                                            {row?.DiscountAmt?.toFixed(2) }
+                                                        </div>
+                                                        <div className="td col-amt" style={{ justifyContent: "flex-end" }}> {decimalflag ? NumberWithCommas(row?.TotalAmount, 2) : NumberWithCommas(Math.round(row?.TotalAmount))}     </div>
                                                     </div>
                                                 )
 
@@ -771,23 +778,23 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                     )}
                                                     {activeType === "B2B" && (
                                                         <div className="td col-amt" style={{ justifyContent: "flex-end" }}>
-                                                        {decimalflag
-                                                          ? formatAmount(
-                                                              (
-                                                                Number(result?.mainTotal?.metal?.Amount || 0) +
-                                                                Number(result?.mainTotal?.finding?.Amount || 0)
-                                                              ) / Number(result?.header?.CurrencyExchRate || 1),
-                                                              2
-                                                            )
-                                                          : NumberWithCommas(
-                                                              Math.round(
-                                                                (
-                                                                  Number(result?.mainTotal?.metal?.Amount || 0) +
-                                                                  Number(result?.mainTotal?.finding?.Amount || 0)
-                                                                ) / Number(result?.header?.CurrencyExchRate || 1)
-                                                              )
-                                                            )}
-                                                      </div>
+                                                            {decimalflag
+                                                                ? formatAmount(
+                                                                    (
+                                                                        Number(result?.mainTotal?.metal?.Amount || 0) +
+                                                                        Number(result?.mainTotal?.finding?.Amount || 0)
+                                                                    ) / Number(result?.header?.CurrencyExchRate || 1),
+                                                                    2
+                                                                )
+                                                                : NumberWithCommas(
+                                                                    Math.round(
+                                                                        (
+                                                                            Number(result?.mainTotal?.metal?.Amount || 0) +
+                                                                            Number(result?.mainTotal?.finding?.Amount || 0)
+                                                                        ) / Number(result?.header?.CurrencyExchRate || 1)
+                                                                    )
+                                                                )}
+                                                        </div>
                                                     )}
 
                                                     {(activeType === "B2B" || activeType === "B2C") && (
@@ -797,33 +804,37 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                             <div className="td col-wt">{(result?.mainTotal?.diamonds?.Wt + result?.mainTotal?.stone_misc?.Wt)?.toFixed(3)}</div>
                                                         </>
                                                     )}
+
+                                                   
                                                     {activeType === "B2B" && (
                                                         <>
-                                                            <div className="td col-amt" style={{ justifyContent: "flex-end" }}> 
-                                                                  
-                                                            {decimalflag? NumberWithCommas(result?.mainTotal?.diamonds?.Amount + result?.mainTotal?.stone_misc?.Amount, 2): NumberWithCommas(Math.round(result?.mainTotal?.diamonds?.Amount + result?.mainTotal?.stone_misc?.Amount))}
-                                                                  
-                                                                  
+                                                            <div className="td col-amt" style={{ justifyContent: "flex-end" }}>
+
+                                                                {decimalflag ? NumberWithCommas(result?.mainTotal?.diamonds?.Amount + result?.mainTotal?.stone_misc?.Amount, 2) : NumberWithCommas(Math.round(result?.mainTotal?.diamonds?.Amount + result?.mainTotal?.stone_misc?.Amount))}
+
+
                                                             </div>
-                                                            <div className="td col-amt" style={{ justifyContent: "flex-end" }}>  
-                                                                
-                                                                {decimalflag? NumberWithCommas(result?.mainTotal?.total_Making_Amount, 2) : NumberWithCommas(Math.round(result?.mainTotal?.total_Making_Amount))}
-                                                                
-                                                                
-                                                                
-                                                                </div>
+                                                            <div className="td col-lab " style={{ justifyContent: "flex-end" }}>
+
+                                                                {decimalflag ? NumberWithCommas(result?.mainTotal?.total_Making_Amount, 2) : NumberWithCommas(Math.round(result?.mainTotal?.total_Making_Amount))}
+
+
+
+                                                            </div>
                                                         </>
                                                     )}
+                                                     <div className="td col-disc" style={{ justifyContent: "flex-end" }}>{result?.mainTotal?.total_discount_amount?.toFixed(2)}
+                                                     </div>
                                                     <div className="td col-amt" style={{ justifyContent: "flex-end" }}>
-                                                       
-                                                    {decimalflag? formatAmount(
-                                                            result?.mainTotal?.total_unitcost /
+
+                                                        {decimalflag ? formatAmount(
+                                                            result?.mainTotal?.total_amount /
                                                             result?.header?.CurrencyExchRate,
                                                             2
-                                                        ): NumberWithCommas(Math.round(result?.mainTotal?.total_unitcost / result?.header?.CurrencyExchRate ))}
-                                                       
-                                                       
-                                                       
+                                                        ) : NumberWithCommas(Math.round(result?.mainTotal?.total_amount / result?.header?.CurrencyExchRate))}
+
+
+
                                                     </div>
                                                 </div>
                                             )}
@@ -842,10 +853,10 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                 >
                                     <div className="d-flex justify-content-between " style={{ width: "100%" }} >
 
-                                        <div style={{ width: "80%", display: "flex" ,border: "1px solid #6c757d"}}>
+                                        <div style={{ width: "80%", display: "flex", border: "1px solid #6c757d" }}>
                                             {summary && (
                                                 <div
-                                                    
+
                                                     style={{ width: activeType === "B2B" ? "50%" : activeType === "B2C" ? "50%" : "50%" }}
                                                 >
                                                     <div className="summary_dp3_head border-secondary border-bottom  fw-bold ">
@@ -860,13 +871,13 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
 
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
                                                                     {
-                                                                    
-                                                                    
-                                                                    
-                                                                    (
-                                                                        result?.mainTotal?.total_purenetwt -
-                                                                        notGoldMetalWtTotal
-                                                                    )?.toFixed(3)}{" "}
+
+
+
+                                                                        (
+                                                                            result?.mainTotal?.total_purenetwt -
+                                                                            notGoldMetalWtTotal
+                                                                        )?.toFixed(3)}{" "}
                                                                     gm
                                                                 </div>
                                                             </div>
@@ -935,24 +946,24 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                                     cts
                                                                 </div>
                                                             </div>
-                                                            <div className="summary_dp3_head border-secondary border-end  " style={{background:"none",borderTop:"none"}}></div>
+                                                            <div className="summary_dp3_head border-secondary border-end  " style={{ background: "none", borderTop: "none" }}></div>
                                                         </div>
                                                         <div className="w-50 " >
                                                             <div className="d-flex justify-content-between">
                                                                 <div className="pad_s_dp3 fw-bold ps-2">GOLD</div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                  
+
                                                                     {
-                                                                    decimalflag ?
-                                                                    
-                                                                    
-                                                                    formatAmount(
-                                                                        result?.mainTotal?.MetalAmount -
-                                                                        notGoldMetalTotal
-                                                                    ): Math.round(
-                                                                        result?.mainTotal?.MetalAmount -
-                                                                        notGoldMetalTotal
-                                                                    )}
+                                                                        decimalflag ?
+
+
+                                                                            formatAmount(
+                                                                                result?.mainTotal?.MetalAmount -
+                                                                                notGoldMetalTotal
+                                                                            ) : Math.round(
+                                                                                result?.mainTotal?.MetalAmount -
+                                                                                notGoldMetalTotal
+                                                                            )}
                                                                 </div>
                                                             </div>
 
@@ -966,7 +977,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                                             {e?.ShapeName}
                                                                         </div>
                                                                         <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                            { decimalflag ? formatAmount(e?.Amount) : Math.round(e?.Amount)}
+                                                                            {decimalflag ? formatAmount(e?.Amount) : Math.round(e?.Amount)}
                                                                         </div>
                                                                     </div>
                                                                 );
@@ -977,7 +988,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                                     DIAMOND
                                                                 </div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                    { decimalflag ? formatAmount(
+                                                                    {decimalflag ? formatAmount(
                                                                         result?.mainTotal?.diamonds?.Amount
                                                                     ) : Math.round(
                                                                         result?.mainTotal?.diamonds?.Amount
@@ -987,7 +998,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                             <div className="d-flex justify-content-between">
                                                                 <div className="pad_s_dp3 fw-bold ps-2">CST</div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                    { decimalflag ? formatAmount(
+                                                                    {decimalflag ? formatAmount(
                                                                         result?.mainTotal?.colorstone?.Amount
                                                                     ) : Math.round(
                                                                         result?.mainTotal?.colorstone?.Amount
@@ -997,7 +1008,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                             <div className="d-flex justify-content-between">
                                                                 <div className="pad_s_dp3 fw-bold ps-2">MAKING</div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                    { decimalflag ? formatAmount(
+                                                                    {decimalflag ? formatAmount(
                                                                         result?.mainTotal?.total_Making_Amount +
                                                                         result?.mainTotal?.diamonds?.SettingAmount +
                                                                         result?.mainTotal?.colorstone?.SettingAmount
@@ -1011,7 +1022,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                             <div className="d-flex justify-content-between">
                                                                 <div className="pad_s_dp3 fw-bold ps-2">OTHER</div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                    { decimalflag ? formatAmount(
+                                                                    {decimalflag ? formatAmount(
                                                                         result?.mainTotal
                                                                             ?.total_otherCharge_Diamond_Handling
                                                                     ) : Math.round(
@@ -1025,25 +1036,25 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                                     ADD/LESS
                                                                 </div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                    { decimalflag ? formatAmount(result?.header?.AddLess)
-                                                                     : Math.round(
-                                                                        result?.header?.AddLess
-                                                                    )}
+                                                                    {decimalflag ? formatAmount(result?.header?.AddLess)
+                                                                        : Math.round(
+                                                                            result?.header?.AddLess
+                                                                        )}
                                                                 </div>
                                                             </div>
 
-                                                          
-                                                                <div className="d-flex justify-content-between">
+
+                                                            <div className="d-flex justify-content-between">
                                                                 <div className="pad_s_dp3 fw-bold ps-2">
-                                                                Shipping
+                                                                    Shipping
                                                                 </div>
                                                                 <div className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                {decimalflag? formatAmount(result?.header?.FreightCharges / result?.header?.CurrencyExchRate): Math.round(result?.header?.FreightCharges / result?.header?.CurrencyExchRate )}
+                                                                    {decimalflag ? formatAmount(result?.header?.FreightCharges / result?.header?.CurrencyExchRate) : Math.round(result?.header?.FreightCharges / result?.header?.CurrencyExchRate)}
                                                                 </div>
                                                             </div>
-                                                           
 
-                                                            
+
+
                                                             {/* <div className="d-flex border-bottom justify-content-between  border-secondary border   border-start-0 bgc_dp3">
                                                                 <div className="pad_s_dp3 fw-bold ps-2">TOTAL</div>
                                                                 
@@ -1066,23 +1077,23 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                     </div>
 
 
-                                                    
+
                                                 </div>
                                             )}
 
                                             <div
-                                                
-                                                style={{width: summary ? "50%" : "100%" }}
+
+                                                style={{ width: summary ? "50%" : "100%" }}
                                             >
 
-                                                <div   className="summary_dp3_head border-secondary border  border-top-0 fw-bold">
+                                                <div className="summary_dp3_head border-secondary border  border-top-0 fw-bold">
                                                     Remark
                                                 </div>
 
                                                 {
 
                                                     <div
-                                                         
+
                                                         className="     pad_s_dp3 ps-2 text-break remarksHeight"
                                                         dangerouslySetInnerHTML={{
                                                             __html: result?.header?.PrintRemark,
@@ -1094,7 +1105,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                             </div>
                                         </div>
                                         <div className="totalamtfont" style={{ fontWeight: "bold", width: activeType === "B2B" ? "17%" : activeType === "B2C" ? "21.5%" : "39%", border: "1px solid #000", padding: "5px" }}>
-                                            {result?.mainTotal?.DiscountAmt !== 0 && (
+                                            {result?.mainTotal?.total_discount_amount > 0 && (
                                                 <div className="w-100 d-flex align-items-center tb_fs_pcls">
                                                     <div
                                                         style={{ width: "50%", textAlign: "center" }}
@@ -1107,8 +1118,8 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                         className="end_pcls pdr_pcls"
                                                     >
 
-                                                    {decimalflag? formatAmount( result?.mainTotal?.total_discount_amount / result?.header?.CurrencyExchRate  ): Math.round(result?.mainTotal?.total_discount_amount / result?.header?.CurrencyExchRate )}
-                                                       
+                                                        {decimalflag ? formatAmount(result?.mainTotal?.total_discount_amount / result?.header?.CurrencyExchRate) : Math.round(result?.mainTotal?.total_discount_amount / result?.header?.CurrencyExchRate)}
+
                                                     </div>
                                                 </div>
                                             )}
@@ -1117,11 +1128,11 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                     Total Amount
                                                 </div>
                                                 <div style={{ width: "50%", textAlign: "right" }} className="end_pcls pdr_pcls">
-                                                   
-                                                   
-                                                {decimalflag? formatAmount( result?.mainTotal?.total_amount /  result?.header?.CurrencyExchRate ): Math.round(result?.mainTotal?.total_amount /  result?.header?.CurrencyExchRate )}
-                                                   
-                                                  
+
+
+                                                    {decimalflag ? formatAmount(result?.mainTotal?.total_amount / result?.header?.CurrencyExchRate) : Math.round(result?.mainTotal?.total_amount / result?.header?.CurrencyExchRate)}
+
+
                                                 </div>
                                             </div>
                                             {result?.allTaxes?.map((e, i) => {
@@ -1140,7 +1151,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                             style={{ width: "40%", textAlign: "right" }}
                                                             className="end_pcls pdr_pcls"
                                                         >
-                                                          {decimalflag? formatAmount(e?.amount): Math.round(e?.amount)}
+                                                            {decimalflag ? formatAmount(e?.amount) : Math.round(e?.amount)}
                                                         </div>
                                                     </div>
                                                 );
@@ -1168,7 +1179,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                         className="end_pcls pdr_pcls"
                                                     >
                                                         {result?.header?.FreightCharges !== 0 &&
-                                                            decimalflag? formatAmount(result?.header?.FreightCharges / result?.header?.CurrencyExchRate): Math.round(result?.header?.FreightCharges / result?.header?.CurrencyExchRate )}
+                                                            decimalflag ? formatAmount(result?.header?.FreightCharges / result?.header?.CurrencyExchRate) : Math.round(result?.header?.FreightCharges / result?.header?.CurrencyExchRate)}
                                                     </div>
                                                 </div>
                                             )}
@@ -1177,29 +1188,29 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
                                                     Final Amount
                                                 </div>
                                                 <div style={{ width: "50%", textAlign: "right" }} className="end_pcls pdr_pcls">
-                                                    
-                                                    
-                                               { decimalflag ?
-                                                    formatAmount(
-                                                        result?.mainTotal?.total_amount /
-                                                        result?.header?.CurrencyExchRate +
-                                                        result?.allTaxesTotal +
-                                                        result?.header?.FreightCharges /
-                                                        result?.header?.CurrencyExchRate +
-                                                        result?.header?.AddLess /
-                                                        result?.header?.CurrencyExchRate
-                                                        , 2)
-                                                    :
-                                                    
-                                                        (Math.round( result?.mainTotal?.total_amount) /
-                                                        result?.header?.CurrencyExchRate) +
+
+
+                                                    {decimalflag ?
+                                                        formatAmount(
+                                                            result?.mainTotal?.total_amount /
+                                                            result?.header?.CurrencyExchRate +
+                                                            result?.allTaxesTotal +
+                                                            result?.header?.FreightCharges /
+                                                            result?.header?.CurrencyExchRate +
+                                                            result?.header?.AddLess /
+                                                            result?.header?.CurrencyExchRate
+                                                            , 2)
+                                                        :
+
+                                                        (Math.round(result?.mainTotal?.total_amount) /
+                                                            result?.header?.CurrencyExchRate) +
                                                         Math.round(result?.allTaxesTotal) +
                                                         Math.round(result?.header?.FreightCharges) /
-                                                        Math.round(  result?.header?.CurrencyExchRate) +
+                                                        Math.round(result?.header?.CurrencyExchRate) +
                                                         Math.round(result?.header?.AddLess) /
-                                                       result?.header?.CurrencyExchRate
-                                                       
-                                                    
+                                                        result?.header?.CurrencyExchRate
+
+
                                                     }
                                                 </div>
                                             </div>
@@ -1215,7 +1226,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
 
                                     {termsflag && (
                                         <div className="instruct" style={{ width: `${bankflag ? "66%" : "100%"}`, border: "1px solid #dee2e6 ", padding: "5px", marginRight: `${bankflag ? "5px" : "0px"}` }}>
-                                            <p className="fw-bold">Terms & Condition:</p>
+                                            <p className="fw-bold"> {result?.header?.Declaration!=""?" Terms & Condition":""}</p>
                                             <div
                                                 className="tb_fs_pclsINS"
                                                 style={{ fontSize: "12px" }}
@@ -1229,7 +1240,7 @@ const JewelleryInvoicePrint5 = ({ token, invoiceNo, printName, urls, evn, ApiVer
 
                                     {bankflag && (
                                         <div className="disColunm check_dp10 ball_dp10 pb-1 fsgdp10 tb_fs_pcls1 minH_sum_pcl3" style={{ width: termsflag ? "34%" : "100%", border: "1px solid #dee2e6 " }}>
-                                            <div style={{ padding: "5px", lineHeight: "1",fontSize: "11px" }}>
+                                            <div style={{ padding: "5px", lineHeight: "1", fontSize: "11px" }}>
                                                 <div className="w-100 fw-bold text-center">
                                                     Bank Details
                                                 </div>

@@ -17,6 +17,8 @@ import {
     fixedValues,
     formatAmount,
     checkMsg,
+    mergeMetals,
+    mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 
 const RetailPrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
@@ -234,10 +236,10 @@ const RetailPrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 gmwt += el?.Wt;
             })
             e?.finding?.forEach((el) => {
-                gmwt += el?.Wt;
+                gmwt += el?.Weight;
             })
             e?.metal?.forEach((el) => {
-                    gmwt += el?.Wt;
+                    gmwt += el?.Weight;
             })
             e?.diamonds?.forEach((el) => {
                 ctwwt += el?.dwt;
@@ -394,6 +396,11 @@ const RetailPrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         </tr>
                         {
                             result?.resultArray?.map((e, i) => {
+                                const mergedMetals = mergeMetals(e?.metal);
+                      const mergedFindings = mergeFindings(e?.finding);
+        
+                      const { findings: finalFindings, metals: finalMetals } =
+                          mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
                                 return <tr className="d-flex border-start border-end border-bottom tablerow_rp fs_rp_2" key={i}>
                                     <td className={`d-flex justify-content-center align-items-center ${style?.Sr} border-end`}><p className="fw-bold text-center p-1 fs_rp_2"> {i + 1} </p></td>
                                     <td className={`${style?.Product} border-end minw_rp2`}>
@@ -457,30 +464,30 @@ const RetailPrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                     </td>
                                                 </tr> */}
                                                 {
-                                                    e?.metal?.map((el, ind) => {
+                                                   [...finalMetals,...finalFindings]?.map((el, ind) => {
                                                         return         <tr className='border-bottom' key={ind}>
                                                         <td className={`border-end border-bottom ${style?.material}`}>
-                                                            <p className='p-1 fs_rp_2'>{ el?.IsPrimaryMetal === 1 ? el?.ShapeName : ''}</p>
+                                                            <p className='p-1 fs_rp_2'>{  el?.ShapeName }</p>
                                                         </td>
                                                         <td className={`border-end border-bottom ${style?.qty}`}>
                                                             <p className='p-1 fs_rp_2'>{el?.QualityName}</p>
                                                         </td>
                                                         <td className={`border-end border-bottom ${style?.color}`}>
-                                                            <p className='p-1 fs_rp_2'>{el?.IsPrimaryMetal === 1 ? '' : el?.Colorname}</p>
+                                                            <p className='p-1 fs_rp_2'>{ el?.Colorname}</p>
                                                         </td>
                                                         <td className={`border-end border-bottom ${style?.pcs}`}>
-                                                            <p className=' p-1 text-end fs_rp_2'>{el?.IsPrimaryMetal === 1 ? '' : el?.Pcs}</p>
+                                                            <p className=' p-1 text-end fs_rp_2'>{ el?.Pcs}</p>
                                                         </td>
                                                       {ind === 0 &&  <td className={`border-end ${style?.gWt}`} rowSpan={e?.metal?.length + e?.diamonds?.length + e?.colorstone?.length + e?.misc?.length + e?.finding?.length + e?.other_details?.length}>
-                                                            <p className='p-1 text-end fs_rp_2'>{e?.grosswt?.toFixed(3)}</p>
+                                                            <p className='p-1 text-end fs_rp_2'>{el?.IsPrimaryMetal === 1 ? e?.grosswt?.toFixed(3):""}</p>
                                                         </td>}
                                                         <td className={`border-end border-bottom ${style?.nWt}`}>
                                                             {/* <p className='p-1 text-end fs_rp_2'>{(e?.NetWt + e?.LossWt)?.toFixed(3)}</p> */}
-                                                            <p className='p-1 text-end fs_rp_2'>{(el?.Wt )?.toFixed(3)}</p>
+                                                            <p className='p-1 text-end fs_rp_2'>{(el?.Weight )?.toFixed(3)}</p>
                                                         </td>
                                                         <td className={` text-center border-end border-bottom ${style?.rate}`}>
                                                             {/* <p className='p-1 text-end fs_rp_2'>{formatAmount(el?.Amount / ((e?.NetWt + e?.LossWt) === 0 ? 1 : (e?.NetWt + e?.LossWt)))}</p> */}
-                                                            <p className='p-1 text-end fs_rp_2'>{formatAmount(el?.Amount / ((el?.Wt) === 0 ? 1 : (el?.Wt)))}</p>
+                                                            <p className='p-1 text-end fs_rp_2'>{formatAmount(el?.Rate)}</p>
                                                         </td>
                                                         <td className={`text-center border-end border-bottom p-1 ${style?.amount}`}>
                                                             <p className='text-end fs_rp_2'>{formatAmount(el?.Amount)}</p>
@@ -491,6 +498,7 @@ const RetailPrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                     </tr>
                                                     })
                                                 }
+                                                
                                                 {/* {
                                                     e?.metal?.map((el, ind) => {
                                                         return(
@@ -602,33 +610,7 @@ const RetailPrint3 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                     </tr>
                                                     })
                                                 }
-                                                 {
-                                                    e?.finding?.map((el, ind) => {
-                                                        return <tr className='border-bottom' key={ind}>
-                                                        <td className={` border-end ${style?.material}`}>
-                                                            <p className='fs_rp_2 p-1'></p>
-                                                        </td>
-                                                        <td className={` border-end ${style?.qty}`}>
-                                                            <p className='fs_rp_2 p-1'>{el?.QualityName}</p>
-                                                        </td>
-                                                        <td className={` border-end ${style?.color}`}>
-                                                            <p className='fs_rp_2 p-1'>{el?.Colorname}</p>
-                                                        </td>
-                                                        <td className={` border-end ${style?.pcs}`}>
-                                                            <p className='d-flex justify-content-end align-items-center  text-end fs_rp_2 p-1'>{el?.Pcs}</p>
-                                                        </td>
-                                                        <td className={`text-end border-end   ${style?.nWt}`}>
-                                                            <p className='p-1 text-end fs_rp_2'>{el?.Wt?.toFixed(3)}</p>
-                                                        </td>
-                                                        <td className={` border-end ${style?.rate}`}>
-                                                            <p className='p-1 text-end fs_rp_2'></p>
-                                                        </td>
-                                                        <td className={`text-center border-end p-1 ${style?.amount}`}>
-                                                            <p className='text-end '></p>
-                                                        </td>
-                                                    </tr>
-                                                    })
-                                                }
+                                                  
                                                  {
                                                     e?.other_details?.map((el, ind) => {
                                                         return <tr className='border-bottom' key={ind}>

@@ -7,6 +7,9 @@ import {
   isObjectEmpty,
   numberToWord,
   NumberWithCommas,
+  mergeMetals,
+  mergeFindings,
+  mergeFindingsIntoPrimaryMetal,
 } from "../../GlobalFunctions";
 import "../../assets/css/prints/invoiceprint2.css";
 import Button from "../../GlobalFunctions/Button";
@@ -432,64 +435,102 @@ const InvoicePrint2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     <div className="wthivp2 brightivp2">TOTAL</div>
                   </div>
                   {resultArray?.map((e, i) => {
-                    return (
-                      <div className="tbodyivp2" key={i}style={{borderTop: "none"}}>
-                        <div className="wtbivp2 srwivp2">{e?.SrNo}</div>
-                        <div className="wtbivp2 designwivp2 d-flex justify-content-around p-1">
-                          <div className="w-50">
-                            <img
-                              src={e?.DesignImage}
-                              alt="#invp2"
-                              id="imgDyInvp2"
-                              onError={(e) => handleImageError(e)}
-                            />
-                          </div>
-                          <div className="designContentinvp2 w-50">
-                            <p
-                              className="brbdesigninvp2"
-                              style={{
-                                fontWeight: "bold",
-                                textAlign: "center",
-                                fontSize: "12px",
-                              }}
-                            >
-                              {e?.designno}
-                            </p>
-                            <p className="brbdesigninvp2 brbinvp2 text-center">
-                              {e?.SrJobno}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="wtbivp2 alignleftinvp2">
-                          {e?.MetalTypePurity}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {e?.grosswt?.toFixed(3)}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {NumberWithCommas(e?.netWtLossWt, 3)}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {e?.JobWiseTotal?.diamonds?.Pcs}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {e?.JobWiseTotal?.diamonds?.Wt?.toFixed(3)}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {e?.JobWiseTotal?.colorstone?.Pcs}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {e?.JobWiseTotal?.colorstone?.Wt?.toFixed(3)}
-                        </div>
-                        <div className="wtbivp2 alignrightinvp2">
-                          {NumberWithCommas(e?.otherMisc, 2)}
-                        </div>
-                        <div className="wtbivp2 brightivp2 alignrightinvp2">
-                          <p dangerouslySetInnerHTML={{ __html: headerData?.Currencysymbol }}></p> {NumberWithCommas(e?.TotalAmount, 2)}
-                        </div>
-                      </div>
-                    );
-                  })}
+  // merge metals / findings for this job (same logic as Print 5)
+  const mergedMetals = mergeMetals(e?.metalDetails);
+  const mergedFindings = mergeFindings(e?.findingDetails);
+
+  const { findings: finalFindings, metals: finalMetals } =
+    mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+
+  const metalFindingList = [...finalMetals, ...finalFindings];
+  const hasMultiple = metalFindingList?.length > 1;
+
+  const cellStyle = {
+    minHeight: hasMultiple ? "30px" : "auto",
+    borderBottom: hasMultiple ? "1px solid #dee2e6" : "none",
+    width: "100%",
+    margin: 0,
+  };
+
+  return (
+    <div className="tbodyivp2" key={i} style={{ borderTop: "none" }}>
+      <div className="wtbivp2 srwivp2">{e?.SrNo}</div>
+      <div className="wtbivp2 designwivp2 d-flex justify-content-around p-1">
+        <div className="w-50">
+          <img
+            src={e?.DesignImage}
+            alt="#invp2"
+            id="imgDyInvp2"
+            onError={(e) => handleImageError(e)}
+          />
+        </div>
+        <div className="designContentinvp2 w-50">
+          <p
+            className="brbdesigninvp2"
+            style={{ fontWeight: "bold", textAlign: "center", fontSize: "12px" }}
+          >
+            {e?.designno}
+          </p>
+          <p className="brbdesigninvp2 brbinvp2 text-center">{e?.SrJobno}</p>
+        </div>
+      </div>
+
+      {/* METAL column */}
+      <div
+        className="wtbivp2 alignleftinvp2"
+        style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}
+      >
+        {metalFindingList?.map((ele, idx) => (
+          <p
+            className="flex-center"
+            style={{ ...cellStyle, textAlign: "left" }}
+            key={idx}
+          >
+            {ele?.QualityName}
+          </p>
+        ))}
+      </div>
+
+      <div className="wtbivp2 alignrightinvp2">{e?.grosswt?.toFixed(3)}</div>
+
+      {/* NWT column */}
+      <div
+        className="wtbivp2 alignrightinvp2"
+        style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}
+      >
+        {metalFindingList?.map((ele, idx) => (
+          <p
+            className="flex-center"
+            style={{ ...cellStyle, textAlign: "right" }}
+            key={idx}
+          >
+            {ele?.Weight}
+          </p>
+        ))}
+      </div>
+
+      <div className="wtbivp2 alignrightinvp2">
+        {e?.JobWiseTotal?.diamonds?.Pcs}
+      </div>
+      <div className="wtbivp2 alignrightinvp2">
+        {e?.JobWiseTotal?.diamonds?.Wt?.toFixed(3)}
+      </div>
+      <div className="wtbivp2 alignrightinvp2">
+        {e?.JobWiseTotal?.colorstone?.Pcs}
+      </div>
+      <div className="wtbivp2 alignrightinvp2">
+        {e?.JobWiseTotal?.colorstone?.Wt?.toFixed(3)}
+      </div>
+      <div className="wtbivp2 alignrightinvp2">
+        {NumberWithCommas(e?.otherMisc, 2)}
+      </div>
+      <div className="wtbivp2 brightivp2 alignrightinvp2">
+        <p dangerouslySetInnerHTML={{ __html: headerData?.Currencysymbol }}></p>{" "}
+        {NumberWithCommas(e?.TotalAmount, 2)}
+      </div>
+    </div>
+  );
+})}
                 </div>
                 <div className="secondheadinvp2">
 

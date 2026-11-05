@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState,useMemo  } from 'react';
 import "../../assets/css/prints/invoicePrint.css";
-import { NumberWithCommas, apiCall, checkMsg, fixedValues, formatAmount, handlePrint, isObjectEmpty } from '../../GlobalFunctions';
+import { NumberWithCommas, apiCall, checkMsg, fixedValues, formatAmount, handlePrint, isObjectEmpty, mergeMetals, mergeFindings,mergeFindingsIntoPrimaryMetal } from '../../GlobalFunctions';
 import Loader from '../../components/Loader';
 import { json } from 'react-router-dom';
 import { cloneDeep } from 'lodash';
@@ -93,7 +93,9 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     setDatas(datas);
     let resultArr = [];
     let findings = [];
+    let findingData = [];
     let diamonds = [];
+    let metals = [];
     let colorStones = [];
     let misc2 = [];
     let labour = { label: "LABOUR", primaryWt: 0, makingAmount: 0, totalAmount: 0, rate: 0, amount: 0 };
@@ -200,7 +202,15 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       jobWiseLabourCalc += ((e?.MetalDiaWt - findingWt) * e?.MaKingCharge_Unit);
       jobWiseMinusFindigWt += (e?.MetalDiaWt - findingWt);
 
-      e?.diamonds?.forEach((ele) => {
+      e?.metal?.forEach((ele) => {
+        metals?.push(ele);
+      })
+
+      e?.finding?.forEach((ele) => {
+        findingData?.push(ele);
+      })
+
+      e?.finding?.forEach((ele) => {
         diamondTotal += (ele?.Amount);
         if (ele?.Rate === 0) {
           let findDiamond = diamonds?.findIndex((elem) => elem?.Rate === 0);
@@ -215,7 +225,7 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         } else {
           // let findDiamond = diamonds?.findIndex((elem, index) => elem?.MaterialTypeName === ele?.MaterialTypeName && elem?.ShapeName === ele?.ShapeName &&
           //   elem?.Colorname === ele?.Colorname && elem?.QualityName === ele?.QualityName && elem?.Rate === ele?.Rate);
-          let findDiamond = diamonds?.findIndex((elem) => elem?.MaterialTypeName === ele?.MaterialTypeName 
+          let findDiamond = diamonds?.findIndex((elem) => elem?.MaterialTypeName === ele?.MaterialTypeName
             // && elem?.ShapeName === ele?.ShapeName && elem?.Colorname === ele?.Colorname && 
             // elem?.QualityName === ele?.QualityName 
             && elem?.Rate === ele?.Rate //Bug Solving 19/01/26 for show diamond seeting differently
@@ -366,7 +376,7 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
     setTotalss({ ...totalss, total: total2?.total, discount: total2?.discount, totalPcs: totalPcs, });
     setMainData({
-      ...mainData, resultArr: resultArr, findings: findings, diamonds: diamonds, colorStones: colorStones,
+      ...mainData, resultArr: resultArr, findings: findings, diamonds: diamonds, metals: metals, findingData: findingData, colorStones: colorStones,
       miscs: miscs, otherCharges: otherCharges, misc2: misc2, labour: labour, diamondHandling: diamondHandling
     });
 
@@ -389,31 +399,78 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           setLoader(false);
           // setMsg(data?.Message);
           const err = checkMsg(data?.Message);
-                    console.log(data?.Message);
-                    setMsg(err);
+          console.log(data?.Message);
+          setMsg(err);
         }
       } catch (error) {
         console.log(error);
       }
     }
     sendData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // console.log("json0", json0);
   console.log("mainData", mainData);
   // console.log("datass", datass);
+
+
   
+  
+  const { findings: finalFindings, metals: finalMetals } = useMemo(() => {
+    if (loader) return { findings: [], metals: [] };
+  
+    const mergedMetals = mergeMetals(mainData?.metals || []);
+    const mergedFindings = mergeFindings(mainData?.findingData || []);
+  
+    return mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
+  }, [loader, mainData]);
+  
+  const sortedRows = useMemo(() => {
+    const shapeOrder = (name = "") => {
+      const n = name.toUpperCase();
+      if (n.includes("GOLD")) return 1;
+      if (n.includes("SILVER")) return 2;
+      return 3; // platinum / others come last
+    };
+  
+    // "14K" -> 14, "S925" -> 925, "S999" -> 999
+    const purityNum = (q = "") => parseFloat(String(q).replace(/[^\d.]/g, "")) || 0;
+  
+    const rows = [
+      ...(finalMetals || []).map((m) => ({ ...m, _isFinding: false })),
+      ...(finalFindings || []).map((f) => ({ ...f, _isFinding: true })),
+    ];
+  
+    return rows.sort((a, b) => {
+      // 1. GOLD, then SILVER, then others
+      const s = shapeOrder(a?.ShapeName) - shapeOrder(b?.ShapeName);
+      if (s !== 0) return s;
+  
+      // 2. purity ascending (14K, 18K, 22K / S925, S999)
+      const p = purityNum(a?.QualityName) - purityNum(b?.QualityName);
+      if (p !== 0) return p;
+  
+      // 3. same purity: primary metal first, findings last
+      const aPrimary = a?.IsPrimaryMetal === 1 ? 0 : 1;
+      const bPrimary = b?.IsPrimaryMetal === 1 ? 0 : 1;
+      if (aPrimary !== bPrimary) return aPrimary - bPrimary;
+  
+      // 4. then by rate
+      return (a?.Rate || 0) - (b?.Rate || 0);
+    });
+  }, [finalMetals, finalFindings]);
+
   return (
     loader ? <Loader /> : msg === "" ? <div className='container portraitContainer inoviceprintContainer max_width_container pad_60_allPrint mt-2 px-1 invp_830 invp_830_fs'>
       {/* buttons */}
       <div className="d-flex justify-content-end align-items-center print_sec_sum4 mb-4 pt-4">
         <div className="form-check">
-          <input type="button" className="btn_white blue" value="Print" style={{ fontSize: "15px", padding:'10px' }} onClick={(e) => handlePrint(e)} />
+          <input type="button" className="btn_white blue" value="Print" style={{ fontSize: "15px", padding: '10px' }} onClick={(e) => handlePrint(e)} />
         </div>
       </div>
       {/* heading */}
-      <div className="bgGrey text-uppercase fs-5 fw-bold text-white mb_2 no_break invp_830_fs invp_830_fs_head_label" style={{ padding: "0.7rem" }}>{evn==="sale return"? json0?.E_InvoiceType: json0?.PrintHeadLabel}</div>
+      <div className="bgGrey text-uppercase fs-5 fw-bold text-white mb_2 no_break invp_830_fs invp_830_fs_head_label" style={{ padding: "0.7rem" }}>{evn === "sale return" ? json0?.E_InvoiceType : json0?.PrintHeadLabel}</div>
       {/* address */}
       <div className="w-100 d-flex justify-content-between no_break" style={{ padding: "6px" }}>
         <div className='col-10 invp_830_fs'>
@@ -422,7 +479,7 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           <p className='invp_830_fs'>{json0?.CompanyCity}-{json0?.CompanyPinCode}, {json0?.CompanyState}{json0?.CompanyCountry !== "" && `(${json0?.CompanyCountry})`}</p>
           <p className='invp_830_fs'>T {json0?.CompanyTellNo} | TOLL FREE {json0?.CompanyTollFreeNo}</p>
           <p className='invp_830_fs'>{json0?.CompanyEmail} | {json0?.CompanyWebsite}</p>
-          { json0?.MSME && <p className='invp_830_fs'>MSME - {json0?.MSME}</p>} 
+          {json0?.MSME && <p className='invp_830_fs'>MSME - {json0?.MSME}</p>}
         </div>
         <div className='col-2'>
           {isImageWorking && (json0?.PrintLogo !== "" &&
@@ -443,7 +500,7 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               <p className='col-3 fw-bold invp_830_fs'>BILL NO</p>
               <p className='col-9 ps-2 invp_830_fs'>{json0?.InvoiceNo}</p>
             </div>
-            <div className={`d-flex ${json0?.HSN_No && ( "pb-1" )}`}>
+            <div className={`d-flex ${json0?.HSN_No && ("pb-1")}`}>
               <p className='col-3 fw-bold invp_830_fs'>DATE</p>
               <p className='col-9 ps-2 invp_830_fs'>{json0?.EntryDate}</p>
             </div>
@@ -465,16 +522,16 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             <p className="pb-1 ps-4 invp_830_fs">{json0?.customerregion}</p>
             <p className="pb-1 ps-4 invp_830_fs">{json0?.customercity}{json0?.customerpincode}</p>
             <p className="pb-1 ps-4 invp_830_fs">STATE NAME : {json0?.customerstate}</p>
-            {json0?.aadharno &&(
+            {json0?.aadharno && (
 
-            <p className="pb-1 ps-4 invp_830_fs">Aadhar No : {json0?.aadharno}</p>
+              <p className="pb-1 ps-4 invp_830_fs">Aadhar No : {json0?.aadharno}</p>
             )}
           </div>
           <div className="col-3"></div>
           <div className="col-4 d-flex justify-content-center align-items-start flex-column">
             <p className='d-flex w-100 pb-1'><span className='fw-bold invp_830_fs' style={{ minWidth: "70px" }}>GSTIN: </span><span className='ps-2 invp_830_fs'>{json0?.CustGstNo}</span></p>
             <p className='d-flex w-100 pb-1'><span className='fw-bold invp_830_fs' style={{ minWidth: "70px" }}>STATE CODE: </span><span className='ps-2 invp_830_fs'>{json0?.Cust_CST_STATE_No}</span></p>
-            { json0?.CustPanno === '' ? '' :  <p className='d-flex w-100 pb-1'><span className='fw-bold invp_830_fs' style={{ minWidth: "70px" }}>PAN NO : </span><span className='ps-2 invp_830_fs'>{json0?.CustPanno}</span></p>}
+            {json0?.CustPanno === '' ? '' : <p className='d-flex w-100 pb-1'><span className='fw-bold invp_830_fs' style={{ minWidth: "70px" }}>PAN NO : </span><span className='ps-2 invp_830_fs'>{json0?.CustPanno}</span></p>}
           </div>
         </div>
       </div>
@@ -504,96 +561,112 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               </div>
             </div>
             <div className='d-flex justify-content-between align-items-start  flex-column w-100 minh_invp_830_2'>
-            <div className="minHieght150InvoicePrint pt-1 w-100">
-              {mainData?.resultArr?.map((e, i) => {
-                return <div className="d-flex pb-1 no_break" key={i}>
-                  <div className="col-4 px-1 text-uppercase invp_830_fs"><p className='invp_830_fs spbrWord'>{e?.primaryMetal?.ShapeName} {e?.primaryMetal?.QualityName}</p></div>
-                  <div className="col-3 px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.netWtFinal, 3)} </p></div>
-                  <div className="col-2 px-1 text-end invp_830_fs"><p className='invp_830_fs'>{e?.netWtFinal === 0 ? formatAmount(e?.metal_rate) : NumberWithCommas((e?.metalAmountFinal / json0?.CurrencyExchRate) / e?.netWtFinal, 2)}</p></div>
-                  <div className="col-3 px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.metalAmountFinal / json0?.CurrencyExchRate, 2)}</p></div>
-                </div>
-              })}
-              {mainData?.diamonds?.map((e, i) => {
-                return <div className="d-flex pb-1 no_break" key={i}>
-                  <div className="px-1 text-uppercase col-4 invp_830_fs"><p className='invp_830_fs spbrWord'>DIAMOND {e?.MaterialTypeName !== "" && `(${e?.MaterialTypeName})`}</p></div>
-                  <div className="px-1 text-end col-3 invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Wt, 3)} </p></div>
-                  <div className="px-1 text-end col-2 invp_830_fs"><p className='invp_830_fs'>{(e?.isRateOnPcs === 0 ? (e?.Wt !== 0 && <>{NumberWithCommas((e?.Amount / e?.Wt) / json0?.CurrencyExchRate, 0)} </>) : (e?.Pcs !== 0 && <>{NumberWithCommas((e?.Amount / e?.Pcs) / json0?.CurrencyExchRate, 0)} / Pcs</>))}</p></div>
-                  <div className="px-1 text-end col-3 invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Amount, 2)}</p></div>
-                </div>
-              })}
-              {mainData?.colorStones?.map((e, i) => {
-                return <div className="d-flex pb-1 no_break" key={i}>
-                  <div className="col-4 px-1 text-uppercase invp_830_fs"><p className='invp_830_fs spbrWord'>STONE {e?.MaterialTypeName !== "" && `(${e?.MaterialTypeName})`}</p></div>
-                  <div className="col-3  px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Wt, 3)} </p></div>
-                  <div className="col-2  px-1 text-end invp_830_fs"><p className='invp_830_fs'>{(e?.isRateOnPcs === 0 ? (e?.Wt !== 0 && <>{NumberWithCommas((e?.Amount / e?.Wt) / json0?.CurrencyExchRate, 0)} </>) : (e?.Pcs !== 0 && <>{NumberWithCommas((e?.Amount / e?.Pcs) / json0?.CurrencyExchRate, 0)} </>))}</p></div>
-                  <div className="col-3  px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Amount, 2)}</p></div>
-                </div>
-              })}
-              {(datass?.mainTotal?.total_Making_Amount + datass?.mainTotal?.diamonds?.SettingAmount +
-                datass?.mainTotal?.colorstone?.SettingAmount  + datass?.mainTotal?.total_diamondHandling + datass?.mainTotal?.misc?.Amount) === 0 ? '' : 
-                <div className="d-flex pb-1 no_break">
-                  <div className="px-1 col-4 text-uppercase invp_830_fs"><p className='invp_830_fs spbrWord'>{mainData?.labour?.label}</p></div>
-                  <div className="px-1 col-3 text-end invp_830_fs"><p></p></div>
-                  <div className="px-1 col-2 text-end invp_830_fs"><p className='invp_830_fs'>{mainData?.labour?.primaryWt !== 0 && NumberWithCommas((mainData?.labour?.rate), 0)}</p></div>
-                  <div className="px-1 col-3 text-end invp_830_fs">
-                    <p className='invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_Making_Amount + datass?.mainTotal?.diamonds?.SettingAmount +
-                    datass?.mainTotal?.colorstone?.SettingAmount  + datass?.mainTotal?.total_diamondHandling + datass?.mainTotal?.misc?.Amount, 2)}</p>
+              <div className="minHieght150InvoicePrint pt-1 w-100">
+              {sortedRows?.map((e, i) => {
+  return (
+    <div className="d-flex pb-1 no_break" key={i}>
+      <div className="col-4 px-1 text-uppercase invp_830_fs">
+        <p className='invp_830_fs spbrWord'>{e?.ShapeName} {e?.QualityName}</p>
+      </div>
+      <div className="col-3 px-1 text-end invp_830_fs">
+        <p className='invp_830_fs'>
+          {NumberWithCommas(e?._isFinding ? e?.Wt : e?.Weight, 3)}
+        </p>
+      </div>
+      <div className="col-2 px-1 text-end invp_830_fs">
+        <p className='invp_830_fs'>
+          {e?._isFinding || e?.Weight === 0
+            ? formatAmount(e?.Rate)
+            : NumberWithCommas((e?.Amount / json0?.CurrencyExchRate) / e?.Weight, 2)}
+        </p>
+      </div>
+      <div className="col-3 px-1 text-end invp_830_fs">
+        <p className='invp_830_fs'>{NumberWithCommas(e?.Amount, 2)}</p>
+      </div>
+    </div>
+  );
+})}
+                {mainData?.diamonds?.map((e, i) => {
+                  return <div className="d-flex pb-1 no_break" key={i}>
+                    <div className="px-1 text-uppercase col-4 invp_830_fs"><p className='invp_830_fs spbrWord'>DIAMOND {e?.MaterialTypeName !== "" && `(${e?.MaterialTypeName})`}</p></div>
+                    <div className="px-1 text-end col-3 invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Wt, 3)} </p></div>
+                    <div className="px-1 text-end col-2 invp_830_fs"><p className='invp_830_fs'>{(e?.isRateOnPcs === 0 ? (e?.Wt !== 0 && <>{NumberWithCommas((e?.Amount / e?.Wt) / json0?.CurrencyExchRate, 0)} </>) : (e?.Pcs !== 0 && <>{NumberWithCommas((e?.Amount / e?.Pcs) / json0?.CurrencyExchRate, 0)} / Pcs</>))}</p></div>
+                    <div className="px-1 text-end col-3 invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Amount, 2)}</p></div>
                   </div>
-                </div>
-              }
-              {mainData?.otherCharges?.map((e, i) => {
-                return <div className="d-flex pb-1 no_break" key={i}>
-                  <div className="col-4 px-1 text-uppercase invp_830_fs"><p className='invp_830_fs'>{e?.label}</p></div>
-                  <div className="col-3 px-1 text-end"><p></p></div>
-                  <div className="col-2 px-1 text-end"><p></p></div>
-                  <div className="col-3 px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(+e?.value, 2)}</p></div>
-                </div>
-              })}
-            </div>
-            <div className="minHieght28InvoicePrint d-flex justify-content-between align-items-center py-1 px-2 brdrTop no_break w-100">
-              <p className='fw-bold text-end invp_830_fs'>Total</p>
-              <p className='fw-bold invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_unitcost, 2)}</p>
-            </div>
+                })}
+                {mainData?.colorStones?.map((e, i) => {
+                  return <div className="d-flex pb-1 no_break" key={i}>
+                    <div className="col-4 px-1 text-uppercase invp_830_fs"><p className='invp_830_fs spbrWord'>STONE {e?.MaterialTypeName !== "" && `(${e?.MaterialTypeName})`}</p></div>
+                    <div className="col-3  px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Wt, 3)} </p></div>
+                    <div className="col-2  px-1 text-end invp_830_fs"><p className='invp_830_fs'>{(e?.isRateOnPcs === 0 ? (e?.Wt !== 0 && <>{NumberWithCommas((e?.Amount / e?.Wt) / json0?.CurrencyExchRate, 0)} </>) : (e?.Pcs !== 0 && <>{NumberWithCommas((e?.Amount / e?.Pcs) / json0?.CurrencyExchRate, 0)} </>))}</p></div>
+                    <div className="col-3  px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(e?.Amount, 2)}</p></div>
+                  </div>
+                })}
+                {(datass?.mainTotal?.total_Making_Amount + datass?.mainTotal?.diamonds?.SettingAmount +
+                  datass?.mainTotal?.colorstone?.SettingAmount + datass?.mainTotal?.total_diamondHandling + datass?.mainTotal?.misc?.Amount) === 0 ? '' :
+                  <div className="d-flex pb-1 no_break">
+                    <div className="px-1 col-4 text-uppercase invp_830_fs"><p className='invp_830_fs spbrWord'>{mainData?.labour?.label}</p></div>
+                    <div className="px-1 col-3 text-end invp_830_fs"><p></p></div>
+                    <div className="px-1 col-2 text-end invp_830_fs"><p className='invp_830_fs'>{mainData?.labour?.primaryWt !== 0 && NumberWithCommas((mainData?.labour?.rate), 0)}</p></div>
+                    <div className="px-1 col-3 text-end invp_830_fs">
+                      <p className='invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_Making_Amount + datass?.mainTotal?.diamonds?.SettingAmount +
+                        datass?.mainTotal?.colorstone?.SettingAmount + datass?.mainTotal?.total_diamondHandling + datass?.mainTotal?.misc?.Amount, 2)}</p>
+                    </div>
+                  </div>
+                }
+                {mainData?.otherCharges?.map((e, i) => {
+                  return <div className="d-flex pb-1 no_break" key={i}>
+                    <div className="col-4 px-1 text-uppercase invp_830_fs"><p className='invp_830_fs'>{e?.label}</p></div>
+                    <div className="col-3 px-1 text-end"><p></p></div>
+                    <div className="col-2 px-1 text-end"><p></p></div>
+                    <div className="col-3 px-1 text-end invp_830_fs"><p className='invp_830_fs'>{NumberWithCommas(+e?.value, 2)}</p></div>
+                  </div>
+                })}
+              </div>
+              <div className="minHieght28InvoicePrint d-flex justify-content-between align-items-center py-1 px-2 brdrTop no_break w-100">
+                <p className='fw-bold text-end invp_830_fs'>Total</p>
+                <p className='fw-bold invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_unitcost, 2)}</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
       {/* cgst */}
       <div className="pb-1 d-flex justify-content-end no_break minh_invp_830_3">
-        <div className='' style={{width:'30%'}}>
-          { json0?.PrintRemark && <><span className="fw-bold invp_830_fs">  Note: </span> <span dangerouslySetInnerHTML={{ __html: json0?.PrintRemark }} className='text-break'></span> </>}
+        <div className='' style={{ width: '30%' }}>
+          {json0?.PrintRemark && <><span className="fw-bold invp_830_fs">  Note: </span> <span dangerouslySetInnerHTML={{ __html: json0?.PrintRemark }} className='text-break'></span> </>}
         </div>
-       <div className='d-flex flex-column justify-content-between brdrAll' style={{width:'34%'}}>
-       <div className="  w-100 brdrBtom-0">
-          {datass?.mainTotal?.total_discount_amount !== 0 && <div className="d-flex py-1 justify-content-between px-2 invp_830_fs">
-            <p className='invp_830_fs'>Discount	 </p>
-            <p className='invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_discount_amount, 2)} </p>
-          </div>}
-          { datass?.mainTotal?.total_discount_amount !== 0 && <div className="d-flex p-1 justify-content-between py-1 px-2 invp_830_fs">
-            <p className='fw-bold invp_830_fs'>Total Amount	 </p>
-            <p className='fw-bold invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_amount, 2)} </p>
-          </div>}
-          {
-            datass?.allTaxes?.map((e, i) => {
-              return <div className="d-flex p-1 justify-content-between py-1 px-2 invp_830_fs" key={i}>
-                <p className='invp_830_fs'>{e?.name} @ {e?.per}</p>
-                <p className='invp_830_fs'>{NumberWithCommas(+e?.amount * json0?.CurrencyExchRate, 2)} </p>
-              </div>
-            })
-          }
-          {json0?.AddLess !== 0 && <div className="d-flex justify-content-between py-1 px-2 invp_830_fs">
-            <p className='fw-bold invp_830_fs'>{json0?.AddLess > 0 ? "Add" : "Less"} </p>
-            <p className='invp_830_fs'>{NumberWithCommas(json0?.AddLess, 2)}</p>
-          </div>}
-         
+        <div className='d-flex flex-column justify-content-between brdrAll' style={{ width: '34%' }}>
+          <div className="  w-100 brdrBtom-0">
+            {datass?.mainTotal?.total_discount_amount !== 0 && <div className="d-flex py-1 justify-content-between px-2 invp_830_fs">
+              <p className='invp_830_fs'>Discount	 </p>
+              <p className='invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_discount_amount, 2)} </p>
+            </div>}
+            {datass?.mainTotal?.total_discount_amount !== 0 && <div className="d-flex p-1 justify-content-between py-1 px-2 invp_830_fs">
+              <p className='fw-bold invp_830_fs'>Total Amount	 </p>
+              <p className='fw-bold invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_amount, 2)} </p>
+            </div>}
+            {
+              datass?.allTaxes?.map((e, i) => {
+                return <div className="d-flex p-1 justify-content-between py-1 px-2 invp_830_fs" key={i}>
+                  <p className='invp_830_fs'>{e?.name} @ {e?.per}</p>
+                  <p className='invp_830_fs'>{NumberWithCommas(+e?.amount * json0?.CurrencyExchRate, 2)} </p>
+                </div>
+              })
+            }
+            {json0?.AddLess !== 0 && <div className="d-flex justify-content-between py-1 px-2 invp_830_fs">
+              <p className='fw-bold invp_830_fs'>{json0?.AddLess > 0 ? "Add" : "Less"} </p>
+              <p className='invp_830_fs'>{NumberWithCommas(json0?.AddLess, 2)}</p>
+            </div>}
+
+          </div>
+          <div className='w-100'>
+            {<div className="d-flex justify-content-between py-1 px-2 brdrTop invp_830_fs">
+              <p className='fw-bold invp_830_fs'>Grand Total </p>
+              <p className='fw-bold invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_amount + datass?.allTaxes?.reduce((acc, cObj) => acc + (+cObj?.amount * json0?.CurrencyExchRate), 0) + json0?.AddLess, 2)}</p>
+            </div>}
+          </div>
         </div>
-        <div className='w-100'>
-        {<div className="d-flex justify-content-between py-1 px-2 brdrTop invp_830_fs">
-            <p className='fw-bold invp_830_fs'>Grand Total </p>
-            <p className='fw-bold invp_830_fs'>{NumberWithCommas(datass?.mainTotal?.total_amount + datass?.allTaxes?.reduce((acc, cObj) => acc + (+cObj?.amount * json0?.CurrencyExchRate), 0) + json0?.AddLess, 2)}</p>
-          </div>}
-        </div>
-       </div>
       </div>
       {/* total price in text */}
       <div className="pb-1 no_break">
@@ -621,7 +694,7 @@ const InvoicePrint = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           <p className='pb-1 invp_830_fs'>Bank Detail : Bank Account No - <span className="fw-bold">{json0?.accountnumber}</span></p>
           <p className='pb-1 invp_830_fs'>Bank Name : {json0?.bankname} {json0?.bankaddress}</p>
           <p className='invp_830_fs'>RTGS/NEFT IFSC : -{json0?.rtgs_neft_ifsc}</p>
-          {json0?.SalesRepPolicyTermsDescription !== "" && (<div className="py-1 fsh2_s2"><span className="fw-bold">TERMS INCLUDED</span> : <span dangerouslySetInnerHTML={{__html:json0?.SalesRepPolicyTermsDescription}}></span></div>)}
+          {json0?.SalesRepPolicyTermsDescription !== "" && (<div className="py-1 fsh2_s2"><span className="fw-bold">TERMS INCLUDED</span> : <span dangerouslySetInnerHTML={{ __html: json0?.SalesRepPolicyTermsDescription }}></span></div>)}
         </div>
       </div>
       {/* authorised amigos */}

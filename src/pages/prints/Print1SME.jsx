@@ -15,7 +15,8 @@
 import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
-import { apiCall, checkMsg, formatAmount, handleImageError, isObjectEmpty } from '../../GlobalFunctions';
+import { apiCall, checkMsg, formatAmount, handleImageError, isObjectEmpty ,mergeMetals,
+    mergeFindings,mergeFindingsIntoPrimaryMetal} from '../../GlobalFunctions';
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
 import Loader from '../../components/Loader';
 import "../../assets/css/prints/print1.css"
@@ -174,6 +175,12 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className='d-flex flex-wrap justify-content-start card_container_qp1'>
                         {result?.resultArray?.map((res, i) => {
 
+                              const mergedMetals = mergeMetals(res?.metal);
+                                                            const mergedFindings = mergeFindings(res?.finding);
+                            
+                                                            const { findings: finalFindings, metals: finalMetals } =
+                                                                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
 
                             return (
                                 <div className='main_div_qp1' key={i}>
@@ -198,19 +205,40 @@ const Print1SME = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             <div className={removeclass === false ? "print_btn_qp1" : ""}><div className='child3_w_qp1 text_end_qp1'>Amount</div></div>
                                         </div>
                                         <div>
-                                            <div className={removeclass === false ? "j_qp1 d_flex_qp1 text_end_qp1" : 'd_flex_qp1 text_end_qp1'}>
-                                                <div className='child1_w_qp1 text_start_qp1'>
+                                            <div className={removeclass === false ? "j_qp1 d_flex_qp1 text_end_qp1" : 'd_flex_qp1 text_end_qp1'} style={{flexDirection:"column"}}>
+                                                {/* <div className='child1_w_qp1 text_start_qp1'>
                                                     {res?.MetalType} {res?.MetalPurity} &nbsp;
-                                                    {(res?.metal_color_code === '' || res?.metal_color_code === undefined) ? res?.MetalColor : res?.metal_color_code}</div>
-                                                {/* {res?.metal?.map((m, ind) => {
+                                                    {(res?.metal_color_code === '' || res?.metal_color_code === undefined) ? res?.MetalColor : res?.metal_color_code}</div> */}
+                                                {finalMetals?.map((m, ind) => {
                                                     return (
-                                                        <div key={ind} className='child1_w_qp1 text_start_qp1'>{res?.MetalType} {res?.MetalPurity} {m?.MetalColorCode}</div>
+                                                        // <div key={ind} className='child1_w_qp1 text_start_qp1'>{res?.MetalType} {res?.MetalPurity} {m?.MetalColorCode}</div>
+                                                      <div style={{display:"flex"}}>
+                                                        <div className='child1_w_qp1 text_start_qp1'>
+                                                    {m?.ShapeName} {m?.QualityName} &nbsp;
+                                                    { m?.MetalColorCode}</div>
+                                                    <div className='child2_w_qp1'>{(m?.Weight)?.toFixed(2)}</div>
+                                                    <div className={removeclass === false ? "print_btn_qp1" : ""}><div className='child3_w_qp1'>{formatAmount(((m?.Amount) / result?.header?.CurrencyExchRate))}</div></div>
 
+                                                      </div>
                                                     )
-                                                })} */}
-                                                <div className='child2_w_qp1'>{(res?.NetWt + res?.LossWt)?.toFixed(2)}</div>
+                                                
+                                                })}
+                                                  {finalFindings?.map((m, ind) => {
+                                                    return (
+                                                        // <div key={ind} className='child1_w_qp1 text_start_qp1'>{res?.MetalType} {res?.MetalPurity} {m?.MetalColorCode}</div>
+                                                      <div style={{display:"flex"}}>
+                                                        <div className='child1_w_qp1 text_start_qp1'>
+                                                    {m?.ShapeName} {m?.QualityName} &nbsp;
+                                                    { m?.MetalColorCode}</div>
+                                                    <div className='child2_w_qp1'>{(m?.Weight)?.toFixed(2)}</div>
+                                                    <div className={removeclass === false ? "print_btn_qp1" : ""}><div className='child3_w_qp1'>{formatAmount(((m?.Amount) / result?.header?.CurrencyExchRate))}</div></div>
 
-                                                <div className={removeclass === false ? "print_btn_qp1" : ""}><div className='child3_w_qp1'>{formatAmount(((res?.MetalAmount + res?.totals?.finding?.Amount) / result?.header?.CurrencyExchRate))}</div></div>
+                                                      </div>
+                                                    )
+                                                
+                                                })}
+
+                                               
                                             </div>
                                             <div className={removeclass === false ? "j_qp1 d_flex_qp1 text_end_qp1" : 'd_flex_qp1 text_end_qp1'}>
                                                 <div className='child1_w_qp1 text_start_qp1'>Diamond</div>

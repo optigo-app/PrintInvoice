@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { apiCall, checkMsg, formatAmount, handleGlobalImgError, isObjectEmpty } from '../../GlobalFunctions';
+import { apiCall, checkMsg, formatAmount, handleGlobalImgError, isObjectEmpty, mergeMetals, mergeFindings ,mergeFindingsIntoPrimaryMetal} from '../../GlobalFunctions';
 import Loader from '../../components/Loader';
 import  ReactHTMLTableToExcel  from 'react-html-table-to-excel';
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
@@ -49,6 +49,7 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+ 
     const loadData = (data) => {
         const copydata = cloneDeep(data);
 
@@ -256,7 +257,48 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                 }
             }
 
-            let findMetal = e?.metal?.find((ele, ind) => ele?.IsPrimaryMetal === 1)
+            // ── multi metal + finding rows (same merge flow as packing list) ──
+            const isGroupJob = !!e?.GroupJob;
+            // const mergedMetals = mergeMetals(e?.metal ?? []) ?? [];
+            // const mergedFindings = mergeFindings(e?.finding ?? []) ?? [];
+
+            const { findings: mergedFindings, metals: mergedMetals } =
+            mergeFindingsIntoPrimaryMetal(mergeFindings(e?.finding ?? []) , mergeMetals(e?.metal ?? []));
+            const primaryMetal = e?.metal?.find((ele) => ele?.IsPrimaryMetal === 1);
+
+            const sortedMetals = mergedMetals.slice().sort((a, b) => {
+                const aGJ = isGroupJob && a?.StockBarcode === e?.GroupJob ? 1 : 0;
+                const bGJ = isGroupJob && b?.StockBarcode === e?.GroupJob ? 1 : 0;
+                if (aGJ !== bGJ) return bGJ - aGJ;
+                const aP = a?.IsPrimaryMetal === 1 ? 1 : 0;
+                const bP = b?.IsPrimaryMetal === 1 ? 1 : 0;
+                return bP - aP;
+            });
+
+            const metalRows = [
+                ...sortedMetals.map((el) => ({
+                    quality: `${el?.ShapeName} ${el?.QualityName}`,
+                    wt: el?.IsPrimaryMetal === 1 ? el?.Weight : el?.Weight,
+                    rate: el?.IsPrimaryMetal === 1 ? Math.round(el?.Rate) : el?.Rate,
+                    amt: el?.Amount,
+                })),
+                ...mergedFindings.map((f) => ({
+                    quality: isGroupJob ? "FINDING ACCESSORIES" : `${f?.FindingTypename} ${f?.QualityName}`,
+                    wt: f?.Wt,
+                    rate: isGroupJob ? primaryMetal?.Rate : f?.Rate,
+                    amt: isGroupJob ? ((primaryMetal?.Rate || 0) * (parseFloat(f?.Wt) || 0)) : f?.Amount,
+                })),
+            ];
+
+            if (metalRows.length > len) {
+                len = metalRows.length;
+            }
+
+            // remark goes in the first metal-free row (min. 2nd row, as before)
+            const remarkInd = Math.max(1, metalRows.length - 1);
+
+            const metTotalAmt = metalRows.reduce((s, r) => s + (Number(r?.amt) || 0), 0);
+
             let obj = {};
             obj.sr = i+1;
             obj.srflag = true;
@@ -272,16 +314,15 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
             obj.dia_amt = e?.diamonds[0] ? (e?.diamonds[0]?.Amount) : '';
             // obj.dia_rate = e?.diamonds[0] ? (Math.round(((e?.diamonds[0]?.Amount / result?.header?.CurrencyExchRate) / (e?.diamonds[0]?.Wt === 0 ? 1 : e?.diamonds[0]?.Wt)))) : '';
 
-            obj.met_quality = '';
-            obj.met_wt = 0;
-            obj.met_rate = 0;
-            obj.met_amt = 0;
-            
-                obj.met_wt = e?.NetWt;
-                // obj.met_rate = findMetal ? (Math.round(((findMetal?.Amount / datas?.header?.CurrencyExchRate)) / e?.NetWt)) : '';
-                obj.met_rate = findMetal ? (Math.round((findMetal?.Rate) )) : '';
-                obj.met_amt = findMetal ? ((findMetal?.Amount)) : '';
-                obj.met_quality = findMetal ? (findMetal?.ShapeName + " " + findMetal?.QualityName) : '';
+            // metal: first row shows metalRows[0], remaining rows show in matrialArr
+            obj.met_quality = metalRows[0] ? metalRows[0]?.quality : '';
+            obj.met_wt = metalRows[0] ? metalRows[0]?.wt : e?.NetWt;
+            obj.met_rate = metalRows[0] ? metalRows[0]?.rate : '';
+            obj.met_amt = metalRows[0] ? metalRows[0]?.amt : '';
+
+            // metal total row values
+            obj.met_total_wt = e?.NetWt;
+            obj.met_total_amt = metalRows.length ? Number(metTotalAmt.toFixed(2)) : '';
             
             obj.cls_code = e?.colorstone[0] ? (` ${e?.colorstone[0]?.MasterManagement_DiamondStoneTypeid === 3 ? 'M:' : ''} ${e?.colorstone[0]?.ShapeName}` + 
               " " + e?.colorstone[0]?.QualityName + 
@@ -342,6 +383,21 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                     obj.dia_amt = ((e?.diamonds[ind + 1]?.Amount));
                 }
 
+                // metal / finding (rows after the first one)
+                obj.met_quality = '';
+                obj.met_wt = '';
+                obj.met_rate = '';
+                obj.met_amt = '';
+                obj.metflag = false;
+
+                if(metalRows[ind+1]){
+                    obj.metflag = true;
+                    obj.met_quality = metalRows[ind+1]?.quality;
+                    obj.met_wt = metalRows[ind+1]?.wt;
+                    obj.met_rate = metalRows[ind+1]?.rate;
+                    obj.met_amt = metalRows[ind+1]?.amt;
+                }
+
                 // colorstone
                 obj.cls_code = '';
                 obj.cls_size = '';
@@ -366,7 +422,7 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
 
                 obj.JobRemark = e?.JobRemark;
                 obj.jobRemarkflag = false;
-                if(ind === 1 && e?.JobRemark !== ''){
+                if(ind === remarkInd && e?.JobRemark !== ''){
                     obj.jobRemarkflag = true;
                 }
 
@@ -540,45 +596,6 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
           button.click();
         }, 500);
 
-
-        
-        // // Remove <blockquote> element
-        // let modifiedContent = datas?.header?.Declaration?.replace(/<blockquote[^>]*>[\s\S]*?<\/blockquote>/g, '');
-        
-        // // Wrap each item in <br> tags
-        // let modifiedContent1 = modifiedContent?.replace(/<u><i><b><\span><\font><\div>/g, '<br>');
-        // let modifiedContent2 = modifiedContent1?.replace(/<\/u><\/i><\/b><\/span><\/font><\/div>/g, '</br>');
-
-        // console.log(modifiedContent2);
-
-      //   const sanitizedHtml = sanitizeHtml(datas?.header?.Declaration, {
-      //     allowedTags: ['b', 'i', 'u', 'span', 'font'], // Allow only basic formatting tags
-      //     allowedAttributes: {
-      //       'span': ['style'],
-      //       'font': ['face']
-      //     },
-      //     textFilter: text => text.replace(/\n/g, ' ') // Replace newlines with spaces
-      //   });
-      
-      //   // Convert sanitized HTML to plain text or simplified HTML
-      //   const plainText = htmlToText(sanitizedHtml, {
-      //     wordwrap: false, // Disable word wrapping
-      //     singleNewLineParagraphs: true // Single new line between paragraphs
-      //   });
-
-      //   // datas.header.Declaration = plainText;
-
-      // const sentences = plainText.replace(/\['1.','2.','3.','4.','5.']/g, '<br />');
-
-      // Filter out empty strings and trim whitespace
-      // const filteredSentences = sentences.filter(sentence => sentence.trim() !== '');
-
-      // console.log(sentences);
-
-
-
-
-
         //loadData end
     }
 
@@ -730,7 +747,7 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                                         <th align='right' width={90} style={{borderRight:'1px solid #989898'}}>{ e?.dia_amt === '' ? '' : formatAmount(e?.dia_amt)}</th>
                                         <td width={140}  style={{wordBreak:'break-word'}} align='left'>&nbsp;{`${e?.met_quality}`}</td>
                                         <td width={90} align='right'>{((+e?.met_wt)?.toFixed(3))}</td>
-                                        <td width={90} align='right'>{formatAmount(e?.met_rate)}</td>
+                                        <td width={90} align='right'>{e?.met_rate === '' ? '' : formatAmount(e?.met_rate)}</td>
                                         <th align='right' width={90} style={{borderRight:'1px solid #989898'}}>{e?.met_amt}</th>
                                         <td width={140} align='left'>&nbsp;{e?.cls_code}</td>
                                         <td width={140} align='left'>&nbsp;{`${e?.cls_size}`}</td>
@@ -762,10 +779,17 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                                                 <td width={90} align='right'>{val?.diaflag && (+(val?.dia_wt))?.toFixed(3)}</td>
                                                 <td width={90} align='right'>{val?.diaflag && ( val?.dia_rate === '' ? '' : formatAmount(val?.dia_rate))}</td>
                                                 <th width={90} style={{borderRight:'1px solid #989898'}} align='right'>{val?.diaflag && (val?.dia_amt)}</th>
-                                                <th width={90} colSpan={val?.jobRemarkflag && 4} style={{borderRight:`${val?.jobRemarkflag && '1px solid #989898'}`}} align='left'>&nbsp;{val?.jobRemarkflag && (` Remark :  ${val?.JobRemark}`)}</th>
-                                                {val?.jobRemarkflag ? '' : <td width={90}></td>} 
-                                                {val?.jobRemarkflag ? '' : <td width={90}></td>}
-                                                {val?.jobRemarkflag ? '' : <td width={90} style={{borderRight:'1px solid #989898'}}></td>}
+                                                {/* metal / finding rows (or job remark when no metal row is left) */}
+                                                {val?.jobRemarkflag ? (
+                                                    <th width={90} colSpan={4} style={{borderRight:'1px solid #989898'}} align='left'>&nbsp;{` Remark :  ${val?.JobRemark}`}</th>
+                                                ) : (
+                                                    <>
+                                                        <td width={90} style={{wordBreak:'break-word'}} align='left'>&nbsp;{val?.metflag && `${val?.met_quality}`}</td>
+                                                        <td width={90} align='right'>{val?.metflag && ((+val?.met_wt)?.toFixed(3))}</td>
+                                                        <td width={90} align='right'>{val?.metflag && ( (val?.met_rate === '' || val?.met_rate === undefined || val?.met_rate === null) ? '' : formatAmount(val?.met_rate))}</td>
+                                                        <th width={90} style={{borderRight:'1px solid #989898'}} align='right'>{val?.metflag && val?.met_amt}</th>
+                                                    </>
+                                                )}
                                                 <td width={90} align='left'>&nbsp;{val?.clsflag && `${val?.cls_code}`}</td>
                                                 <td width={90} align='left'>&nbsp;{val?.clsflag && `${val?.cls_size}`}</td>
                                                 <td width={90} align='right'>{val?.clsflag && val?.cls_pcs}</td>
@@ -798,9 +822,9 @@ const TaxInvoiceExcel = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
                                           { e?.values?.totals?.diamonds?.Amount === 0 ? '' : formatAmount((e?.values?.totals?.diamonds?.Amount))}</th>
                                         <th align='right' style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}></th>
                                         {/* <td>{e?.values?.totals?.metal?.IsPrimaryMetal}</td> */}
-                                        <th align='right' style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}>{ e?.met_wt === 0 ? '' : ((e?.met_wt)?.toFixed(3))}</th>
+                                        <th align='right' style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}>{ e?.met_total_wt === 0 ? '' : ((e?.met_total_wt)?.toFixed(3))}</th>
                                         <td style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}></td>
-                                        <th align='right' style={{borderRight:'1px solid #989898', backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}>{e?.met_amt === 0 ? '' : e?.met_amt}</th>
+                                        <th align='right' style={{borderRight:'1px solid #989898', backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}>{e?.met_total_amt === 0 ? '' : e?.met_total_amt}</th>
                                         <td align='right' style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}></td>
                                         <td align='right' style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}></td>
                                         <th align='right' style={{backgroundColor:'#F5F5F5', borderTop:'1px solid #989898', borderBottom:'1px solid #989898',borderLeft:'1px solid #e8e8e8'}}>{(e?.values?.totals?.colorstone?.Pcs + e?.values?.totals?.misc?.onlyIsHSCODE0_Pcs) === 0 ? '' : (e?.values?.totals?.colorstone?.Pcs + e?.values?.totals?.misc?.onlyIsHSCODE0_Pcs)}</th>

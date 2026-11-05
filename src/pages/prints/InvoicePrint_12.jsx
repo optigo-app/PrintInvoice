@@ -298,13 +298,17 @@ const InvoicePrint_12 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => 
 
       {/* table data */}
       {data.map((e, i) => {
+        
+        console.log("TCL: e", e)
+
+        const label = e?.totals?.diamonds?.Wt >0?`Diamond Studded ${e?.MetalType} Jewellery`:  e?.totals?.colorstone?.Wt >0?`Studded ${e?.MetalType} Jewellery`:` Plain ${e?.MetalType} Jewellery`
         return (
           <div className={`d-flex border-bottom border-start border-end no_break ${style?.table}`} key={i} >
             <div className={`${style?.Sr} border-end`}>
               <p className="text-center">{i + 1}</p>
             </div>
             <div className={`${style?.Product} border-end`}>
-              <p className="">Diamond Studded Gold Jewellery</p>
+              <p className="">{label}</p>
             </div>
             <div className={`${style?.KT} border-end`}>
               <p className="">{e?.MetalPurity}</p>

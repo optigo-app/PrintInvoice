@@ -14,6 +14,8 @@ import {
     NumberWithCommas,
     ReceiveInBank,
     taxGenrator,
+    mergeMetals,
+    mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Button from "../../GlobalFunctions/Button";
 import Loader from "../../components/Loader";
@@ -60,7 +62,7 @@ const RetailInvoiceprint5 = ({ urls, token, invoiceNo, printName, evn, ApiVer })
                 totals.gwt += e?.grosswt;
                 totals.beforeTax += e?.TotalAmount;
                 // totals.nwt += e?.NetWt;
-                totals.nwt += e?.MetalDiaWt;
+                
                 totals.others += e?.OtherCharges;
                 totals.total += e?.UnitCost;
                 totals.discount += e?.DiscountAmt;
@@ -92,6 +94,7 @@ const RetailInvoiceprint5 = ({ urls, token, invoiceNo, printName, evn, ApiVer })
                 data?.BillPrint_Json2.forEach((ele, ind) => {
                     if (e?.SrJobno === ele?.StockBarcode) {
                         if (ele?.MasterManagement_DiamondStoneTypeid === 4) {
+                            totals.nwt += ele?.Weight;
                             materials.unshift(ele)
                             if (ele?.IsPrimaryMetal === 1) {
                                 primaryMetal?.push(ele);
@@ -135,6 +138,7 @@ const RetailInvoiceprint5 = ({ urls, token, invoiceNo, printName, evn, ApiVer })
                             materials.push(ele);
                             totals.multiMetalMiscHsCode += ele?.Wt
                         } else if (ele?.MasterManagement_DiamondStoneTypeid === 5) {
+                            totals.nwt += ele?.Weight;
                             finding?.push(ele);
                             findingWt += ele?.Wt;
                             hallmarkingCount += 1;
@@ -513,6 +517,13 @@ const RetailInvoiceprint5 = ({ urls, token, invoiceNo, printName, evn, ApiVer })
                                         acc.Amount += curr.Amount || 0;
                                         return acc;
                                     }, { Pcs: 0, Wt: 0, Amount: 0 });
+                                    const mergedMetals = mergeMetals([...e?.primaryMetal,...e?.otherMetals]);
+                                                          const mergedFindings = mergeFindings(e?.finding);
+                                            
+                                                          const { findings: finalFindings, metals: finalMetals } =
+                                                              mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+
                                     return <div className="border-start border-end border-bottom d-flex no_break" key={i}>
                                         <div className={`${style?.srNoJewerryRetailInvoicePrint} border-end p-1 d-flex align-items-center justify-content-center`}><p className="">{i + 1}</p></div>
                                         <div className={`${style?.productDesPrint5} border-end p-1 `}>
@@ -524,7 +535,7 @@ const RetailInvoiceprint5 = ({ urls, token, invoiceNo, printName, evn, ApiVer })
                                         <div className={`${style?.materialRetailInvoice5} border-end`}>
                                             <div className="d-grid h-100">
                                                 {
-                                                    e?.primaryMetal?.map((ele, ind) => {
+                                                    finalMetals?.map((ele, ind) => {
                                                         return <div className={`d-flex border-bottom`} key={ind}>
                                                             <div style={{ width: "16%" }} className={`border-end d-flex align-items-center`}><p className="p-1 lh-1">{ele?.ShapeName}</p></div>
                                                             <div style={{ width: "20%", wordBreak: "normal" }} className={`border-end d-flex align-items-center`} >
@@ -552,9 +563,30 @@ const RetailInvoiceprint5 = ({ urls, token, invoiceNo, printName, evn, ApiVer })
 
 
                                                             </div>
-                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{fixedValues(e?.grosswt, 3)}</p></div>
+                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{ ele?.IsPrimaryMetal==1? fixedValues(e?.grosswt, 3):""}</p></div>
                                                             <div style={{ width: "16%" }} className={`border-end p-1 d-flex align-items-center justify-content-end`}><p className=" text-end lh-1"></p></div>
-                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{e?.otherMetals?.length === 0 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : NumberWithCommas(ele?.Wt, 3)}</p></div>
+                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{e?.otherMetals?.length === 0 ? NumberWithCommas(ele?.Weight + e?.LossWt, 3) : NumberWithCommas(ele?.Weight, 3)}</p></div>
+                                                            <div style={{ width: "16%" }} className={`d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{NumberWithCommas(ele?.Rate / headerData?.CurrencyExchRate, 2)}</p></div>
+                                                        </div>
+                                                    })
+                                                }
+                                                {
+                                                    finalFindings?.map((ele, ind) => {
+                                                        return <div className={`d-flex border-bottom`} key={ind}>
+                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center`}><p className="p-1 lh-1">{ele?.ShapeName}</p></div>
+                                                            <div style={{ width: "20%", wordBreak: "normal" }} className={`border-end d-flex align-items-center`} >
+
+                                                              
+                                                                <p className="p-1 lh-1" style={{ wordBreak: "normal" }}>
+                                                                    {ele?.QualityName}
+ 
+                                                                </p>
+
+
+                                                            </div>
+                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1"> </p></div>
+                                                            <div style={{ width: "16%" }} className={`border-end p-1 d-flex align-items-center justify-content-end`}><p className=" text-end lh-1"></p></div>
+                                                            <div style={{ width: "16%" }} className={`border-end d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{  NumberWithCommas(ele?.Weight, 3)}</p></div>
                                                             <div style={{ width: "16%" }} className={`d-flex align-items-center justify-content-end`}><p className=" p-1 text-end lh-1">{NumberWithCommas(ele?.Rate / headerData?.CurrencyExchRate, 2)}</p></div>
                                                         </div>
                                                     })

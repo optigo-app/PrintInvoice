@@ -9,7 +9,7 @@ import {
   handleImageError,
   isObjectEmpty,
   mergeMetals,
-  mergeFindings
+  mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import "../../assets/css/prints/packinglist3AM.scss";
@@ -612,54 +612,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
 
 
-
-  const mergeFindingsIntoPrimaryMetal = (findings = [], metals = []) => {
-    let remainingFindings = [...findings];
-
-    const updatedMetals = metals.map((metal) => {
-      if (metal.IsPrimaryMetal !== 1) return metal;
-
-      // findings that match this primary metal on Quality + Size + Rate
-      const matched = remainingFindings.filter(
-        (f) =>
-          f?.QualityName === metal?.QualityName &&
-          f?.SizeName === metal?.SizeName &&
-          f?.Rate === metal?.Rate &&
-          f?.Supplier === metal?.Supplier
-      );
-
-      if (matched.length === 0) return metal;
-
-      // remove the matched findings from the pool so they aren't reused
-      // by another primary metal row and won't appear in the final findings list
-      remainingFindings = remainingFindings.filter((f) => !matched.includes(f));
-
-      const totals = matched.reduce(
-        (acc, f) => ({
-          Pcs: acc.Pcs + (f.Pcs || 0),
-          Wt: acc.Wt + (f.Wt || 0),
-          FineWt: acc.FineWt + (f.FineWt || 0),
-          Amount: acc.Amount + (f.Amount || 0),
-          RMwt: acc.RMwt + (f.RMwt || 0),
-          Weight: acc.Weight + (f.Weight || 0),
-        }),
-        { Pcs: 0, Wt: 0, FineWt: 0, Amount: 0, RMwt: 0, Weight: 0 }
-      );
-
-      return {
-        ...metal,
-        Pcs: (metal.Pcs || 0) + totals.Pcs,
-        Wt: (metal.Wt || 0) + totals.Wt,
-        FineWt: (metal.FineWt || 0) + totals.FineWt,
-        Amount: (metal.Amount || 0) + totals.Amount,
-        RMwt: (metal.RMwt || 0) + totals.RMwt,
-        Weight: (metal.Weight || 0) + totals.Weight,
-      };
-    });
-
-    return { findings: remainingFindings, metals: updatedMetals };
-  };
-
+ 
 
 
   const MetalData = Object.values(
@@ -668,7 +621,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       ?.reduce((acc, item) => {
         const shape = item.ShapeName;
         const size = parseFloat(item.SizeName) || 0;
-        const purewt = (item.Weight * size) / 100;
+        const purewt = Number(((item.Weight * size) / 100).toFixed(3));
 
         if (!acc[shape]) {
           acc[shape] = {
@@ -754,9 +707,9 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   onChange={handleHeader}
                   value={header}
                   checked={header}
-                  id="size"
+                  id="header"
                 />
-                <label htmlFor="size" className="user-select-none mx-1">
+                <label htmlFor="header" className="user-select-none mx-1">
                   Header
                 </label>
               </div>
@@ -1218,7 +1171,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     {/* // : (
                                       //   el?.Wt - e?.totals?.finding?.Wt
                                       // )?.toFixed(3)} */}
-                                    {formatAmount(el?.Weight, 3)}
+                                    {formatAmount(el?.Weight - (el?.IsPrimaryMetal == 1 ? e?.LossWt : 0), 3)}
                                   </div>
                                   <div className="mcol4_pcls end_pcls pdr_pcls">
                                     {rateAmount
@@ -1344,7 +1297,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               {e?.LossWt?.toFixed(3)}
                             </div>
                             <div className="mcol4_pcls end_pcls pdr_pcls">
-                              {rateAmount ? formatAmount(e?.metal_rate) : ""}
+                              {rateAmount ? formatAmount( e?.metal?.find(f => f.IsPrimaryMetal === 1)?.Rate || 0, 2) : ""}
                             </div>
                             <div className="mcol5_pcls end_pcls pdr_pcls fw-bold">
                               {rateAmount
@@ -1390,7 +1343,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             )
                             : ""} */}
                           {rateAmount
-                            ? e?.totals?.metal?.Amount !== 0 &&
+                            ?  
                             formatAmount(
                               (e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) /
                               result?.header?.CurrencyExchRate, 2
@@ -1758,7 +1711,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className="mcol1_pcls  "></div>
                     <div className="mcol2_pcls end_pcls pdr_pcls ">
                       {/* {result?.mainTotal?.grosswt?.toFixed(3)} */}
-                      {fixedValues((result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt), 3)}
+                      {fixedValues((result?.mainTotal?.grosswt), 3)}
                     </div>
                     <div className="mcol3_pcls end_pcls pdr_pcls ">
                       {(
@@ -2024,7 +1977,7 @@ const PackingList3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       <div className="w-50 end_dp10 pe-1 tb_fs_pcls">
                         {/* {(
                           result?.mainTotal?.NetWt + result?.mainTotal?.LossWt
-                        )?.toFixed(3)}{" "} */}{fixedValues(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3)}
+                        )?.toFixed(3)}{" "} */}{fixedValues(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt - result?.mainTotal?.LossWt, 3)}
                         gm
                       </div>
                     </div>

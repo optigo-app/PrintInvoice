@@ -2,7 +2,8 @@ import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
 import { ToWords } from 'to-words';
-import { NumberWithCommas, apiCall, checkMsg, formatAmount, handlePrint, isObjectEmpty } from '../../GlobalFunctions';
+import { NumberWithCommas, apiCall, checkMsg, formatAmount, handlePrint, isObjectEmpty,  mergeMetals,
+  mergeFindings,mergeFindingsIntoPrimaryMetal } from '../../GlobalFunctions';
 import Loader from '../../components/Loader';
 import "../../assets/css/prints/RetailTaxInvoice.css";
 import { OrganizeDataPrint } from '../../GlobalFunctions/OrganizeDataPrint';
@@ -21,6 +22,8 @@ const RetailTaxInvoice = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
     const [totalAmount, setTotalAmount] = useState(0);
     const [total_makingcharge_unit, setTotalMakingChargeUnit] = useState(0);
     const [total_count, setTotalCount] = useState(0);
+    const [finalMetals, setFinalMetals] = useState([]);
+const [finalFindings, setFinalFindings] = useState([]);
     const loadData = (data) => {
       let address = data?.BillPrint_Json[0]?.Printlable?.split("\r\n");
       data.BillPrint_Json[0].address = address;
@@ -303,6 +306,25 @@ const RetailTaxInvoice = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
         obj.lbr_rate = lbr_rate;
         finalArr4.push(obj);
       })
+
+
+
+      // Collect metal + finding rows from ALL items, same merge flow as RetailPrint3
+const allMetals = cloneDeep(
+  (datas?.resultArray || []).flatMap((e) => e?.metal || [])
+);
+const allFindings = cloneDeep(
+  (datas?.resultArray || []).flatMap((e) => e?.finding || [])
+);
+
+const mergedMetals = mergeMetals(allMetals);
+const mergedFindings = mergeFindings(allFindings);
+
+const { findings: fFindings, metals: fMetals } =
+  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+setFinalMetals(fMetals || []);
+setFinalFindings(fFindings || []);
       datas.resultArray = finalArr4;
       // let totlbrrate = 0;
       // datas?.resultArray?.forEach((a) => {
@@ -367,7 +389,9 @@ const RetailTaxInvoice = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
       }
     );
     
-    console.log("TCL: merged", merged)
+    console.log("TCL: result", result)
+
+  
     return (
         <>  {loader ? <Loader /> : msg === "" ? 
         <div className=''>
@@ -437,15 +461,31 @@ const RetailTaxInvoice = ({ urls, token, invoiceNo, printName, evn, ApiVer }) =>
                      {
                       // result?.resultArray?.map((e, i) => (
                         <React.Fragment>
-                          {metwise?.map((el, j) => { 
+                          {finalMetals?.map((el, j) => { 
                             return <div className='d-flex pbiarti' key={j}>
                               <div className='tcol1rti ps-2'>{el?.ShapeName} {el?.QualityName}</div>
-                              <div className='tcol2rti end_rti pe-1'>{(el?.Wt)?.toFixed(3)}</div>
+                              <div className='tcol2rti end_rti pe-1'>{(el?.Weight)?.toFixed(3)}</div>
                               <div className='tcol3rti end_rti pe-1'>{formatAmount(el?.Rate)}</div>
                               <div className='tcol4rti brrightrti end_rti pe-1'>{formatAmount((el?.Amount / result?.header?.CurrencyExchRate))}</div>
                             </div>
                           })}
                         </React.Fragment>
+                        
+                      // ))
+                    }
+                    {
+                      // result?.resultArray?.map((e, i) => (
+                        <React.Fragment>
+                          {finalFindings?.map((el, j) => { 
+                            return <div className='d-flex pbiarti' key={j}>
+                              <div className='tcol1rti ps-2'>{el?.ShapeName} {el?.QualityName}</div>
+                              <div className='tcol2rti end_rti pe-1'>{(el?.Weight)?.toFixed(3)}</div>
+                              <div className='tcol3rti end_rti pe-1'>{formatAmount(el?.Rate)}</div>
+                              <div className='tcol4rti brrightrti end_rti pe-1'>{formatAmount((el?.Amount / result?.header?.CurrencyExchRate))}</div>
+                            </div>
+                          })}
+                        </React.Fragment>
+                        
                       // ))
                     }
                     {

@@ -4,6 +4,11 @@ export const Customer_Receive = [
   { printName: 'Print', etpType: 'print', componentName: 'CustomerReceive' },
 ];
 
+export const SavingScheme = [
+  { printName: 'saving scheme print', etpType: 'print', componentName: 'SavingScheme' },
+];
+
+
 export const printConditions = [
   { printName: 'bill sticker', etpType: 'print', componentName: 'BillSticker' },
   { printName: 'customer daily statement', etpType: 'print', componentName: 'CustomerDailyStatement' },
@@ -13,6 +18,7 @@ export const printConditions = [
   { printName: 'detail print1 (l)', etpType: 'print', componentName: 'DetailPrint1L' },
   { printName: 'detail print1 (p)', etpType: 'print', componentName: 'DetailPrint1PSale' },
   { printName: 'Detail Print1 (P) CJ', etpType: 'print', componentName: 'DetailPrint1PCJSale' }, // amish
+  { printName: 'Detail Print1 (P) RB', etpType: 'print', componentName: 'DetailPrint1PRBSale' }, // amish
   { printName: 'detail print1 (p) k', etpType: 'print', componentName: 'DetailPrint1' },
   { printName: 'detail print c', etpType: 'print', componentName: 'DetailPrintC' },
   // {printName: 'print (l)', etpType: 'print', componentName: 'DetailPrint1Printlp'},
@@ -229,6 +235,7 @@ export const SaleReturn = [
   { printName: 'tax invoice 5 S', etpType: 'print', componentName: 'TaxInvoice5S' },  // amish .........
   { printName: 'retail invoice print s', etpType: 'print', componentName: 'RetailInvoicePrintS' },
   { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
+  { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
   
 ]
 
@@ -261,6 +268,8 @@ export const QuotationPrints = [
   { printName: 'packing list 7group s', etpType: 'print', componentName: 'PackingList7GroupS' },
   { printName: 'detail print 5', etpType: 'print', componentName: 'DetailPrint5' },
   { printName: 'jewellery invoice 5', etpType: 'print', componentName: 'JewelleryInvoicePrint5' },
+  { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
+  { printName: 'packing list 3 B', etpType: 'print', componentName: 'PackingList3BQuote' },
 ]
 
 export const MemoPrints = [
@@ -327,6 +336,7 @@ export const MemoPrints = [
   { printName: 'detail print1 (p)', etpType: 'print', componentName: 'DetailPrint1' },
   { printName: 'jewellery invoice 5', etpType: 'print', componentName: 'JewelleryInvoicePrint5' },
   // { printName: 'retail', etpType: 'print', componentName: 'RetailOnlyPrint' },
+  { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
 ]
 
 export const MemoReturnPrints = [
@@ -354,6 +364,7 @@ export const MemoReturnPrints = [
   { printName: 'jewellery tax invoice', etpType: 'print', componentName: 'JewelleryTaxInvoice' },
   { printName: 'packing list 7d group', etpType: 'print', componentName: 'PackingList7DGroup' },
   { printName: 'packing list 3 B', etpType: 'print', componentName: 'PackingList3B' },
+  { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
 ]
 
 export const ShipmentArray = [
@@ -396,6 +407,8 @@ export const EstimatePrints = [
   { printName: 'detail print s', etpType: 'print', componentName: 'DetailPrintS' },
   { printName: 'retail invoice print s', etpType: 'print', componentName: 'RetailInvoicePrintS' },
   { printName: 'jewellery tax summary', etpType: 'print', componentName: 'JewelleryTaxSummary' },
+  { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
+  { printName: 'jewellery invoice 5', etpType: 'print', componentName: 'JewelleryInvoicePrint5' },
 ]
 
 export const HallMarkPrints = [
@@ -448,9 +461,35 @@ export const excelConditions = [
   { printName: 'memo excel 1', etpType: 'excel', componentName: 'MemoExcel1' },       // amish
   { printName: 'packing list export 1', etpType: 'excel', componentName: 'PackingListExportExcel1' },       // amish
   { printName: 'packing list export 2', etpType: 'excel', componentName: 'PackingListExportExcel2' },       // amish
+  { printName: 'sale format or', etpType: 'excel', componentName: 'SaleFormatORExcel' },       // amish
+  { printName: 'packing list ox', etpType: 'excel', componentName: 'PackingListOXExcel' },       // amish
+
 
   //SaleTallyExcel...
   { printName: "saleexcel1", etpType: "excel", componentName: "SaleExcel1" },
+  { printName: "saleexcel2", etpType: "excel", componentName: "SaleExcel2" },
+  
+  
+  { printName: "SaleCSGroupFormat", etpType: "excel", componentName: "SaleCSGroupFormat" },
+  { printName: "packing list excel", etpType: "excel", componentName: "PackingListExcel" },
+  { printName: "packing list1 excel", etpType: "excel", componentName: "PackingListExcel1" },
+  { printName: "sale format js", etpType: "excel", componentName: "SaleFormatJSExcel" },
+  { printName: "sale format 1", etpType: "excel", componentName: "SaleFormatExcel1" },
+  { printName: "sale format C", etpType: "excel", componentName: "SaleFormatExcelC" },
+  { printName: "sale format m", etpType: "excel", componentName: "SaleFormatExcelM" },
+  { printName: "sale format CL Repair", etpType: "excel", componentName: "SaleFormatExcelCLRepair" },
+  { printName: "sale Group j", etpType: "excel", componentName: "SaleFormatExcelJ" },
+  { printName: "sale Group k", etpType: "excel", componentName: "SaleFormatExcelK" },
+  { printName: "sale Group ku", etpType: "excel", componentName: "SaleFormatExcelKU" },
+  { printName: "sale export 1", etpType: "excel", componentName: "SaleExport1Excel" },
+  { printName: "stock format excel", etpType: "excel", componentName: "StockFormatExcel" },
+  { printName: "memo igi", etpType: "excel", componentName: "MemoIgiExcel" },
+  { printName: "memo igi 1", etpType: "excel", componentName: "MemoIgi1Excel" },
+  { printName: "memo huid", etpType: "excel", componentName: "MemoHuidExcel" },
+  { printName: "memo cs group format", etpType: "excel", componentName: "MemoCsGrupFormatExcel" },
+  { printName: "memo sjl", etpType: "excel", componentName: "MemoSjlExcel" },
+  { printName: "memo dhc", etpType: "excel", componentName: "MemoDhcExcel" },
+  { printName: "memo qc", etpType: "excel", componentName: "MemoQcExcel" },
 ];
 
 export const alterationArray = [
@@ -536,6 +575,7 @@ export const fgPurchase = [
   { printName: 'packing list 3 B', etpType: 'print', componentName: 'PackingList3B' },
   { printName: 'detail print 7', etpType: 'print', componentName: 'DetailPrint7' },
   { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
+  { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
 ];
 
 // export const fgPurchaseReturn = [
@@ -592,6 +632,7 @@ export const outsourcePrint = [
   { printName: 'ret. mat.', etpType: 'print', componentName: 'OutsourceRetMat' },
   { printName: 'outsource job print', etpType: 'print', componentName: 'OutsourceJobPrint' },
   { printName: 'outsource job print 2', etpType: 'print', componentName: 'OutsourceJobPrint2' },
+  { printName: 'Outsource Job Print 3', etpType: 'print', componentName: 'OutsourceJobPrint3' },
 ];
 
 
@@ -600,7 +641,7 @@ export const salesjobs = [
 ];
 
 
-export const Jewellery_Book = [
+export const Jewellery_Book = [ 
   { printName: 'print1', etpType: 'print', componentName: 'Print1JewelleryBook' },
 ];
 

@@ -163,7 +163,7 @@ const SolitairInvoiceMaterial = ({
   console.log("taxAmont", taxAmont);
   console.log("extraTaxAmont", extraTaxAmont);
   // console.log("json0Data", json0Data);
-  // console.log("finalD", finalD);
+  console.log("finalD", finalD);
 
   return (
     <>
@@ -266,6 +266,7 @@ const SolitairInvoiceMaterial = ({
 
               {/** table Body */}
               {finalD?.map((e, i) => {
+                 const noGst = taxAmont?.CGSTTotalAmount === 0;
                 return (
                   <div key={i} className="disflx spbrlFt brBtom spfntbH2 pagBrkIsid">
                     {taxAmont?.IGSTTotalAmount !== 0 ? (
@@ -316,13 +317,13 @@ const SolitairInvoiceMaterial = ({
                     ) : (
                       <>
                         <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol2_inv2NGSt" : "Sucol2_inv2"} spbrRht spbrWord spfntSt`}>
+                        <div className={`${noGst ? "Sucol2_inv2NGSt" : "Sucol2_inv2"} spbrRht spbrWord spfntSt`}>
                           {e?.ItemName === "DIAMOND"
                             ? `CUT AND POLISHED DIAMOND:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
                             : e?.ItemName === "COLOR STONE"
                               ? `CS:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
                               : e?.ItemName === "METAL"
-                                ? `METAL:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '' : ''}`/* ${formatAmount(e?.Tunch,3)} */
+                                ? `METAL:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '' : ''}`
                                 : e?.ItemName === "MISC"
                                   ? `MISC:${e?.shape}${e?.shape ? '/' : ''}${e?.quality}${e?.quality ? '/' : ''}${e?.color}${e?.color ? '/' : ''}${e?.size}`
                                   : e?.ItemName === "FINDING"
@@ -334,35 +335,37 @@ const SolitairInvoiceMaterial = ({
                                         : ""
                           }
                         </div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol3_inv2NGSt" : "Sucol3_inv2"} spbrRht spbrWord spfntSt`}>{e?.HSN_No}</div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol4_inv2NGSt" : "Sucol4_inv2"} spbrRht spbrWord spfnted`}>{e?.pieces}</div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol5_inv2NGSt" : "Sucol5_inv2"} spbrRht spbrWord spfnted`}>
+                        <div className={`${noGst ? "Sucol3_inv2NGSt" : "Sucol3_inv2"} spbrRht spbrWord spfntSt`}>{e?.HSN_No}</div>
+                        <div className={`${noGst ? "Sucol4_inv2NGSt" : "Sucol4_inv2"} spbrRht spbrWord spfnted`}>{e?.pieces}</div>
+                        <div className={`${noGst ? "Sucol5_inv2NGSt" : "Sucol5_inv2"} spbrRht spbrWord spfnted`}>
                           {fixedValues(e?.Weight === "" ? "-" : e?.ItemName === "MOUNT" ? e?.PureWeight : e?.Weight, 3)}
                         </div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol6_inv2NGSt" : "Sucol6_inv2"} spfnted spbrRht`}>
+                        <div className={`${noGst ? "Sucol6_inv2NGSt" : "Sucol6_inv2"} spfnted spbrRht`}>
                           {formatAmount(e?.Rate === "" ? "-" : e?.Rate, 2)}
                         </div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol7_inv2NGSt" : "Sucol7_inv2"} spfnted spbrRht`}>
+                        <div className={`${noGst ? "Sucol7_inv2NGSt" : "Sucol7_inv2"} spfnted spbrRht`}>
                           {formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}
                         </div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol8_inv2NGSt" : "Sucol8_inv2"} spfnted spbrRht`}>
+                        <div className={`${noGst ? "Sucol8_inv2NGSt" : "Sucol8_inv2"} spfnted spbrRht`}>
                           {/** Discount Amount */}
                         </div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol9_inv2NGSt" : "Sucol9_inv2"} spfnted spbrRht`}>
+                        <div className={`${noGst ? "Sucol9_inv2NGSt" : "Sucol9_inv2"} spfnted spbrRht`}>
                           {/** ColorStone Rate */}
                         </div>
-                        <div className={`${e?.CGSTAmount === 0 ? "Sucol10_inv2NGSt" : "Sucol10_inv2"} spbrRht spfnted`}>
+                        <div className={`${noGst ? "Sucol10_inv2NGSt" : "Sucol10_inv2"} spbrRht spfnted`}>
                           {formatAmount(e?.Amount === "" ? "-" : e?.Amount, 2)}
                         </div>
-                        {e?.CGSTAmount === 0 ? "" :
+                        {noGst ? "" : (
                           <>
                             <div className="Sucol11_inv2 spfnted spbrRht">{fixedValues(e?.CGST === "" ? "-" : e?.CGST, 3)}</div>
-                            <div className="Sucol12_inv2 spfnted spbrRht">{formatAmount(e?.CGSTAmount === 0 ? "-" : e?.CGSTAmount, 2)}</div>
+                            <div className="Sucol12_inv2 spfnted spbrRht">{formatAmount(e?.CGSTAmount, 2)}</div>
                             <div className="Sucol13_inv2 spfnted spbrRht">{fixedValues(e?.SGST === "" ? "-" : e?.SGST, 3)}</div>
-                            <div className="Sucol14_inv2 spfnted spbrRht">{formatAmount(e?.SGSTAmount === 0 ? "-" : e?.SGSTAmount, 2)}</div>
-                            <div className="Sucol15_inv2 spfnted spbrRht">{formatAmount(e?.Amount === "" ? "-" : e?.Amount + e?.CGSTAmount + e?.SGSTAmount, 2)}</div>
+                            <div className="Sucol14_inv2 spfnted spbrRht">{formatAmount(e?.SGSTAmount, 2)}</div>
+                            <div className="Sucol15_inv2 spfnted spbrRht">
+                              {formatAmount(e?.Amount === "" ? "-" : e?.Amount + e?.CGSTAmount + e?.SGSTAmount, 2)}
+                            </div>
                           </>
-                        }
+                        )}
                       </>
                     )}
                   </div>
@@ -504,14 +507,20 @@ const SolitairInvoiceMaterial = ({
                 </div>
               </div>
               {taxAmont?.deliverycharged > 0 && (
-                <div className="disflx spfntbH">
+                <div className="disflx spfntbH2 pagBrkIsid">
 
 
-                  <div className="spbrlFt spbrRht  brBtom taxwdthIGST"></div>
-                  <div className="taxwdth1 spbrRht  brBtom taxwdth1IGST">
+                  <div className={`spbrlFt spbrRht
+                  ${taxAmont?.tax1Amount !== 0 || taxAmont?.tax2Amount !== 0 || taxAmont?.tax3Amount !== 0 || taxAmont?.CGSTTotalAmount !== 0 ||
+                    taxAmont?.SGSTTotalAmount !== 0 ? "brBtom taxwdthGST" : taxAmont?.IGSTTotalAmount !== 0 ? "brBtom taxwdthIGST" : ""}`}></div>
+                  <div className={`taxwdth1 spbrRht 
+                  ${taxAmont?.tax1Amount !== 0 || taxAmont?.tax2Amount !== 0 || taxAmont?.tax3Amount !== 0 || taxAmont?.CGSTTotalAmount !== 0 ||
+                    taxAmont?.SGSTTotalAmount !== 0 ? "brBtom taxwdth1GST" : taxAmont?.IGSTTotalAmount !== 0 ? "brBtom taxwdth1IGST" : ""}`}>
                     <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
                   </div>
-                  <div className="taxwdth2 spbrRht   brBtom taxwdth2IGST">
+                  <div className={`taxwdth2 spbrRht 
+                  ${taxAmont?.tax1Amount !== 0 || taxAmont?.tax2Amount !== 0 || taxAmont?.tax3Amount !== 0 || taxAmont?.CGSTTotalAmount !== 0 ||
+                    taxAmont?.SGSTTotalAmount !== 0 ? "brBtom taxwdth2GST" : taxAmont?.IGSTTotalAmount !== 0 ? "brBtom taxwdth2IGST" : ""}`}>
                     <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
                   </div>
 

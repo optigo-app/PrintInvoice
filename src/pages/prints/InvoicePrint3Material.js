@@ -32,7 +32,8 @@ const InvoicePrint3Material = ({
   const [extraTaxAmont, setExtraTaxAmount] = useState();
   const toWords = new ToWords();
   const [headFlag, setHeadFlag] = useState(true);
-  const [rateFlag, setRateFlag] = useState(false);
+  const [rateFlag, setRateFlag] = useState(true);
+  const hideRate = !rateFlag;
   const [isImageWorking, setIsImageWorking] = useState(true);
   const [headerss, setHeaderss] = useState(null);
   const handleImageErrors = () => {
@@ -166,10 +167,10 @@ const InvoicePrint3Material = ({
 
   console.log('json0Datajson0Data', json0Data);
 
-  
- 
 
- 
+
+
+
 
   return (
     <>
@@ -292,7 +293,7 @@ const InvoicePrint3Material = ({
                     <div className="col5FnDMnt_inv2 spbrRht spfntBld spfntCen">Quality</div>
                     <div className="col6FnDMnt_inv2 spbrRht spfntBld spfntCen">Color</div>
                     <div className="col7FnDMnt_inv2 spfntBld spbrRht spfntCen">Size</div>
-                    {rateFlag ? (
+                    {hideRate ? (
                       <>
                         <div className="RTcol8FnDMnt_inv2 spbrRht spfntBld spfntCen">Weight</div>
                         <div className="RTcol9FnDMnt_inv2 spbrRht spfntBld spfntCen">Pure Wt</div>
@@ -324,7 +325,7 @@ const InvoicePrint3Material = ({
                     <div className="col5_inv2 spbrRht spfntBld spfntCen">Quality</div>
                     <div className="col6_inv2 spbrRht spfntBld spfntCen">Color</div>
                     <div className="col7_inv2 spfntBld spbrRht spfntCen">Size</div>
-                    {rateFlag ? (
+                    {hideRate ? (
                       <>
                         <div className="RTcol8_inv2 spbrRht spfntBld spfntCen">Weight</div>
                         <div className="RTcol9_inv2 spbrRht spfntBld spfntCen">Pure Wt</div>
@@ -351,30 +352,26 @@ const InvoicePrint3Material = ({
                     {isFindingOrMount ? (
                       <>
                         <div className="col1FnDMnt_inv2 spbrRht spfntCen">{i + 1}</div>
-                        <div className={`Sucol2FnDMnt_inv2 ${rateFlag ? 'RTSucol2_inv2' : ''} spbrRht spbrWord`}>
+                        <div className={`Sucol2FnDMnt_inv2 ${hideRate ? 'RTSucol2_inv2' : ''} spbrRht spbrWord`}>
                           {/* e?.ItemName?.toLowerCase() === "diamond" ? "CUT AND POLISHED DIAMOND" 01/11/2025_3:10 */}
                           {
-                            e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND"
-                              : e?.ItemName?.toLowerCase() === "color stone" ? "STONE"
-                                : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "gold"
-                                  ? e?.Tunch
-                                    ? `GOLD / Tunch: ${fixedValues(e?.Tunch, 3)}`
-                                    : "GOLD"
-                                  : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "silver"
-                                    ? `SILVER ${e?.quality || ''}${e?.Tunch !== undefined ? ' /' : ''}${e?.Tunch !== undefined ? ` Tunch: ${fixedValues(e.Tunch, 3)}` : ''}`
-                                    : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
-                                      : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
-                                        : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
-                                          : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
-                                            : ""
-                          }
+  e?.ItemName === "DIAMOND" ? `CUT AND POLISHED DIAMOND ${e?.IsSolGem ? ': S' : ''}` :
+  e?.ItemName === "COLOR STONE" ? `STONE ${e?.IsSolGem ? ': G' : ''}` :
+  e?.ItemName === "METAL" 
+    ? `${e?.shape?.toUpperCase() || "METAL"}${e?.quality ? ` ${e.quality}` : ''}${e?.Tunch !== undefined ? ` / Tunch: ${fixedValues(e.Tunch, 3)}` : ''}` 
+    : e?.ItemName === "MISC" ? "MISC" :
+      e?.ItemName === "MOUNT" ? `MOUNT : ${e?.MountCategory?.toUpperCase() || ''}` :
+        e?.ItemName === "FINDING" ? "FINDING" :
+          e?.ItemName === "ALLOY" ? "ALLOY" :
+            ""
+}
                         </div>
-                        <div className={`spbrRht Sucol3FnDMnt_inv2 ${rateFlag ? 'RTSucol3_inv2' : ''}`}>{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
-                        <div className={`${rateFlag ? 'RTSucol4FnDMnt_inv2' : ''} Sucol4FnDMnt_inv2 spbrRht spbrWord`}>{e?.shape === "" || e?.ItemName?.toLowerCase() === "metal" || e?.ItemName?.toLowerCase() === "alloy" || allowedNames.includes(e?.ItemName?.toLowerCase()) ? "-" : e?.shape}</div>
+                        <div className={`spbrRht Sucol3FnDMnt_inv2 ${hideRate ? 'RTSucol3_inv2' : ''}`}>{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
+                        <div className={`${hideRate ? 'RTSucol4FnDMnt_inv2' : ''} Sucol4FnDMnt_inv2 spbrRht spbrWord`}>{e?.shape === "" || e?.ItemName?.toLowerCase() === "metal" || e?.ItemName?.toLowerCase() === "alloy" || allowedNames.includes(e?.ItemName?.toLowerCase()) ? "-" : e?.shape}</div>
                         <div className="Sucol5FnDMnt_inv2 spbrRht spbrWord">{e?.quality === "" ? "-" : e?.quality}</div>
                         <div className="Sucol6FnDMnt_inv2 spbrRht spbrWord">{e?.color === "" ? "-" : e?.color}</div>
                         <div className="Sucol7FnDMnt_inv2 spbrRht spbrWord">{e?.size === "" ? "-" : e?.size}</div>
-                        {rateFlag ? (
+                        {hideRate ? (
                           <>
                             <div className="RTSucol8FnDMnt_inv2 spfnted spbrRht">{fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3)}</div>
                             <div className="RTSucol9FnDMnt_inv2 spfnted spbrRht">{fixedValues(e?.PureWeight === "" ? "-" : e?.PureWeight, 3)}</div>
@@ -400,30 +397,26 @@ const InvoicePrint3Material = ({
                     ) : (
                       <>
                         <div className="col1_inv2 spbrRht spfntCen">{i + 1}</div>
-                        <div className={`Sucol2_inv2 ${rateFlag ? 'RTSucol2_inv2' : ''} spbrRht spbrWord`}>
+                        <div className={`Sucol2_inv2 ${hideRate ? 'RTSucol2_inv2' : ''} spbrRht spbrWord`}>
                           {/* e?.ItemName?.toLowerCase() === "diamond" ? "CUT AND POLISHED DIAMOND" 01/11/2025_3:10 */}
                           {
-                            e?.ItemName?.toLowerCase() === "diamond" ? "DIAMOND"
-                              : e?.ItemName?.toLowerCase() === "color stone" ? "STONE"
-                                : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "gold"
-                                  ? e?.Tunch
-                                    ? `GOLD / Tunch: ${fixedValues(e?.Tunch, 3)}`
-                                    : "GOLD"
-                                  : e?.ItemName?.toLowerCase() === "metal" && e?.shape?.toLowerCase() === "silver"
-                                    ? `SILVER ${e?.quality || ''}${e?.Tunch !== undefined ? ' /' : ''}${e?.Tunch !== undefined ? ` Tunch: ${fixedValues(e.Tunch, 3)}` : ''}`
-                                    : e?.ItemName?.toLowerCase() === "misc" ? "MISC"
-                                      : e?.ItemName?.toLowerCase() === "finding" ? "FINDING"
-                                        : e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY"
-                                          : e?.ItemName?.toLowerCase() === "mount" ? "MOUNT"
-                                            : ""
-                          }
+  e?.ItemName?.toLowerCase() === "diamond" ? e?.IsSolGem ==1?"DIAMOND:S":"DIAMOND":
+  e?.ItemName?.toLowerCase() === "color stone" ?e?.IsSolGem ==1?"STONE:G":"STONE" :
+  e?.ItemName?.toLowerCase() === "metal"
+    ? `${e?.shape ? e.shape.toUpperCase() : "METAL"}${e?.quality ? ` ${e.quality}` : ''}${e?.Tunch !== undefined ? ` / Tunch: ${fixedValues(e.Tunch, 3)}` : ''}`
+    : e?.ItemName?.toLowerCase() === "misc" ? "MISC" :
+      e?.ItemName?.toLowerCase() === "finding" ? "FINDING" :
+        e?.ItemName?.toLowerCase() === "alloy" ? "ALLOY" :
+          e?.ItemName?.toLowerCase() === "mount" ? "MOUNT" :
+            ""
+}
                         </div>
-                        <div className={`spbrRht Sucol3_inv2 ${rateFlag ? 'RTSucol3_inv2' : ''}`}>{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
-                        <div className={`${rateFlag ? 'RTSucol4FnDMnt_inv2' : ''} Sucol4FnDMnt_inv2 spbrRht spbrWord`} style={{ width: '9.5%' }}>{e?.shape === "" || e?.ItemName?.toLowerCase() === "metal" || e?.ItemName?.toLowerCase() === "alloy" || allowedNames.includes(e?.ItemName?.toLowerCase()) ? "-" : e?.shape}</div>
+                        <div className={`spbrRht Sucol3_inv2 ${hideRate ? 'RTSucol3_inv2' : ''}`}>{e?.HSN_No === "" ? "-" : e?.HSN_No}</div>
+                        <div className={`${hideRate ? 'RTSucol4FnDMnt_inv2' : ''} Sucol4FnDMnt_inv2 spbrRht spbrWord`} style={{ width: '9.5%' }}>{e?.shape === "" || e?.ItemName?.toLowerCase() === "metal" || e?.ItemName?.toLowerCase() === "alloy" || allowedNames.includes(e?.ItemName?.toLowerCase()) ? "-" : e?.shape}</div>
                         <div className="Sucol5_inv2 spbrRht spbrWord" >{e?.quality === "" ? "-" : e?.quality}</div>
                         <div className="Sucol6_inv2 spbrRht spbrWord">{e?.color === "" ? "-" : e?.color}</div>
                         <div className="Sucol7_inv2 spbrRht spbrWord">{e?.size === "" ? "-" : e?.size}</div>
-                        {rateFlag ? (
+                        {hideRate ? (
                           <>
                             <div className="RTSucol8_inv2 spfnted spbrRht">{fixedValues(e?.Weight === "" ? "-" : e?.Weight, 3)}</div>
                             <div className="RTSucol9_inv2 spfnted spbrRht">{fixedValues(e?.PureWeight === "" ? "-" : e?.PureWeight, 3)}</div>
@@ -450,13 +443,13 @@ const InvoicePrint3Material = ({
                 {isFindingOrMount ? (
                   <>
                     <div className="col1FnDMnt_inv2 spbrRht"></div>
-                    <div className={`Sucol2FnDMnt_inv2 ${rateFlag ? 'RTSucol2FnDMnt_inv2' : ''} spbrRht`}></div>
-                    <div className={`Sucol3FnDMnt_inv2 spbrRht ${rateFlag ? 'RTSucol3FnDMnt_inv2' : ''}`}></div>
-                    <div className={`Sucol4FnDMnt_inv2 spbrRht ${rateFlag ? 'RTSucol4FnDMnt_inv2' : ''}`}></div>
+                    <div className={`Sucol2FnDMnt_inv2 ${hideRate ? 'RTSucol2FnDMnt_inv2' : ''} spbrRht`}></div>
+                    <div className={`Sucol3FnDMnt_inv2 spbrRht ${hideRate ? 'RTSucol3FnDMnt_inv2' : ''}`}></div>
+                    <div className={`Sucol4FnDMnt_inv2 spbrRht ${hideRate ? 'RTSucol4FnDMnt_inv2' : ''}`}></div>
                     <div className="Sucol5FnDMnt_inv2 spbrRht"></div>
                     <div className="Sucol6FnDMnt_inv2 spbrRht"></div>
                     <div className="Sucol7FnDMnt_inv2 spbrRht"></div>
-                    {rateFlag ? (
+                    {hideRate ? (
                       <>
                         <div className="RTSucol8FnDMnt_inv2 spfnted spfntBld spbrRht">{fixedValues(totalWeight, 3)}</div>
                         <div className="RTSucol9FnDMnt_inv2 spfnted spfntBld spbrRht">{fixedValues(totalPureWeight, 3)}</div>
@@ -482,13 +475,13 @@ const InvoicePrint3Material = ({
                 ) : (
                   <>
                     <div className="col1_inv2 spbrRht"></div>
-                    <div className={`Sucol2_inv2 ${rateFlag ? 'RTSucol2_inv2' : ''} spbrRht`}></div>
-                    <div className={`Sucol3_inv2 spbrRht ${rateFlag ? 'RTSucol3_inv2' : ''}`}></div>
-                    <div className={`Sucol4_inv2 spbrRht ${rateFlag ? 'RTSucol4_inv2' : ''}`}></div>
+                    <div className={`Sucol2_inv2 ${hideRate ? 'RTSucol2_inv2' : ''} spbrRht`}></div>
+                    <div className={`Sucol3_inv2 spbrRht ${hideRate ? 'RTSucol3_inv2' : ''}`}></div>
+                    <div className={`Sucol4_inv2 spbrRht ${hideRate ? 'RTSucol4_inv2' : ''}`}></div>
                     <div className="Sucol5_inv2 spbrRht"></div>
                     <div className="Sucol6_inv2 spbrRht"></div>
                     <div className="Sucol7_inv2 spbrRht"></div>
-                    {rateFlag ? (
+                    {hideRate ? (
                       <>
                         <div className="RTSucol8_inv2 spfnted spfntBld spbrRht">{fixedValues(totalWeight, 3)}</div>
                         <div className="RTSucol9_inv2 spfnted spfntBld spbrRht">{fixedValues(totalPureWeight, 3)}</div>
@@ -514,21 +507,21 @@ const InvoicePrint3Material = ({
                   <div key={i} className="disflx spfntbH">
                     {isFindingOrMount ? (
                       <>
-                        <div className={`${rateFlag ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`}></div>
-                        <div className={`${rateFlag ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht`}>
+                        <div className={`${hideRate ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`}></div>
+                        <div className={`${hideRate ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht`}>
                           <p key={i} className="spfntBld">{e?.TaxName}</p>
                         </div>
-                        <div className={`${rateFlag ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht`}>
+                        <div className={`${hideRate ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht`}>
                           <p key={i} className="spfntBld">{formatAmount(e?.TaxAmount, 2)}</p>
                         </div>
                       </>
                     ) : (
                       <>
-                        <div className={`${rateFlag ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
-                        <div className={`${rateFlag ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
+                        <div className={`${hideRate ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
+                        <div className={`${hideRate ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
                           <p key={i} className="spfntBld">{e?.TaxName}</p>
                         </div>
-                        <div className={`${rateFlag ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
+                        <div className={`${hideRate ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
                           <p key={i} className="spfntBld">{formatAmount(e?.TaxAmount, 2)}</p>
                         </div>
                       </>
@@ -540,13 +533,13 @@ const InvoicePrint3Material = ({
               {taxAmont?.AddLess != 0 && (
 
                 <div className="disflx spfntbH">
-                  <div className={`${rateFlag ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
+                  <div className={`${hideRate ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
 
-                  <div className={`${rateFlag ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
+                  <div className={`${hideRate ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
                     <p className="spfntBld"> {taxAmont?.AddLess > 0 ? "Add" : "Less"}</p>
                   </div>
 
-                  <div className={`${rateFlag ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
+                  <div className={`${hideRate ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
                     <p className="spfntBld">{formatAmount(taxAmont?.AddLess, 2)}</p>
                   </div>
                 </div>
@@ -560,13 +553,13 @@ const InvoicePrint3Material = ({
                 <div className="disflx spfntbH pagBrkIsid">
 
                   {isFindingOrMount ? (
-                    <div className={`${rateFlag ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`}></div>
+                    <div className={`${hideRate ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`}></div>
                   ) : (
-                    <div className={`${rateFlag ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
+                    <div className={`${hideRate ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
                   )}
 
                   {isFindingOrMount ? (
-                    <div className={`${rateFlag ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht`}>
+                    <div className={`${hideRate ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht`}>
                       {taxAmont?.tax1_taxname !== "" && (
                         <div className="spacLft2 spfntBld">
                           <p>{taxAmont?.tax1_value ? `${taxAmont?.tax1_taxname} @ ${fixedValues(taxAmont?.tax1_value, 3)} %` : ""}</p>
@@ -603,7 +596,7 @@ const InvoicePrint3Material = ({
                       )}
                     </div>
                   ) : (
-                    <div className={`${rateFlag ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
+                    <div className={`${hideRate ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
                       {taxAmont?.tax1_taxname !== "" && (
                         <div className="spacLft2 spfntBld">
                           <p>{taxAmont?.tax1_value ? `${taxAmont?.tax1_taxname} @ ${fixedValues(taxAmont?.tax1_value, 3)} %` : ""}</p>
@@ -642,7 +635,7 @@ const InvoicePrint3Material = ({
                   )}
 
                   {isFindingOrMount ? (
-                    <div className={`${rateFlag ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht`}>
+                    <div className={`${hideRate ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht`}>
                       {Number(taxAmont?.tax1Amount) > 0 && (
                         <div className="spacLft2 spfntBld">
                           <p>{formatAmount(taxAmont.tax1Amount, 2)}</p>
@@ -680,7 +673,7 @@ const InvoicePrint3Material = ({
                       )}
                     </div>
                   ) : (
-                    <div className={`${rateFlag ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
+                    <div className={`${hideRate ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
                       {Number(taxAmont?.tax1Amount) > 0 && (
                         <div className="spacLft2 spfntBld">
                           <p>{formatAmount(taxAmont.tax1Amount, 2)}</p>
@@ -721,45 +714,57 @@ const InvoicePrint3Material = ({
                 </div>
               )}
 
-               {taxAmont?.deliverycharged > 0 && (
-                              <div className="disflx spfntbH">
-              
-              
-                                <div className="taxwdth spbrlFt spbrRht"></div>
-                                <div className="taxwdth1 spbrRht">
-                                  <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
-                                </div>
-                                <div className="taxwdth2 spbrRht">
-                                  <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
-                                </div>
-              
-                              </div>
-                            )}
-              
+              {taxAmont?.deliverycharged > 0 && (
+                <div className="disflx spfntbH">
+                  {isFindingOrMount ? (
+                    <>
+                      <div className={`${hideRate ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`}></div>
+                      <div className={`${hideRate ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht`}>
+                        <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                      </div>
+                      <div className={`${hideRate ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht`}>
+                        <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className={`${hideRate ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`}></div>
+                      <div className={`${hideRate ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht`}>
+                        <p className="spfntBld">{taxAmont?.modeofdelivery}</p>
+                      </div>
+                      <div className={`${hideRate ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht`}>
+                        <p className="spfntBld">{formatAmount(taxAmont?.deliverycharged, 2)}</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+
 
 
 
               {/**Grand Total */}
               {isFindingOrMount ? (
                 <div className="disflx spfntbH brBtom">
-                  <div className={`${rateFlag ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`} style={{ paddingLeft: "5px", paddingTop: "5px" }}>
+                  <div className={`${hideRate ? 'RTtaxwdth_FnDMnt' : 'taxwdth_FnDMnt'} spbrlFt spbrRht`} style={{ paddingLeft: "5px", paddingTop: "5px" }}>
                     <p>In Words {json0Data?.CurrName}</p>
                     <span className="spfntBld">{convertWithAnd(Number(GrandTotal.toFixed(2)))} Only</span>
                   </div>
-                  <div className={`${rateFlag ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht spfntBld grtHet brTpm`} style={{ alignItems: "center" }}>GRAND TOTAL</div>
-                  <div className={`${rateFlag ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht spfntBld grtHet brTpm`}>
+                  <div className={`${hideRate ? 'RTtaxwdth1_FnDMnt' : 'taxwdth1_FnDMnt'} spbrRht spfntBld grtHet brTpm`} style={{ alignItems: "center" }}>GRAND TOTAL</div>
+                  <div className={`${hideRate ? 'RTtaxwdth2_FnDMnt' : 'taxwdth2_FnDMnt'} spbrRht spfntBld grtHet brTpm`}>
                     <span dangerouslySetInnerHTML={{ __html: json0Data?.CurrSymbol }} />
                     &nbsp;{NumberWithCommas(GrandTotal, 2)}
                   </div>
                 </div>
               ) : (
                 <div className="disflx spfntbH brBtom">
-                  <div className={`${rateFlag ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`} style={{ paddingLeft: "5px", paddingTop: "5px" }}>
+                  <div className={`${hideRate ? 'RTtaxwdth' : 'taxwdth'} spbrlFt spbrRht`} style={{ paddingLeft: "5px", paddingTop: "5px" }}>
                     <p>In Words {json0Data?.CurrName}</p>
                     <span className="spfntBld">{convertWithAnd(Number(GrandTotal.toFixed(2)))} Only</span>
                   </div>
-                  <div className={`${rateFlag ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht spfntBld grtHet brTpm`} style={{ alignItems: "center" }}>GRAND TOTAL</div>
-                  <div className={`${rateFlag ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht spfntBld grtHet brTpm`}>
+                  <div className={`${hideRate ? 'RTtaxwdth1' : 'taxwdth1'} spbrRht spfntBld grtHet brTpm`} style={{ alignItems: "center" }}>GRAND TOTAL</div>
+                  <div className={`${hideRate ? 'RTtaxwdth2' : 'taxwdth2'} spbrRht spfntBld grtHet brTpm`}>
                     <span dangerouslySetInnerHTML={{ __html: json0Data?.CurrSymbol }} />
                     &nbsp;{NumberWithCommas(GrandTotal, 2)}
                   </div>

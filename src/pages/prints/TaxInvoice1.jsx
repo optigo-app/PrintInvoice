@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
-import convertor from "number-to-words";
 import "../../assets/css/prints/taxInvoice1.css";
 import {
-  CapitalizeWords,
   GovernMentDocuments,
   NumberWithCommas,
   ReceiveInBank,
@@ -13,6 +11,9 @@ import {
   handlePrint,
   isObjectEmpty,
   taxGenrator,
+  mergeMetals,
+  mergeFindings,
+  mergeFindingsIntoPrimaryMetal,
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { ToWords } from "to-words";
@@ -41,20 +42,21 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   };
 
   const findMaterials = (json2, json1, json0) => {
-
     const groupedObjects = {};
 
     json2.forEach((item) => {
       if (json1.some((srItem) => srItem.SrJobno === item.StockBarcode)) {
-        if ((item?.MasterManagement_DiamondStoneTypeid === 3 && item?.IsHSCOE !== 0) || (item?.MasterManagement_DiamondStoneTypeid === 5)) {
-
+        if (
+          (item?.MasterManagement_DiamondStoneTypeid === 3 && item?.IsHSCOE !== 0) ||
+          item?.MasterManagement_DiamondStoneTypeid === 5
+        ) {
+          // skipped
         } else {
           if (!groupedObjects[item.StockBarcode]) {
             groupedObjects[item.StockBarcode] = [];
           }
           groupedObjects[item.StockBarcode].push(item);
         }
-
       }
     });
     const resultArray = Object.keys(groupedObjects).map((key) => ({
@@ -63,7 +65,7 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     }));
 
     let arrResult = [];
-    let diamondCsWt = 0
+    let diamondCsWt = 0;
     resultArray.forEach((e, i) => {
       let diamonds = [];
       let colorStones = [];
@@ -71,44 +73,53 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       e?.data?.forEach((ele, ind) => {
         if (ele?.MasterManagement_DiamondStoneTypeid === 1) {
           diamondCsWt += ele?.Wt;
-          let findDiamond = diamonds?.findIndex((elem, index) => elem?.ShapeName === ele?.ShapeName &&
-            elem?.QualityName === ele?.QualityName && elem?.Colorname === ele?.Colorname &&
-            elem?.Rate === ele?.Rate);
+          let findDiamond = diamonds?.findIndex(
+            (elem) =>
+              elem?.ShapeName === ele?.ShapeName &&
+              elem?.QualityName === ele?.QualityName &&
+              elem?.Colorname === ele?.Colorname &&
+              elem?.Rate === ele?.Rate
+          );
           if (findDiamond === -1) {
             diamonds?.push(ele);
           } else {
-            diamonds[findDiamond].Wt += ele?.Wt
-            diamonds[findDiamond].Pcs += ele?.Pcs
-            diamonds[findDiamond].Amount += ele?.Amount
+            diamonds[findDiamond].Wt += ele?.Wt;
+            diamonds[findDiamond].Pcs += ele?.Pcs;
+            diamonds[findDiamond].Amount += ele?.Amount;
           }
-        }
-        else if (ele?.MasterManagement_DiamondStoneTypeid === 2) {
+        } else if (ele?.MasterManagement_DiamondStoneTypeid === 2) {
           diamondCsWt += ele?.Wt;
-          let findColorStones = colorStones?.findIndex((elem, index) => elem?.ShapeName === ele?.ShapeName && elem?.QualityName === ele?.QualityName && elem?.Colorname === ele?.Colorname &&
-            elem?.isRateOnPcs === ele?.isRateOnPcs && elem?.Rate === ele?.Rate);
+          let findColorStones = colorStones?.findIndex(
+            (elem) =>
+              elem?.ShapeName === ele?.ShapeName &&
+              elem?.QualityName === ele?.QualityName &&
+              elem?.Colorname === ele?.Colorname &&
+              elem?.isRateOnPcs === ele?.isRateOnPcs &&
+              elem?.Rate === ele?.Rate
+          );
           if (findColorStones === -1) {
             colorStones?.push(ele);
           } else {
-            colorStones[findColorStones].Wt += ele?.Wt
-            colorStones[findColorStones].Pcs += ele?.Pcs
-            colorStones[findColorStones].Amount += ele?.Amount
+            colorStones[findColorStones].Wt += ele?.Wt;
+            colorStones[findColorStones].Pcs += ele?.Pcs;
+            colorStones[findColorStones].Amount += ele?.Amount;
           }
-        }
-        else if (ele?.MasterManagement_DiamondStoneTypeid === 3 && ele?.IsHSCOE === 0) {
-          let findMisc = miscs?.findIndex((elem, index) => ele?.ShapeName === elem?.ShapeName);
+        } else if (ele?.MasterManagement_DiamondStoneTypeid === 3 && ele?.IsHSCOE === 0) {
+          let findMisc = miscs?.findIndex((elem) => ele?.ShapeName === elem?.ShapeName);
           if (findMisc === -1) {
             miscs?.push(ele);
           } else {
-            miscs[findMisc].Wt += ele?.Wt
-            miscs[findMisc].Pcs += ele?.Pcs
-            miscs[findMisc].Amount += ele?.Amount
+            miscs[findMisc].Wt += ele?.Wt;
+            miscs[findMisc].Pcs += ele?.Pcs;
+            miscs[findMisc].Amount += ele?.Amount;
           }
         }
       });
 
-
       const mergedArray = e.data.reduce((result, current) => {
-        const existingItem = result.find((item) => item.Rate === current.Rate && item.ShapeName === current.ShapeName);
+        const existingItem = result.find(
+          (item) => item.Rate === current.Rate && item.ShapeName === current.ShapeName
+        );
         if (existingItem) {
           existingItem.gwt += current.gwt;
           existingItem.cst += current.cst;
@@ -121,12 +132,18 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         return result;
       }, []);
       let dataArr = [];
-      mergedArray?.forEach((ele, ind) => {
+      mergedArray?.forEach((ele) => {
         if (ele?.MasterManagement_DiamondStoneTypeid === 4) {
-          dataArr?.push(ele)
+          dataArr?.push(ele);
         }
-      })
-      arrResult.push({ jobNo: e.SrjobNo, data: dataArr, diamonds: diamonds, colorStones: colorStones, miscs: miscs });
+      });
+      arrResult.push({
+        jobNo: e.SrjobNo,
+        data: dataArr,
+        diamonds: diamonds,
+        colorStones: colorStones,
+        miscs: miscs,
+      });
     });
     let finalArr = [];
     let totalobj = {
@@ -138,14 +155,11 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       discountAmt: 0,
       weightInGram: 0,
       UnitCost: 0,
-      primaryWts: 0
+      primaryWts: 0,
     };
     json1.forEach((e, i) => {
-
-      // totalobj.totalOtherAmount += e?.MetalAmount + e?.OtherCharges;
       arrResult.forEach((ele, ind) => {
         if (e.SrJobno === ele.jobNo) {
-          // let totalAmount = 0;
           let arr = [];
           let miscArr = [];
           ele.data.forEach((element, index) => {
@@ -154,9 +168,7 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               arr.push(obj);
               obj.materialCharges = 0;
             } else {
-              // obj.materialCharges = +((obj.Rate * obj.Wt).toFixed(2));
               obj.materialCharges = obj?.Amount;
-              // totalobj.totalOtherAmount += obj.materialCharges;
               if (element?.MasterManagement_DiamondStoneTypeid === 3) {
                 if (element?.IsHSCOE === 0) {
                   miscArr?.push(element);
@@ -164,64 +176,80 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               }
             }
 
-            // totalobj.TotalAmount += element.Amount;
             if (
               element?.MasterManagement_DiamondStoneTypeid !== 4 &&
               element?.MasterManagement_DiamondStoneTypeid !== 3 &&
               element?.MasterManagement_DiamondStoneTypeid !== 5
             ) {
               totalobj.diaWt += element.Wt;
-            }
-            else if (element?.MasterManagement_DiamondStoneTypeid === 3) {
+            } else if (element?.MasterManagement_DiamondStoneTypeid === 3) {
               totalobj.weightInGram += element.Wt;
             }
           });
-          ele?.diamonds?.forEach((elem, index) => {
+          ele?.diamonds?.forEach((elem) => {
             totalobj.diaWt += elem?.Wt;
           });
-          ele?.colorStones?.forEach((elem, index) => {
+          ele?.colorStones?.forEach((elem) => {
             totalobj.diaWt += elem?.Wt;
           });
-          ele?.miscs?.forEach((elem, index) => {
+          ele?.miscs?.forEach((elem) => {
             totalobj.weightInGram += elem.Wt;
-          })
-          // finalArr.push({ jobNo: e.SrJobno, data: arr, mainData: e, totalAmount: totalAmount });
-          finalArr.push({ jobNo: e.SrJobno, data: arr, mainData: e, miscArr: miscArr, diamonds: ele?.diamonds, colorStones: ele?.colorStones, miscs: ele?.miscs });
+          });
+
+          // ---- metal and finding rows of this job (used by the merge functions) ----
+          const jobMetals = cloneDeep(
+            json2?.filter(
+              (r) =>
+                r?.StockBarcode === e?.SrJobno &&
+                r?.MasterManagement_DiamondStoneTypeid === 4
+            ) || []
+          );
+          const jobFindings = cloneDeep(
+            json2?.filter(
+              (r) =>
+                r?.StockBarcode === e?.SrJobno &&
+                r?.MasterManagement_DiamondStoneTypeid === 5
+            ) || []
+          );
+          // --------------------------------------------------------------------------
+
+          finalArr.push({
+            jobNo: e.SrJobno,
+            data: arr,
+            mainData: e,
+            miscArr: miscArr,
+            diamonds: ele?.diamonds,
+            colorStones: ele?.colorStones,
+            miscs: ele?.miscs,
+            metal: jobMetals,
+            finding: jobFindings,
+          });
         }
       });
       totalobj.TotalAmount += e?.TotalAmount;
       totalobj.UnitCost += e?.UnitCost;
-      // totalobj.totalOtherAmount += e?.OtherCharges;
       totalobj.netWeight += e?.NetWt + e?.LossWt;
 
       totalobj.discountAmt += e?.DiscountAmt;
     });
-    totalobj.cgstTax = +((json0[0].CGST / 100) * +totalobj.TotalAmount).toFixed(
-      2
-    );
-    totalobj.sgstTax = +((json0[0].SGST / 100) * +totalobj.TotalAmount).toFixed(
-      2
-    );
+    totalobj.cgstTax = +((json0[0].CGST / 100) * +totalobj.TotalAmount).toFixed(2);
+    totalobj.sgstTax = +((json0[0].SGST / 100) * +totalobj.TotalAmount).toFixed(2);
     totalobj.TotalAmount = +totalobj.TotalAmount.toFixed(2);
-    // totalobj.totalOtherAmount = +totalobj.totalOtherAmount.toFixed(2);
-    // totalobj.totalAmountAfterTax = +((totalobj.TotalAmount + totalobj.cgstTax + totalobj.sgstTax - totalobj.discountAmt).toFixed(2));
 
     // tax
     totalobj.totalAmountAfterTax = totalobj.TotalAmount + json0[0]?.AddLess;
     let taxValue = taxGenrator(json0[0], totalobj.TotalAmount);
     setTaxes(taxValue);
-    taxValue.forEach((e, i) => {
+    taxValue.forEach((e) => {
       totalobj.totalAmountAfterTax += +e?.amount;
     });
 
     totalobj.totalAmountAfterTax = totalobj.totalAmountAfterTax.toFixed(2);
     // tax end
 
-    // totalobj.gwt = +totalobj.gwt.toFixed(2);
     totalobj.discountAmt = +totalobj.discountAmt.toFixed(2);
     let debitCardinfo = ReceiveInBank(json0[0]?.BankPayDet);
     setBank(debitCardinfo);
-    // totalobj.netBalanceAmount = +((totalobj.totalAmountAfterTax - json0[0].OldGoldAmount - json0[0].AdvanceAmount - json0[0].CashReceived - json0[0].BankReceived).toFixed(2));
     totalobj.netBalanceAmount = +(
       totalobj.totalAmountAfterTax -
       json0[0].OldGoldAmount -
@@ -229,215 +257,11 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       json0[0].CashReceived
     );
     debitCardinfo.length > 0 &&
-      debitCardinfo.forEach((e, i) => {
+      debitCardinfo.forEach((e) => {
         totalobj.netBalanceAmount -= e?.amount;
       });
-    // totalobj.textnumber = CapitalizeWords(convertor.toWords(Math.round(totalobj.netBalanceAmount)));
     totalobj.textnumber =
       toWords.convert(+totalobj.netBalanceAmount?.toFixed(2)) + " Only";
-    // setResultArr(finalArr);
-
-    // let semiFinalArr = [];
-
-    // finalArr.forEach((e, i) => {
-    //   let obj = cloneDeep(e);
-    //   obj.metalRate = obj?.data?.find((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4 && ele?.IsPrimaryMetal === 1)?.Rate || 0;
-    //   if (obj?.mainData?.GroupJob === "") {
-    //     let findMetals = obj.data?.findIndex((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4);
-    //     if (findMetals !== -1) {
-    //       //   obj.data[findMetals].materialCharges = obj.data[findMetals]?.Amount;
-    //     }
-    //     semiFinalArr.push(obj);
-    //   } else {
-    //     let findRec = semiFinalArr.findIndex((ele, ind) => ele?.mainData?.GroupJob === obj?.mainData?.GroupJob && ele?.metalRate === obj?.metalRate);
-    //     if (findRec === -1) {
-    //       semiFinalArr.push(obj);
-    //     } else {
-    //       let mainMetals = [];
-    //       let whichArr = "";
-    //       if (semiFinalArr[findRec].mainData.SrJobno !== semiFinalArr[findRec].mainData.GroupJob) {
-    //         semiFinalArr[findRec].mainData.SrJobno = semiFinalArr[findRec].mainData.GroupJob;
-    //       } else {
-    //         mainMetals = semiFinalArr[findRec].data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4);
-    //         whichArr = "semiFinal";
-    //       }
-    //       if (obj.mainData.SrJobno === obj.mainData.GroupJob) {
-    //         semiFinalArr[findRec].mainData.Categoryname = obj.mainData.Categoryname;
-    //         semiFinalArr[findRec].mainData.SubCategoryname = obj.mainData.SubCategoryname;
-    //         semiFinalArr[findRec].mainData.Collectionname = obj.mainData.Collectionname;
-    //         semiFinalArr[findRec].mainData.designno = obj.mainData.designno;
-    //         semiFinalArr[findRec].mainData.HUID = obj.mainData.HUID;
-    //         mainMetals = obj.data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4);
-    //         whichArr = "obj";
-    //       }
-    //       let alldiamonds = [...obj?.diamonds, ...semiFinalArr[findRec]?.diamonds]?.flat();
-    //       let blankDiamonds = [];
-    //       alldiamonds?.forEach((ele, ind) => {
-    //         let findDiamond = blankDiamonds?.findIndex((elem, index) => elem?.ShapeName === ele?.ShapeName && elem?.QualityName === ele?.QualityName && elem?.Colorname === ele?.Colorname &&
-    //           elem?.Rate === ele?.Rate);
-    //         if (findDiamond === -1) {
-    //           blankDiamonds?.push(ele);
-    //         } else {
-    //           blankDiamonds[findDiamond].Wt += ele?.Wt;
-    //           blankDiamonds[findDiamond].Pcs += ele?.Pcs;
-    //           blankDiamonds[findDiamond].Amount += ele?.Amount;
-    //         }
-    //       })
-    //       let allColorStones = [...obj?.colorStones, ...semiFinalArr[findRec]?.colorStones]?.flat();
-    //       let blankColorStones = [];
-    //       allColorStones?.forEach((ele, ind) => {
-    //         let findColorStone = blankColorStones?.findIndex((elem, index) => elem?.ShapeName === ele?.ShapeName && elem?.QualityName === ele?.QualityName && 
-    //         elem?.Colorname === ele?.Colorname && elem?.isRateOnPcs === ele?.isRateOnPcs && elem?.Rate === ele?.Rate);
-    //         if (findColorStone === -1) {
-    //           blankColorStones?.push(ele);
-    //         } else {
-    //           blankColorStones[findColorStone].Wt += ele?.Wt;
-    //           blankColorStones[findColorStone].Pcs += ele?.Pcs;
-    //           blankColorStones[findColorStone].Amount += ele?.Amount;
-    //         }
-    //       })
-    //       let allMiscs = [...obj?.miscs, ...semiFinalArr[findRec]?.miscs]?.flat();
-    //       let blankMiscs = [];
-    //       allMiscs?.forEach((ele, ind) => {
-    //         let findMiscs = blankMiscs?.findIndex((elem, index) => ele?.ShapeName === elem?.ShapeName);
-    //         if (findMiscs === -1) {
-    //           blankMiscs?.push(ele);
-    //         } else {
-    //           blankMiscs[findMiscs].Wt += ele?.Wt;
-    //           blankMiscs[findMiscs].Pcs += ele?.Pcs;
-    //           blankMiscs[findMiscs].Amount += ele?.Amount;
-    //         }
-    //       })
-    //       semiFinalArr[findRec].mainData.MakingAmount += obj.mainData.MakingAmount;
-    //       semiFinalArr[findRec].mainData.TotalAmount += obj.mainData.TotalAmount;
-    //       semiFinalArr[findRec].mainData.grosswt += obj.mainData.grosswt;
-    //       semiFinalArr[findRec].mainData.NetWt += obj.mainData.NetWt;
-    //       semiFinalArr[findRec].mainData.LossWt += obj.mainData.LossWt;
-    //       semiFinalArr[findRec].mainData.MetalAmount += obj.mainData.MetalAmount;
-    //       semiFinalArr[findRec].mainData.UnitCost = +semiFinalArr[findRec].mainData.UnitCost + +obj.mainData.UnitCost;
-    //       semiFinalArr[findRec].mainData.OtherCharges += obj.mainData.OtherCharges;
-    //       semiFinalArr[findRec].mainData.TotalDiamondHandling += obj.mainData.TotalDiamondHandling;
-    //       semiFinalArr[findRec].diamonds = blankDiamonds;
-    //       semiFinalArr[findRec].colorStones = blankColorStones;
-    //       semiFinalArr[findRec].miscs = blankMiscs;
-
-    //       // for metals
-    //       let blankMetals = [];
-    //       if (whichArr === "semiFinal") {
-    //         let otherMetals = obj.data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4);
-    //         otherMetals.forEach((ele, ind) => {
-    //           let objj = { ...ele };
-    //           let newMetal = true;
-    //           mainMetals.forEach((elem, index) => {
-    //             if (elem?.ShapeName === objj?.ShapeName) {
-    //               elem.Amount += objj?.Amount;
-    //               elem.Pcs += objj?.Pcs;
-    //               elem.Wt += objj?.Wt;
-    //               newMetal = false;
-    //               if (
-    //                 elem?.IsPrimaryMetal !== 1 &&
-    //                 objj?.IsPrimaryMetal === 1
-    //               ) {
-    //                 elem.QualityName = objj?.QualityName;
-    //               }
-    //             }
-    //           });
-    //           if (newMetal) {
-    //             mainMetals.push(objj);
-    //           }
-    //         });
-    //         blankMetals = mainMetals;
-    //       } else if (whichArr === "obj") {
-    //         let otherMetals = semiFinalArr[findRec].data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4);
-    //         otherMetals.forEach((ele, ind) => {
-    //           let objj = { ...ele };
-    //           let newMetal = true;
-    //           mainMetals.forEach((elem, index) => {
-    //             if (elem?.ShapeName === objj?.ShapeName) {
-    //               elem.Amount += objj?.Amount;
-    //               elem.Pcs += objj?.Pcs;
-    //               elem.Wt += objj?.Wt;
-    //               newMetal = false;
-    //               elem.materialCharges += objj.Amount;
-    //               if (
-    //                 elem?.IsPrimaryMetal !== 1 &&
-    //                 objj?.IsPrimaryMetal === 1
-    //               ) {
-    //                 elem.QualityName = objj?.QualityName;
-    //               }
-    //             }
-    //           });
-    //           if (newMetal) {
-    //             mainMetals.push(objj);
-    //           }
-    //         });
-    //         blankMetals = mainMetals;
-    //       } else {
-    //         let metals = [
-    //           semiFinalArr[findRec].data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4),
-    //           obj.data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid === 4
-    //           ),
-    //         ].flat();
-    //         let blankM = [];
-    //         metals.forEach((ele, ind) => {
-    //           let findMetals = blankM.findIndex((elee) => elee?.ShapeName === ele?.ShapeName);
-    //           if (findMetals === -1) {
-    //             blankM.push(ele);
-    //           } else {
-    //             blankM[findMetals].Wt += ele?.Wt;
-    //             blankM[findMetals].Pcs += ele?.Pcs;
-    //             blankM[findMetals].amount += ele?.amount;
-    //             // blankM[findMetals].materialCharges += +((ele.Rate * ele.Wt).toFixed(2));
-    //             blankM[findMetals].materialCharges += ele?.Amount;
-    //             if (
-    //               blankM[findMetals].IsPrimaryMetal !== 1 &&
-    //               ele?.IsPrimaryMetal === 1
-    //             ) {
-    //               blankM[findMetals].QualityName = ele?.QualityName;
-    //             }
-    //           }
-    //         });
-    //         blankMetals = blankM;
-    //       }
-
-    //       let findMetalRate = semiFinalArr[findRec].mainData.MetalAmount / (semiFinalArr[findRec].mainData.NetWt + semiFinalArr[findRec].mainData.LossWt);
-    //       if (blankMetals[0]) {
-    //         blankMetals[0].Rate = findMetalRate;
-    //       }
-    //       // for materials
-    //       let blankMaterials = [];
-    //       let materials = [semiFinalArr[findRec].data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid !== 4), obj.data.filter((ele, ind) => ele?.MasterManagement_DiamondStoneTypeid !== 4),].flat();
-    //       materials.forEach((ele, ind) => {
-    //         let findMaterial = blankMaterials.findIndex((elem, index) => elem?.MasterManagement_DiamondStoneTypeid === ele?.MasterManagement_DiamondStoneTypeid && elem?.ShapeName === ele?.ShapeName);
-    //         if (findMaterial === -1) {
-    //           blankMaterials.push(ele);
-    //         } else {
-    //           blankMaterials[findMaterial].Wt += ele?.Wt;
-    //           blankMaterials[findMaterial].Pcs += ele?.Pcs;
-    //           blankMaterials[findMaterial].Amount += ele?.Amount;
-    //           // blankMaterials[findMaterial].materialCharges += +((ele.Rate * ele.Wt).toFixed(2));
-    //           blankMaterials[findMaterial].materialCharges += ele?.Amount;
-    //         }
-    //       });
-    //       blankMaterials.sort((a, b) => {
-    //         if (
-    //           a.MasterManagement_DiamondStoneTypeid ===
-    //           b.MasterManagement_DiamondStoneTypeid
-    //         ) {
-    //           return a.id - b.id; // If mastermanagementtypeid is the same, sort by ID
-    //         } else {
-    //           return (
-    //             a.MasterManagement_DiamondStoneTypeid -
-    //             b.MasterManagement_DiamondStoneTypeid
-    //           );
-    //         }
-    //       });
-    //       semiFinalArr[findRec].data = [...blankMetals,].flat();
-    //     }
-    //   }
-    // });
-
-
 
     // remove group job effets
     const semiFinalArr = [];
@@ -452,7 +276,6 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             ele?.IsPrimaryMetal === 1
         )?.Rate || 0;
 
-
       semiFinalArr.push(obj);
     });
 
@@ -461,55 +284,57 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     semiFinalArr?.forEach((e, i) => {
       let count = 0;
       let primaryWt = 0;
-      e?.data?.forEach((ele, ind) => {
+      e?.data?.forEach((ele) => {
         if (ele?.MasterManagement_DiamondStoneTypeid === 4) {
           count++;
           if (ele?.IsPrimaryMetal === 1) {
-            primaryWt += ele?.Wt
+            primaryWt += ele?.Wt;
           }
         }
       });
       if (count <= 1) {
-        primaryWt = e?.mainData?.NetWt + e?.mainData?.LossWt
+        primaryWt = e?.mainData?.NetWt + e?.mainData?.LossWt;
       }
       let obj = cloneDeep(e);
       obj.primaryWt = primaryWt;
-      primaryWts += primaryWt
+      primaryWts += primaryWt;
       lastArr?.push(obj);
-    })
+    });
     lastArr.sort((a, b) => {
-      const nameA = a.mainData.SrJobno.toUpperCase(); // Convert names to uppercase for case-insensitive comparison
+      const nameA = a.mainData.SrJobno.toUpperCase();
       const nameB = b.mainData.SrJobno.toUpperCase();
 
       if (nameA < nameB) {
-        return -1; // 'a' comes before 'b'
+        return -1;
       }
       if (nameA > nameB) {
-        return 1; // 'b' comes before 'a'
+        return 1;
       }
-      return 0; // Names are equal
+      return 0;
     });
 
-    lastArr?.forEach((e, i) => {
-
-      totalobj.gwt += e?.mainData?.grosswt
-    })
+    lastArr?.forEach((e) => {
+      totalobj.gwt += e?.mainData?.grosswt;
+    });
     setResultArr(lastArr);
     totalobj.primaryWts = primaryWts;
-    semiFinalArr.forEach((e, i) => {
-      totalobj.totalOtherAmount += e?.mainData?.MetalAmount + e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling;
-      e.data.forEach((ele, ind) => {
+    semiFinalArr.forEach((e) => {
+      totalobj.totalOtherAmount +=
+        e?.mainData?.MetalAmount +
+        e?.mainData?.OtherCharges +
+        e?.mainData?.TotalDiamondHandling;
+      e.data.forEach((ele) => {
         if (ele?.MasterManagement_DiamondStoneTypeid !== 4) {
           totalobj.totalOtherAmount += ele.Amount;
         }
       });
-      e?.diamonds?.forEach((ele, ind) => {
+      e?.diamonds?.forEach((ele) => {
         totalobj.totalOtherAmount += ele?.Amount;
       });
-      e?.colorStones?.forEach((ele, ind) => {
+      e?.colorStones?.forEach((ele) => {
         totalobj.totalOtherAmount += ele?.Amount;
       });
-      e?.miscs?.forEach((ele, ind) => {
+      e?.miscs?.forEach((ele) => {
         totalobj.totalOtherAmount += ele?.Amount;
       });
     });
@@ -543,7 +368,6 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           }
         } else {
           setLoader(false);
-          // setMsg(data?.Message);
           const err = checkMsg(data?.Message);
           console.log(data?.Message);
           setMsg(err);
@@ -553,6 +377,7 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       }
     };
     sendData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -584,9 +409,7 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           </div>
           <div className="d-flex justify-content-center pb-2">
             {BillPrint_Json?.Company_VAT_GST_No && (
-              <p className="pe-1">
-                {BillPrint_Json.Company_VAT_GST_No}
-              </p>
+              <p className="pe-1">{BillPrint_Json.Company_VAT_GST_No}</p>
             )}
 
             {BillPrint_Json?.Company_VAT_GST_No &&
@@ -595,16 +418,15 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 <p className="ps-1 pe-1">|</p>
               )}
 
-            {( 
-              BillPrint_Json?.Company_CST_STATE_No) && (
-                <p className="ps-1 pe-1">
-                  {BillPrint_Json?.Company_CST_STATE}
-                  {BillPrint_Json?.Company_CST_STATE &&
-                    BillPrint_Json?.Company_CST_STATE_No &&
-                    "-"}
-                  {BillPrint_Json?.Company_CST_STATE_No}
-                </p>
-              )}
+            {BillPrint_Json?.Company_CST_STATE_No && (
+              <p className="ps-1 pe-1">
+                {BillPrint_Json?.Company_CST_STATE}
+                {BillPrint_Json?.Company_CST_STATE &&
+                  BillPrint_Json?.Company_CST_STATE_No &&
+                  "-"}
+                {BillPrint_Json?.Company_CST_STATE_No}
+              </p>
+            )}
 
             {BillPrint_Json?.Company_CST_STATE_No &&
               (BillPrint_Json?.Company_VAT_GST_No ||
@@ -614,12 +436,13 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               )}
 
             {BillPrint_Json?.Com_pannumber && (
-              <p className="ps-1">
-                PAN-{BillPrint_Json.Com_pannumber}
-              </p>
+              <p className="ps-1">PAN-{BillPrint_Json.Com_pannumber}</p>
             )}
           </div>
-          <div className="taxinvoice1Head fw-bold text-center mb-1" style={{ fontSize: "20px", minHeight: "33px" }}>
+          <div
+            className="taxinvoice1Head fw-bold text-center mb-1"
+            style={{ fontSize: "20px", minHeight: "33px" }}
+          >
             {BillPrint_Json?.PrintHeadLabel}
           </div>
           <div className="headerInvoice1 d-flex border mb-1 border-black w-100">
@@ -637,10 +460,13 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               <p>{BillPrint_Json?.customercountry}</p>
               <p>{BillPrint_Json?.customeremail1}</p>
               <p>Phno:{BillPrint_Json?.customermobileno}</p>
-              <p>{BillPrint_Json?.vat_cst_pan} {BillPrint_Json?.aadharno !== "" && ` | Aadhar-${BillPrint_Json?.aadharno}`}</p>
               <p>
-                {BillPrint_Json?.Cust_CST_STATE} -{" "}
-                {BillPrint_Json?.Cust_CST_STATE_No}
+                {BillPrint_Json?.vat_cst_pan}{" "}
+                {BillPrint_Json?.aadharno !== "" &&
+                  ` | Aadhar-${BillPrint_Json?.aadharno}`}
+              </p>
+              <p>
+                {BillPrint_Json?.Cust_CST_STATE} - {BillPrint_Json?.Cust_CST_STATE_No}
               </p>
             </div>
             <div className="header_text_invoice_num header_text_invoice_numPrint1 p-1 col-4">
@@ -652,14 +478,14 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                 <p className="customer_data_invoice1 fw-bold col-6">DATE</p>
                 <p className="col-6">{BillPrint_Json?.EntryDate}</p>
               </div>
-              {
-                document?.map((ele, ind) => {
-                  return <div className="d-flex w-100 " key={ind}>
+              {document?.map((ele, ind) => {
+                return (
+                  <div className="d-flex w-100 " key={ind}>
                     <p className="customer_data_invoice1 fw-bold col-6">{ele?.label}</p>
                     <p className="col-6">{ele?.value}</p>
                   </div>
-                })
-              }
+                );
+              })}
             </div>
           </div>
           <div className="d-flex border-top border-bottom table_invoice1  ">
@@ -710,8 +536,16 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
           </div>
           {resultArr.length > 0 &&
             resultArr.map((e, i) => {
+              const mergedMetals = mergeMetals(e?.metal);
+              const mergedFindings = mergeFindings(e?.finding);
+              const { findings: finalFindings, metals: finalMetals } =
+                mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+
               return (
-                <div className="d-flex w-100 border-bottom table_row_invoice1 pad_2_tax_invoice_1" key={i} >
+                <div
+                  className="d-flex w-100 border-bottom table_row_invoice1 pad_2_tax_invoice_1"
+                  key={i}
+                >
                   <div className="d-flex align-items-center justify-content-center sr_invoice1 sr_invoicePrint1 min_padding_invoice1 border-start pad_2_tax_invoice_1 text-center">
                     {i + 1}
                   </div>
@@ -741,164 +575,274 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     {e?.mainData?.HSNNo}
                   </div>
                   <div className="material_invoice_inner1 border-end materialInvoicePrint1">
-                    {e?.data.map((ele, ind) => {
+                    {finalMetals?.map((ele, ind) => {
                       return (
-                        ele?.IsPrimaryMetal === 1 && <div className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`} key={ind} >
+                        
+                          <div
+                            className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`}
+                            key={ind}
+                          >
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              {ele?.ShapeName}
+                            </div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              {ele?.QualityName}
+                            </div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              {ele?.IsPrimaryMetal == 1
+                                ? fixedValues(e?.mainData?.grosswt, 3)
+                                : ""}
+                            </div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              { `${fixedValues(ele?.Weight, 3)}`}
+                            </div>
+                            <div className="min_padding_invoice1  justify-content-end col-2">
+                              <p className="text-end">
+                                {" "}
+                                {ele?.MasterManagement_DiamondStoneTypeid === 4 &&
+                                  NumberWithCommas(
+                                    ele?.Rate / BillPrint_Json?.CurrencyExchRate,
+                                    2
+                                  )}
+                              </p>
+                            </div>
+                          </div>
+                        
+                      );
+                    })}
+                     {finalFindings?.map((ele, ind) => {
+                      return (
+                        
+                          <div
+                            className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`}
+                            key={ind}
+                          >
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              {ele?.ShapeName}
+                            </div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              {ele?.QualityName}
+                            </div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                               
+                            </div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                            <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                              { `${fixedValues(ele?.Weight, 3)}`}
+                            </div>
+                            <div className="min_padding_invoice1  justify-content-end col-2">
+                              <p className="text-end">
+                                {" "}
+                                {ele?.MasterManagement_DiamondStoneTypeid === 5 &&
+                                  NumberWithCommas(
+                                    ele?.Rate / BillPrint_Json?.CurrencyExchRate,
+                                    2
+                                  )}
+                              </p>
+                            </div>
+                          </div>
+                        
+                      );
+                    })}
+                    {e?.diamonds?.map((ele, ind) => {
+                      return (
+                        <div
+                          className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`}
+                          key={ind}
+                        >
                           <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
                             {ele?.ShapeName}
                           </div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
                           <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {ele?.QualityName}
+                            {ele?.Wt !== 0 &&
+                              `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`}
                           </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {fixedValues(e?.mainData?.grosswt, 3)}
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {/* {(ele?.ShapeName !== "GOLD" && ele?.Wt !== 0) &&
-                              `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`} */}
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {ind === 0 && `${fixedValues(e?.primaryWt, 3)}`}
-                          </div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
                           <div className="min_padding_invoice1  justify-content-end col-2">
-                            <p className="text-end">  {ele?.MasterManagement_DiamondStoneTypeid === 4 &&
-                              NumberWithCommas(ele?.Rate / BillPrint_Json?.CurrencyExchRate, 2)}</p>
+                            <p className="text-end"> </p>
                           </div>
                         </div>
                       );
                     })}
-                    {
-                      e?.diamonds?.map((ele, ind) => {
-                        return <div className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`} key={ind} >
+                    {e?.colorStones?.map((ele, ind) => {
+                      return (
+                        <div
+                          className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`}
+                          key={ind}
+                        >
                           <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
                             {ele?.ShapeName}
                           </div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
                           <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                            {ele?.Wt !== 0 &&
+                              `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`}
                           </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {(ele?.Wt !== 0) && `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`}
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
                           <div className="min_padding_invoice1  justify-content-end col-2">
-                            <p className="text-end">  </p>
+                            <p className="text-end"> </p>
                           </div>
                         </div>
-                      })
-                    }
-                    {
-                      e?.colorStones?.map((ele, ind) => {
-                        return <div className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`} key={ind} >
+                      );
+                    })}
+                    {e?.miscs?.map((ele, ind) => {
+                      return (
+                        <div
+                          className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`}
+                          key={ind}
+                        >
                           <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
                             {ele?.ShapeName}
                           </div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
                           <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                            {ele?.Wt !== 0 &&
+                              `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`}
                           </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {(ele?.Wt !== 0) && `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`}
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
+                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
                           <div className="min_padding_invoice1  justify-content-end col-2">
-                            <p className="text-end">  </p>
+                            <p className="text-end"> </p>
                           </div>
                         </div>
-                      })
-                    }
-                    {
-                      e?.miscs?.map((ele, ind) => {
-                        return <div className={`d-flex material_inner_invoice1 pad_2_tax_invoice_1 border-bottom`} key={ind} >
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {ele?.ShapeName}
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                            {(ele?.Wt !== 0) && `${ele?.IsLess === 1 ? "Less:" : ""}${fixedValues(ele?.Wt, 3)}`}
-                          </div>
-                          <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                          </div>
-                          <div className="min_padding_invoice1  justify-content-end col-2">
-                            <p className="text-end">  </p>
-                          </div>
-                        </div>
-                      })
-                    }
+                      );
+                    })}
 
-                    {e?.mainData?.TotalDiamondHandling !== 0 && <div className={`d-flex  material_inner_invoice1 pad_2_tax_invoice_1`} >
-                      <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                        Other Charge
+                    {e?.mainData?.TotalDiamondHandling !== 0 && (
+                      <div className={`d-flex  material_inner_invoice1 pad_2_tax_invoice_1`}>
+                        <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
+                          Other Charge
+                        </div>
+                        <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                        <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                        <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                        <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center"></div>
+                        <div className="min_padding_invoice1  justify-content-end col-2">
+                          <p className="text-end"> </p>
+                        </div>
                       </div>
-                      <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                      </div>
-                      <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                      </div>
-                      <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                      </div>
-                      <div className="min_padding_invoice1  border-end justify-content-center col-2 pad_2_tax_invoice_1 text-center">
-                      </div>
-                      <div className="min_padding_invoice1  justify-content-end col-2">
-                        <p className="text-end"> </p>
-                      </div>
-                    </div>}
+                    )}
                   </div>
                   <div className="d-flex align-items-center justify-content-center making_invoice1 making_invoicePrint1 p-1 border-end">
-                    {e?.mainData?.MakingChargeDiscount > 0 ? NumberWithCommas(e?.mainData?.MakingChargeDiscount, 2) + " %" : NumberWithCommas(e?.mainData?.MaKingCharge_Unit, 2)}
+                    {e?.mainData?.MakingChargeDiscount > 0
+                      ? NumberWithCommas(e?.mainData?.MakingChargeDiscount, 2) + " %"
+                      : NumberWithCommas(e?.mainData?.MaKingCharge_Unit, 2)}
                   </div>
                   <div className="others_invoice1 others_invoicePrint1  border-end">
                     <div className="d-grid h-100">
                       <div className="text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end">
-                        {e?.mainData?.MetalAmount !== 0 && NumberWithCommas(e?.mainData?.MetalAmount / BillPrint_Json?.CurrencyExchRate, 2)}
+                        {e?.mainData?.MetalAmount !== 0 &&
+                          NumberWithCommas(
+                            e?.mainData?.MetalAmount / BillPrint_Json?.CurrencyExchRate,
+                            2
+                          )}
                       </div>
                       {e?.data.map((ele, ind) => {
-                        return (ele?.MasterManagement_DiamondStoneTypeid !== 4 && ele?.MasterManagement_DiamondStoneTypeid !== 1) && <div className={`text-end ${(e?.mainData?.OtherCharges !== 0 || ind !== e?.data.length) && `border-bottom`} 
-                            material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`} key={ind} >
-                          {ele?.materialCharges !== 0 && NumberWithCommas(ele?.materialCharges / BillPrint_Json?.CurrencyExchRate, 2)}
-                        </div>
+                        return (
+                          ele?.MasterManagement_DiamondStoneTypeid !== 4 &&
+                          ele?.MasterManagement_DiamondStoneTypeid !== 1 && (
+                            <div
+                              className={`text-end ${
+                                (e?.mainData?.OtherCharges !== 0 ||
+                                  ind !== e?.data.length) &&
+                                `border-bottom`
+                              } 
+                            material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`}
+                              key={ind}
+                            >
+                              {ele?.materialCharges !== 0 &&
+                                NumberWithCommas(
+                                  ele?.materialCharges / BillPrint_Json?.CurrencyExchRate,
+                                  2
+                                )}
+                            </div>
+                          )
+                        );
                       })}
                       {e?.diamonds?.map((ele, ind) => {
-                        return <div className={`text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`} key={ind} >
-                          {ele?.Amount !== 0 && NumberWithCommas(ele?.Amount / BillPrint_Json?.CurrencyExchRate, 2)}
-                        </div>
+                        return (
+                          <div
+                            className={`text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`}
+                            key={ind}
+                          >
+                            {ele?.Amount !== 0 &&
+                              NumberWithCommas(
+                                ele?.Amount / BillPrint_Json?.CurrencyExchRate,
+                                2
+                              )}
+                          </div>
+                        );
                       })}
                       {e?.colorStones?.map((ele, ind) => {
-                        return <div className={`text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`} key={ind} >
-                          {ele?.Amount !== 0 && NumberWithCommas(ele?.Amount / BillPrint_Json?.CurrencyExchRate, 2)}
-                        </div>
+                        return (
+                          <div
+                            className={`text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`}
+                            key={ind}
+                          >
+                            {ele?.Amount !== 0 &&
+                              NumberWithCommas(
+                                ele?.Amount / BillPrint_Json?.CurrencyExchRate,
+                                2
+                              )}
+                          </div>
+                        );
                       })}
                       {e?.miscs?.map((ele, ind) => {
-                        return <div className={`text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`} key={ind} >
-                          {ele?.Amount !== 0 && NumberWithCommas(ele?.Amount / BillPrint_Json?.CurrencyExchRate, 2)}
-                        </div>
+                        return (
+                          <div
+                            className={`text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end`}
+                            key={ind}
+                          >
+                            {ele?.Amount !== 0 &&
+                              NumberWithCommas(
+                                ele?.Amount / BillPrint_Json?.CurrencyExchRate,
+                                2
+                              )}
+                          </div>
+                        );
                       })}
 
                       {e?.mainData?.OtherCharges !== 0 && (
                         <div className="text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end">
-                          {(e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling !== 0) && NumberWithCommas((e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling) / BillPrint_Json?.CurrencyExchRate, 2)}
+                          {e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling !== 0 &&
+                            NumberWithCommas(
+                              (e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling) /
+                                BillPrint_Json?.CurrencyExchRate,
+                              2
+                            )}
                         </div>
                       )}
                       {e?.mainData?.TotalDiamondHandling !== 0 && (
                         <div className="text-end border-bottom material_inner_invoice1 p-1 minHeight20_5_taxInvoice1 d-flex align-items-center justify-content-end">
-                          {(e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling !== 0) && NumberWithCommas((e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling) / BillPrint_Json?.CurrencyExchRate, 2)}
+                          {e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling !== 0 &&
+                            NumberWithCommas(
+                              (e?.mainData?.OtherCharges + e?.mainData?.TotalDiamondHandling) /
+                                BillPrint_Json?.CurrencyExchRate,
+                              2
+                            )}
                         </div>
                       )}
                     </div>
                   </div>
                   <div className="d-flex align-items-center justify-content-end total_invoice1 total_invoicePrint1 min_padding_invoice1 border-end  ">
-                    {NumberWithCommas(+e?.mainData?.UnitCost / BillPrint_Json?.CurrencyExchRate, 2)}
+                    {NumberWithCommas(
+                      +e?.mainData?.UnitCost / BillPrint_Json?.CurrencyExchRate,
+                      2
+                    )}
                   </div>
                 </div>
               );
             })}
           <div className="d-flex headHeightInvoice1 border-bottom print_break_avoid_invoice1 pad_2_tax_invoice_1">
             <div className="p-1 d-flex align-items-center sr_invoice1 sr_invoicePrint1 border-start  "></div>
-            <div className="p-1 d-flex align-items-center product_discription_invoice1 product_discription_invoice_print_1 border-end border-start total_sec_invoice1 fw-bold pad_2_tax_invoice_1" style={{ fontSize: "16px" }}>
+            <div
+              className="p-1 d-flex align-items-center product_discription_invoice1 product_discription_invoice_print_1 border-end border-start total_sec_invoice1 fw-bold pad_2_tax_invoice_1"
+              style={{ fontSize: "16px" }}
+            >
               TOTAL
             </div>
             <div className="p-1 d-flex align-items-center hsn_invoice1 hsn_invoicePrint1 border-end"></div>
@@ -921,10 +865,16 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             </div>
             <div className="p-1 d-flex align-items-center making_invoice1 making_invoicePrint1 border-end"></div>
             <div className="p-1 d-flex align-items-center others_invoice1 others_invoicePrint1 border-end fw-bold justify-content-end pad_2_tax_invoice_1">
-              {NumberWithCommas(totalAmount?.totalOtherAmount / BillPrint_Json?.CurrencyExchRate, 2)}
+              {NumberWithCommas(
+                totalAmount?.totalOtherAmount / BillPrint_Json?.CurrencyExchRate,
+                2
+              )}
             </div>
             <div className="p-1 d-flex align-items-center total_invoice1 total_invoicePrint1 border-end fw-bold justify-content-end pad_2_tax_invoice_1">
-              {NumberWithCommas(totalAmount?.UnitCost / BillPrint_Json?.CurrencyExchRate, 2)}
+              {NumberWithCommas(
+                totalAmount?.UnitCost / BillPrint_Json?.CurrencyExchRate,
+                2
+              )}
             </div>
           </div>
           <div className="d-flex border-start border-end border-bottom print_break_avoid_invoice1 pad_2_tax_invoice_1">
@@ -932,13 +882,14 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               <div className="d-flex p-1 border-bottom">
                 <div className="pad_2_tax_invoice_1 d-flex">
                   Narration<span className="px-1">/</span> <span> Remark:</span>{" "}
-                  <div className="fw-bold" dangerouslySetInnerHTML={{ __html: BillPrint_Json?.Remark }} ></div>
+                  <div
+                    className="fw-bold"
+                    dangerouslySetInnerHTML={{ __html: BillPrint_Json?.Remark }}
+                  ></div>
                 </div>
               </div>
               <div className="d-flex p-1 flex-column">
                 <p className="pb-1">Old Gold Purchase Description :</p>
-                {/* <p className="fw-bold pb-1">Total Weight :</p> */}
-                {/* <p>Total Amount : {BillPrint_Json?.OldGoldAmount}</p> */}
               </div>
             </div>
             <div className="cgst_inovice1 border-end text-end cgstinvoicePrint1">
@@ -952,7 +903,9 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                     </p>
                   );
                 })}
-              {BillPrint_Json?.AddLess !== 0 && <p>{BillPrint_Json?.AddLess > 0 ? "Add" : "Less"}</p>}
+              {BillPrint_Json?.AddLess !== 0 && (
+                <p>{BillPrint_Json?.AddLess > 0 ? "Add" : "Less"}</p>
+              )}
               <p>Total Amt. after Tax</p>
               <p>Old Gold</p>
               <p>Advance</p>
@@ -968,15 +921,41 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
               {totalAmount?.discountAmt !== 0 && (
                 <p>{NumberWithCommas(totalAmount?.discountAmt, 2)}</p>
               )}
-              <p>{NumberWithCommas(totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate, 2)}</p>
+              <p>
+                {NumberWithCommas(
+                  totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate,
+                  2
+                )}
+              </p>
               {taxes.length > 0 &&
                 taxes?.map((e, i) => {
-                  return <p key={i}>{NumberWithCommas(+e?.amount / BillPrint_Json?.CurrencyExchRate, 2)}</p>;
+                  return (
+                    <p key={i}>
+                      {NumberWithCommas(+e?.amount / BillPrint_Json?.CurrencyExchRate, 2)}
+                    </p>
+                  );
                 })}
-              {BillPrint_Json?.AddLess !== 0 && <p>{NumberWithCommas(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate, 2)}</p>}
-              <p>{NumberWithCommas(+((totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                (+(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                taxes?.reduce((acc, cObj) => acc + +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)), 0), 2)}</p>
+              {BillPrint_Json?.AddLess !== 0 && (
+                <p>
+                  {NumberWithCommas(
+                    BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate,
+                    2
+                  )}
+                </p>
+              )}
+              <p>
+                {NumberWithCommas(
+                  +(totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                    +(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                    taxes?.reduce(
+                      (acc, cObj) =>
+                        acc +
+                        +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)),
+                      0
+                    ),
+                  2
+                )}
+              </p>
               <p>
                 {BillPrint_Json?.OldGoldAmount !== undefined &&
                   NumberWithCommas(BillPrint_Json?.OldGoldAmount, 2)}
@@ -994,31 +973,64 @@ const TaxInvoice1 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                   return <p key={i}>{NumberWithCommas(e?.amount, 2)}</p>;
                 })}
               {BillPrint_Json?.BankPayDet === "" && <p>0.00</p>}
-              {/* <p>{BillPrint_Json?.BankReceived !== undefined && NumberWithCommas(BillPrint_Json?.BankReceived, 2)}</p> */}
               <p>
-                {/* {totalAmount?.netBalanceAmount !== undefined && NumberWithCommas(totalAmount?.netBalanceAmount, 2)} */}
-                {NumberWithCommas(+((totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                  (+(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                  taxes?.reduce((acc, cObj) => acc + +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)), 0) - +(BillPrint_Json?.OldGoldAmount?.toFixed(2)) -
-                  +(BillPrint_Json?.AdvanceAmount?.toFixed(2)) - bank?.reduce((acc, cObj) => acc + +((+cObj?.amount))?.toFixed(2), 0), 2)}
+                {NumberWithCommas(
+                  +(totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                    +(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                    taxes?.reduce(
+                      (acc, cObj) =>
+                        acc +
+                        +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)),
+                      0
+                    ) -
+                    +BillPrint_Json?.OldGoldAmount?.toFixed(2) -
+                    +BillPrint_Json?.AdvanceAmount?.toFixed(2) -
+                    bank?.reduce((acc, cObj) => acc + +(+cObj?.amount)?.toFixed(2), 0),
+                  2
+                )}
               </p>
             </div>
           </div>
           <div className="d-flex border-start border-end border-bottom   print_break_avoid_invoice1 pad_2_tax_invoice_1">
             <div className=" totalNumbersinvoice1 border-end totalNumbersinvoicePrint1">
               <p>In Words {BillPrint_Json?.Currencyname}</p>
-              <p className="fw-bold">{NumToWord(+fixedValues(+((totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                (+(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                taxes?.reduce((acc, cObj) => acc + +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)), 0), 2))} </p>
+              <p className="fw-bold">
+                {NumToWord(
+                  +fixedValues(
+                    +(totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                      +(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                      taxes?.reduce(
+                        (acc, cObj) =>
+                          acc +
+                          +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)),
+                        0
+                      ),
+                    2
+                  )
+                )}{" "}
+              </p>
             </div>
             <div className=" totalTaxinvoice1 totalTaxinvoicePrint1 border-end text-end align-items-center d-flex justify-content-end fw-bold pad_2_tax_invoice_1">
-              <p>   GRAND TOTAL</p>
+              <p> GRAND TOTAL</p>
             </div>
             <div className="d-flex align-items-center justify-content-end totalTaxNumberinvoice_print_1 fw-bold totalTaxNumberinvoiceprint1 pad_2_tax_invoice_1">
-              <p>   <span dangerouslySetInnerHTML={{ __html: BillPrint_Json?.Currencysymbol }}></span>{" "}
-                {NumberWithCommas(+((totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                  (+(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)) +
-                  taxes?.reduce((acc, cObj) => acc + +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)), 0), 2)}</p>
+              <p>
+                {" "}
+                <span
+                  dangerouslySetInnerHTML={{ __html: BillPrint_Json?.Currencysymbol }}
+                ></span>{" "}
+                {NumberWithCommas(
+                  +(totalAmount?.TotalAmount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                    +(BillPrint_Json?.AddLess / BillPrint_Json?.CurrencyExchRate)?.toFixed(2) +
+                    taxes?.reduce(
+                      (acc, cObj) =>
+                        acc +
+                        +(+(cObj?.amount / BillPrint_Json?.CurrencyExchRate)?.toFixed(2)),
+                      0
+                    ),
+                  2
+                )}
+              </p>
             </div>
           </div>
           <div className="d-flex border-start border-end border-bottom p-1 print_break_avoid_invoice1 declarationTaxInvoice1 pb-4">

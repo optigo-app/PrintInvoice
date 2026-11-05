@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Loader from "../../components/Loader";
 import style from "../../assets/css/prints/InvoicePrint_10_11.module.css";
 import {
@@ -10,7 +10,7 @@ import {
   fixedValues,
   handlePrint,
   isObjectEmpty,
-  taxGenrator,
+  taxGenrator,mergeMetals, mergeFindings,mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { ToWords } from "to-words";
 import BarcodePrintGenerator from "../../components/barcodes/BarcodePrintGenerator";
@@ -92,6 +92,7 @@ const InvoicePrint_10_11 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) 
     let resultArr = [];
     let findings = [];
     let diamonds = [];
+    let metals=[];
     let colorStones = [];
     let misc2 = [];
     let labour = { label: "LABOUR", primaryWt: 0, makingAmount: 0, totalAmount: 0 };
@@ -249,6 +250,12 @@ const InvoicePrint_10_11 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) 
       jobWiseLabourCalc += ((e?.MetalDiaWt - findingWt) * e?.MaKingCharge_Unit);
       jobWiseMinusFindigWt += (e?.MetalDiaWt - findingWt);
 
+
+      e?.metal?.forEach((ele) => {
+        metals?.push(ele);
+      })
+ 
+
       e?.diamonds?.forEach((ele, ind) => {
         let findDiamond = diamonds?.findIndex((elem, index) =>  elem?.MaterialTypeName === ele?.MaterialTypeName && elem?.isRateOnPcs === ele?.isRateOnPcs);
         diamondTotal += (ele?.Amount);
@@ -397,7 +404,7 @@ const InvoicePrint_10_11 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) 
     });
     setTotalss({ ...totalss, total: total2?.total, discount: total2?.discount, totalPcs: totalPcs, SettingAmount: SettingAmount, });
     setMainData({
-      ...mainData, resultArr: resultArr, findings: findings, diamonds: diamonds, colorStones: colorStones,
+      ...mainData, resultArr: resultArr, findings: findings, diamonds: diamonds, metals: metals, colorStones: colorStones,
       miscs: miscs, otherCharges: otherCharges, misc2: misc2, labour: labour, diamondHandling: diamondHandling, secondaryMetal: secondaryMetal, labours: labours, fullnfinaltotal: fullnfinaltotal, totalGrossWt:total_grosswt, totalNetWt:total_netwt, findingLabourArr : findingLabourArr
     });
   };
@@ -428,6 +435,63 @@ const InvoicePrint_10_11 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) 
     };
     sendData();
   }, []);
+
+
+
+  
+  console.log("TCL: mainData", mainData)
+  
+    
+      
+      const { findings: finalFindings, metals: finalMetals } = useMemo(() => {
+        if (loader) return { findings: [], metals: [] };
+      
+        const mergedMetals = mergeMetals(mainData?.metals || []);
+        const mergedFindings = mergeFindings(mainData?.findingData || []);
+      
+        return mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
+      }, [loader, mainData]);
+      
+      const sortedRows = useMemo(() => {
+        const shapeOrder = (name = "") => {
+          const n = name.toUpperCase();
+          if (n.includes("GOLD")) return 1;
+          if (n.includes("SILVER")) return 2;
+          return 3; // platinum / others come last
+        };
+      
+        // "14K" -> 14, "S925" -> 925, "S999" -> 999
+        const purityNum = (q = "") => parseFloat(String(q).replace(/[^\d.]/g, "")) || 0;
+      
+        const rows = [
+          ...(finalMetals || []).map((m) => ({ ...m, _isFinding: false })),
+          ...(finalFindings || []).map((f) => ({ ...f, _isFinding: true })),
+        ];
+      
+        return rows.sort((a, b) => {
+          // 1. GOLD, then SILVER, then others
+          const s = shapeOrder(a?.ShapeName) - shapeOrder(b?.ShapeName);
+          if (s !== 0) return s;
+      
+          // 2. purity ascending (14K, 18K, 22K / S925, S999)
+          const p = purityNum(a?.QualityName) - purityNum(b?.QualityName);
+          if (p !== 0) return p;
+      
+          // 3. same purity: primary metal first, findings last
+          const aPrimary = a?.IsPrimaryMetal === 1 ? 0 : 1;
+          const bPrimary = b?.IsPrimaryMetal === 1 ? 0 : 1;
+          if (aPrimary !== bPrimary) return aPrimary - bPrimary;
+      
+          // 4. then by rate
+          return (a?.Rate || 0) - (b?.Rate || 0);
+        });
+      }, [finalMetals, finalFindings]);
+  
+      const totalGrossWt = (mainData?.resultArr || []).reduce(
+        (acc, e) => acc + (Number(e?.grosswt) || 0),
+        0
+      );
+    
   return loader ? (
     <Loader />
   ) : msg === "" ? (
@@ -568,16 +632,16 @@ const InvoicePrint_10_11 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) 
             {/* <p className="fw-bold">Total Pcs : {NumberWithCommas(totalpcsss, 0)}</p> */}
           </div>
           <div className="col-9 pb-5">
-            {mainData?.resultArr?.map((e, i) => {
+            {sortedRows?.map((e, i) => {
               return <div className="d-flex" key={i}>
-                <div style={{ minWidth: "17%", width: "17%" }} className=" px-1"><p className="line_height_ivp11 fsremark_10_invp1011">{e?.primaryMetal?.ShapeName} {e?.primaryMetal?.QualityName}</p></div>
-                <div style={{ minWidth: "14.5%", width: "14.5%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?.grosswt, 3)} Gms</p></div>
-                <div style={{ minWidth: "14.5%", width: "14.5%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?.primaryWt, 3)} Gms</p></div>
+                <div style={{ minWidth: "17%", width: "17%" }} className=" px-1"><p className="line_height_ivp11 fsremark_10_invp1011">{e?.ShapeName} {e?.QualityName}</p></div>
+                <div style={{ minWidth: "14.5%", width: "14.5%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{ i==0? NumberWithCommas(totalGrossWt, 3) +"Gms" :""}</p></div>
+                <div style={{ minWidth: "14.5%", width: "14.5%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?._isFinding ? e?.Wt : e?.Weight, 3)} Gms</p></div>
                 <div style={{ minWidth: "7%", width: "7%" }} className=" px-1"><p></p></div>
                 <div style={{ minWidth: "15%", width: "15%" }} className=" px-1"><p></p></div>
-                <div style={{ minWidth: "17%", width: "17%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?.primaryMetal?.Rate, 2)}</p></div>
+                <div style={{ minWidth: "17%", width: "17%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?.Rate, 2)}</p></div>
                 {/* <div style={{ minWidth: "15%", width: "15%" }} className=" px-1 text-end"><p>{NumberWithCommas(e?.primaryWt * e?.primaryMetal?.Rate, 2)}</p></div> */}
-                <div style={{ minWidth: "15%", width: "15%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?.latestAmount, 2)}</p></div>
+                <div style={{ minWidth: "15%", width: "15%" }} className=" px-1 text-end"><p className="line_height_ivp11 fsremark_10_invp1011">{NumberWithCommas(e?.Amount, 2)}</p></div>
               </div>
             })}
             {mainData?.findings?.map((e, i) => {
