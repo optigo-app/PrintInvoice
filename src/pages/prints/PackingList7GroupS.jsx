@@ -1063,7 +1063,7 @@ const PackingList7GroupS = ({
                       const mergedMetals = mergeMetals(e?.metal);
                       const mergedFindings = mergeFindings(e?.finding);
                       const { findings: finalFindings, metals: finalMetals } =
-                        mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+                        mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
 
                       return (
                         <div className="summarydp10_pcl7" key={i}>
@@ -1290,9 +1290,7 @@ const PackingList7GroupS = ({
                                       style={{ width: "21%" }}
                                     >
                                       {formatAmount(
-                                        el?.IsPrimaryMetal === 1
-                                          ? (el?.Wt - e?.LossWt) * el?.Rate
-                                          : el?.Amount /
+                                         el?.Amount /
                                           result?.header?.CurrencyExchRate
                                       )}
                                     </div>

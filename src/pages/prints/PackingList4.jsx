@@ -10,11 +10,18 @@ import {
     NumberWithCommas,
     otherAmountDetail,
     mergeMetals,
-    mergeFindings,mergeFindingsIntoPrimaryMetal
+    mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { taxGenrator } from "./../../GlobalFunctions";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
 import { cloneDeep, findIndex } from 'lodash';
+import ReactHTMLTableToExcel from "react-html-table-to-excel";
+
+const NB = "\u00A0";
+const Stack = ({ lines, field }) =>
+    lines.length === 0 ? NB : lines.map((l, k) => (
+        <div key={k}>{l[field] === undefined || l[field] === null || l[field] === "" || l[field] === false ? NB : l[field]}</div>
+    ));
 const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     const [headerData, setHeaderData] = useState({});
     const [msg, setMsg] = useState("");
@@ -28,6 +35,10 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     const [isImageWorking, setIsImageWorking] = useState(true);
     const handleImageErrors = () => {
         setIsImageWorking(false);
+    };
+    const handleExcelExport = () => {
+        const btn = document.getElementById("packinglist4-xls-button");
+        if (btn) btn.click();
     };
     const loadData = (data) => {
         setHeaderData(data?.BillPrint_Json[0]);
@@ -123,7 +134,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         { key: 'MiscDiscount', isAmountKey: 'IsMiscDiscInAmount', label: 'Misc', disAmount: "MiscDiscountAmount" },
     ];
 
- 
+
 
 
     const MetalData = Object.values(
@@ -152,6 +163,252 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
             }, {})
     );
 
+
+    console.log("TCL: data", data)
+    const renderExcelTable = () => {
+        const B = "1px solid #000";
+        const bgH = { backgroundColor: "#E8E8E8" };
+        const bgT = { backgroundColor: "#F5F5F5" };
+        const cB = { border: B, verticalAlign: "top" };
+        const R = { textAlign: "right" };
+        const C = { textAlign: "center" };
+        const W = { wordBreak: "break-word", overflowWrap: "break-word" };
+        const BD = { fontWeight: "bold" };
+        const th = { ...cB, ...bgH, ...C, ...BD };
+        const tb = { ...cB, ...bgT, ...R, ...BD };
+        const g = { ...cB, ...bgT };
+        const N = 23; // Sr, Jewelcode, Diamond 6, Metal 5, Stone 5, Labour 2, Other 2, Amount 1
+        const ex = headerData?.CurrencyExchRate;
+        const mt = data?.mainTotal;
+        const pos = (v, f) => (v > 0 ? f(v) : NB);
+
+        const grand = (mt?.total_amount / ex) +
+            data?.allTaxes?.reduce((acc, c) => acc + +c?.amount, 0) + headerData?.AddLess / ex;
+
+        return (
+            <table id="packinglist4-table-to-xls" style={{ borderCollapse: "collapse" }}>
+                <tbody>
+                    <tr>
+                        <td colSpan={N} style={{ textAlign: "center", verticalAlign: "middle" }} height={80}>
+                            {isImageWorking && headerData?.PrintLogo !== "" && <img src={headerData?.PrintLogo} alt="" onError={handleImageErrors} width={115} height={80} />}
+                        </td>
+                    </tr>
+                    <tr><td colSpan={N} style={{ ...C, ...BD }}>{headerData?.CompanyAddress} {headerData?.CompanyAddress2} {headerData?.CompanyCity}-{headerData?.CompanyPinCode}</td></tr>
+                    <tr><td colSpan={N} style={{ ...C, ...BD, fontSize: "16px", ...bgH }}>{headerData?.PrintHeadLabel || NB}</td></tr>
+                    <tr><td colSpan={N} style={{ ...C, ...BD }} dangerouslySetInnerHTML={{ __html: headerData?.PrintRemark || NB }} /></tr>
+                    <tr><td colSpan={N}>{NB}</td></tr>
+                    <tr>
+                        <td colSpan={N - 6} style={BD}>Party : {headerData?.customerfirmname}</td>
+                        <td colSpan={3} style={R}>Invoice No :</td>
+                        <td colSpan={3} style={BD}>{headerData?.InvoiceNo}</td>
+                    </tr>
+                    <tr>
+                        <td colSpan={N - 6}>{NB}</td>
+                        <td colSpan={3} style={R}>Date :</td>
+                        <td colSpan={3} style={BD}>{headerData?.EntryDate}</td>
+                    </tr>
+                    <tr><td colSpan={N}>{NB}</td></tr>
+
+                    {/* head */}
+                    <tr>
+                        <th rowSpan={2} style={th}>Sr. No.</th>
+                        <th rowSpan={2} width={150} style={th}>Jewelcode</th>
+                        <th colSpan={6} style={th}>Diamond</th>
+                        <th colSpan={5} style={th}>Metal</th>
+                        <th colSpan={5} style={th}>Stone</th>
+                        <th colSpan={2} style={th}>Labour</th>
+                        <th colSpan={2} style={th}>Other</th>
+                        <th rowSpan={2} style={th}>Amount</th>
+                    </tr>
+                    <tr>
+                        {["Shape", "Size", "Pcs", "Wt", "Rate", "Amount"].map((x) => <th key={`d${x}`} style={th}>{x}</th>)}
+                        {["Kt", "Gr Wt", "N+L", "Rate", "Amount"].map((x) => <th key={`m${x}`} style={th}>{x}</th>)}
+                        {["Shape", "Pcs", "Wt", "Rate", "Amount"].map((x) => <th key={`s${x}`} style={th}>{x}</th>)}
+                        <th style={th}>Rate</th><th style={th}>Amount</th>
+                        <th style={th}>Code</th><th style={th}>Amount</th>
+                    </tr>
+
+                    {/* rows */}
+                    {data?.resultArray?.map((e, i) => {
+                        const discountDisplay = discountCriteria
+                            .filter(({ key }) => e?.[key] > 0)
+                            .map(({ key, isAmountKey, label }) => {
+                                const val = Number(e[key]).toFixed(e[isAmountKey] === 1 ? 3 : 2);
+                                return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
+                            }).join(', ');
+
+                        const mM = mergeMetals(e?.metal);
+                        const mF = mergeFindings(e?.finding);
+                        const { findings: fF, metals: fM } = mergeFindingsIntoPrimaryMetal(mF, mM);
+
+                        const dia = (e?.diamonds || []).map((el) => ({
+                            sh: el?.ShapeName, sz: el?.SizeName, p: NumberWithCommas(el?.Pcs, 0), w: NumberWithCommas(el?.Wt, 3),
+                            r: NumberWithCommas(el?.Rate, 2), a: NumberWithCommas(el?.Amount / ex, 2),
+                        }));
+                        const met = [];
+                        fM?.forEach((el) => met.push({
+                            k: `${el?.ShapeName} ${el?.QualityName}`,
+                            g: el?.IsPrimaryMetal === 1 ? NumberWithCommas(e?.grosswt, 3) : "",
+                            n: el?.IsPrimaryMetal === 1 ? NumberWithCommas(el?.Weight  , 3) : NumberWithCommas(el?.Weight, 3),
+                            r: NumberWithCommas(el?.Rate, 2), a: NumberWithCommas(el?.Amount / ex, 2),
+                        }));
+                        fF?.forEach((el) => met.push({
+                            k: e?.GroupJob !== '' ? "FINDING ACCESSORIES" : el?.FindingTypename + " " + el?.QualityName,
+                            g: "", n: NumberWithCommas(el?.Weight, 3), r: NumberWithCommas(el?.Rate, 2), a: NumberWithCommas(el?.Amount / ex, 2),
+                        }));
+                        const st = (e?.colorstone || []).map((el) => ({
+                            sh: el?.ShapeName, p: NumberWithCommas(el?.Pcs, 0), w: NumberWithCommas(el?.Wt, 3),
+                            r: NumberWithCommas(el?.Rate, 2), a: NumberWithCommas(el?.Amount / ex, 2),
+                        }));
+                        const oth = [];
+                        e?.misc?.forEach((el) => {
+                            if (el?.IsHSCOE !== 0 && el?.Amount !== 0) oth.push({ c: el?.ShapeName, a: NumberWithCommas(el?.Amount / ex, 2) });
+                        });
+                        e?.other_details?.forEach((el, ind) => {
+                            if (ind <= 2) oth.push({ c: el?.label, a: NumberWithCommas(+el?.value, 2) });
+                        });
+                        if (e?.TotalDiamondHandling !== 0) oth.push({ c: "Handling", a: NumberWithCommas(e?.TotalDiamondHandling, 2) });
+                        if (e?.miscLength === 0 && e?.MiscAmount !== 0) oth.push({ c: "Other", a: NumberWithCommas(e?.MiscAmount / ex, 2) });
+
+                        const labAmt = NumberWithCommas((e?.MakingAmount + e?.totals?.diamonds?.SettingAmount + e?.totals?.colorstone?.SettingAmount) / ex, 2);
+                        const price = NumberWithCommas(e?.UnitCost / ex, 2);
+                        const hasDisc = e?.DiscountAmt !== 0;
+                        const rs = hasDisc ? 3 : 2;
+
+                        return (
+                            <React.Fragment key={i}>
+                                <tr>
+                                    <td rowSpan={rs} style={{ ...cB, ...C }}>{i + 1}</td>
+                                    <td rowSpan={rs} style={{ ...cB, ...W }}>
+                                        <div>{e?.designno}</div>
+                                        <div style={C}><img src={e?.DesignImage} alt="" width="80" height="80" onError={handleImageError} /></div>
+                                        {e?.HUID !== "" && <div style={C}>HUID-{e?.HUID}</div>}
+                                    </td>
+                                    <td style={{ ...cB, ...W }}><Stack lines={dia} field="sh" /></td>
+                                    <td style={{ ...cB, ...C }}><Stack lines={dia} field="sz" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={dia} field="p" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={dia} field="w" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={dia} field="r" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={dia} field="a" /></td>
+
+                                    <td style={{ ...cB, ...W }}>
+                                        <Stack lines={met} field="k" />
+                                        {e?.JobRemark !== "" && <><div>Remark:</div><div style={BD}>{e?.JobRemark}</div></>}
+                                    </td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={met} field="g" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={met} field="n" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={met} field="r" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={met} field="a" /></td>
+
+                                    <td style={{ ...cB, ...W }}><Stack lines={st} field="sh" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={st} field="p" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={st} field="w" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={st} field="r" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={st} field="a" /></td>
+
+                                    <td style={{ ...cB, ...R }}>{NumberWithCommas(e?.MaKingCharge_Unit, 2)}</td>
+                                    <td style={{ ...cB, ...R }}>{labAmt}</td>
+
+                                    <td style={{ ...cB, ...W }}><Stack lines={oth} field="c" /></td>
+                                    <td style={{ ...cB, ...R }}><Stack lines={oth} field="a" /></td>
+
+                                    <td style={{ ...cB, ...R, ...BD }}>{price}</td>
+                                </tr>
+                                <tr>
+                                    <td style={g}>{NB}</td><td style={g}>{NB}</td>
+                                    <td style={tb}>{pos(e?.totals?.diamonds?.Pcs, (v) => NumberWithCommas(v, 0))}</td>
+                                    <td style={tb}>{pos(e?.totals?.diamonds?.Wt, (v) => NumberWithCommas(v, 3))}</td>
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{pos(e?.totals?.diamonds?.Amount, (v) => NumberWithCommas(v / ex, 2))}</td>
+
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{pos(e?.grosswt, (v) => NumberWithCommas(v, 3))}</td>
+                                    <td style={tb}>{NumberWithCommas(e?.totals?.metal?.Weight + e?.totals?.finding?.Wt , 3)}</td>
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{NumberWithCommas((e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) / ex, 2)}</td>
+
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{pos(e?.totals?.colorstone?.Pcs, (v) => NumberWithCommas(v, 0))}</td>
+                                    <td style={tb}>{pos(e?.totals?.colorstone?.Wt, (v) => NumberWithCommas(v, 3))}</td>
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{pos(e?.totals?.colorstone?.Amount, (v) => NumberWithCommas(v / ex, 2))}</td>
+
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{labAmt}</td>
+
+                                    <td style={g}>{NB}</td>
+                                    <td style={tb}>{pos(e?.OtherCharges + e?.TotalDiamondHandling + e?.MiscAmount, (v) => NumberWithCommas(v / ex, 2))}</td>
+
+                                    <td style={tb}>{e?.TotalAmount > 0 ? price : NB}</td>
+                                </tr>
+                                {hasDisc && (
+                                    <tr>
+                                        <td colSpan={16} style={g}>{NB}</td>
+                                        <td colSpan={3} style={{ ...tb }}>Discount {discountDisplay || `${NumberWithCommas(e?.Discount, 2)} @ Total Amount`}</td>
+                                        <td style={tb}>{NumberWithCommas(e?.DiscountAmt / ex, 2)}</td>
+                                        <td style={tb}>{NumberWithCommas(e?.TotalAmount / ex, 2)}</td>
+                                    </tr>
+                                )}
+                            </React.Fragment>
+                        );
+                    })}
+
+                    {/* main total */}
+                    <tr>
+                        <td style={g}>{NB}</td>
+                        <td style={{ ...g, ...C, ...BD }}>Total</td>
+                        <td style={g}>{NB}</td><td style={g}>{NB}</td>
+                        <td style={tb}>{pos(mt?.diamonds?.Pcs, (v) => NumberWithCommas(v, 0))}</td>
+                        <td style={tb}>{pos(mt?.diamonds?.Wt, (v) => NumberWithCommas(v, 3))}</td>
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>{pos(mt?.diamonds?.Amount, (v) => NumberWithCommas(v / ex, 2))}</td>
+
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>{pos(mt?.grosswt, (v) => NumberWithCommas(v, 3))}</td>
+                        <td style={tb}>{NumberWithCommas(mt?.metal?.Weight + mt?.finding?.Wt  , 3)}</td>
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>{NumberWithCommas((mt?.metal?.Amount + mt?.finding?.Amount) / ex, 2)}</td>
+
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>{pos(mt?.colorstone?.Pcs, (v) => NumberWithCommas(v, 0))}</td>
+                        <td style={tb}>{pos(mt?.colorstone?.Wt, (v) => NumberWithCommas(v, 3))}</td>
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>{pos(mt?.colorstone?.Amount, (v) => NumberWithCommas(v / ex, 2))}</td>
+
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>
+                            {pos(mt?.total_Making_Amount + mt?.totalMiscAmount + mt?.diamonds?.SettingAmount + mt?.colorstone?.SettingAmount,
+                                () => NumberWithCommas((mt?.total_Making_Amount + mt?.diamonds?.SettingAmount + mt?.colorstone?.SettingAmount) / ex, 2))}
+                        </td>
+
+                        <td style={g}>{NB}</td>
+                        <td style={tb}>{pos(mt?.total_otherCharge_Diamond_Handling, (v) => NumberWithCommas(v / ex, 2))}</td>
+
+                        <td style={tb}>{pos(mt?.total_amount, (v) => NumberWithCommas(v / ex, 2))}</td>
+                    </tr>
+
+                    {/* taxes */}
+                    {[
+                        ...(mt?.total_discount_amount > 0 ? [["Total Discount", NumberWithCommas(mt?.total_discount_amount / ex, 2)]] : []),
+                        ...(data?.allTaxes || []).map((t) => [`${t?.name} @ ${t?.per}`, NumberWithCommas(+t?.amount, 2)]),
+                        ...(headerData?.AddLess !== 0 ? [[headerData?.AddLess > 0 ? "Add" : "Less", NumberWithCommas(headerData?.AddLess / ex, 2)]] : []),
+                    ].map((r, k) => (
+                        <tr key={`t${k}`}>
+                            <td colSpan={N - 4} style={{ borderLeft: B }}>{NB}</td>
+                            <td colSpan={3} style={R}>{r[0]}</td>
+                            <td style={{ ...R, borderRight: B }}>{r[1]}</td>
+                        </tr>
+                    ))}
+                    <tr>
+                        <td colSpan={N - 4} style={{ borderLeft: B, borderBottom: B }}>{NB}</td>
+                        <td colSpan={3} style={{ ...R, ...BD, borderBottom: B }}>Grand Total</td>
+                        <td style={{ ...R, ...BD, borderRight: B, borderBottom: B }}>{NumberWithCommas(grand, 2)}</td>
+                    </tr>
+                </tbody>
+            </table>
+        );
+    };
+
     return (
         <>
             {loader ? (
@@ -166,6 +423,11 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     <div className={`d-flex justify-content-end align-items-center  w-100`}>
                                         <div className={`form-check ${style?.font_14}`}>
                                             <input type="button" className={`btn_white blue mt-0`} value="Print" onClick={(e) => handlePrint(e)} />
+                                        </div>
+                                        <div className="ps-2">
+                                            <button type="button" className={`btn btn-success px-3 py-1 ${style?.font_14}`} onClick={handleExcelExport}>
+                                                Excel
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -271,12 +533,12 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
                                             const mergedMetals = mergeMetals(e?.metal);
                                             const mergedFindings = mergeFindings(e?.finding);
-                                         
+
                                             const { findings: finalFindings, metals: finalMetals } =
                                                 mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
-                                                const totalMetals = finalMetals?.length || 0;
-                                                const totalFindings = finalFindings?.length || 0;
-                                            
+                                            const totalMetals = finalMetals?.length || 0;
+                                            const totalFindings = finalFindings?.length || 0;
+
                                             return <tr key={i}>
                                                 <td className=''>
                                                     <div className='border-top'>
@@ -350,7 +612,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                         const isAbsoluteLast = (totalFindings === 0) && (ind === totalMetals - 1);
 
                                                                         return (
-                                                                            <div key={ind} className={`d-flex  ${finalFindings?.length ==0 && ind == finalMetals?.length - 1 ? "h-100" : ""} ${e?.JobRemark === "" ? " " : "border-bottom"}`}>
+                                                                            <div key={ind} className={`d-flex  ${finalFindings?.length == 0 && ind == finalMetals?.length - 1 ? "h-100" : ""} ${e?.JobRemark === "" ? " " : "border-bottom"}`}>
 
                                                                                 {/* Col 1 */}
                                                                                 <div className={`border-end ${style?.w_20}`}>
@@ -374,7 +636,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                                 <div className={`border-end ${style?.w_20}`}>
                                                                                     <div className={`d-flex flex-column justify-content-between ${isAbsoluteLast ? "h-100" : ""}`}>
                                                                                         <div>
-                                                                                            <p className="text-end">{finalMetals?.length === 1 ? NumberWithCommas(e?.NetWt + e?.LossWt, 3) : NumberWithCommas(ele?.Weight, 3)}</p>
+                                                                                            <p className="text-end">{ele?.IsPrimaryMetal === 1 ? NumberWithCommas(ele?.Weight , 3) : NumberWithCommas(ele?.Weight, 3)}</p>
                                                                                         </div>
                                                                                     </div>
                                                                                 </div>
@@ -617,7 +879,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                         </div>
                                                                         <div className={`border-end ${style?.w_20}`}>
                                                                             <div className="d-flex flex-column justify-content-between h-100">
-                                                                                <p className={`fw-semibold text-end`}> {NumberWithCommas((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt), 3)}</p>
+                                                                                <p className={`fw-semibold text-end`}> {NumberWithCommas((e?.totals?.metal?.Weight + e?.totals?.finding?.Wt  ), 3)}</p>
                                                                             </div>
                                                                         </div>
                                                                         <div className={`border-end ${style?.w_20}`}>
@@ -821,7 +1083,7 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                                                 </div>
                                                                 <div className={`border-end ${style?.w_20} d-flex align-items-center justify-content-end`}>
                                                                     {/* <p className='  fw-semibold text-end min_height_13'>{total?.netWt > 0 && NumberWithCommas(total?.netWt, 3)}</p> */}
-                                                                    <p className='  fw-semibold text-end min_height_13'>{NumberWithCommas(data?.mainTotal?.metal?.Weight + data?.mainTotal?.finding?.Wt, 3)}</p>
+                                                                    <p className='  fw-semibold text-end min_height_13'>{NumberWithCommas(data?.mainTotal?.metal?.Weight + data?.mainTotal?.finding?.Wt , 3)}</p>
                                                                 </div>
                                                                 <div className={`border-end ${style?.w_20}`}>
                                                                     <p className='  fw-semibold text-end min_height_13'></p>
@@ -906,6 +1168,17 @@ const PackingList4 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                         </tr>
                                     </tbody>
                                 </table>
+                                <div className="d-none">
+  <ReactHTMLTableToExcel
+    id="packinglist4-xls-button"
+    className="d-none"
+    table="packinglist4-table-to-xls"
+    filename={`PackingList4_${headerData?.InvoiceNo}_${Date.now()}`}
+    sheet="tablexls"
+    buttonText="Download as XLS"
+  />
+  {renderExcelTable()}
+</div>
                             </div>
                         </>
                     ) : (

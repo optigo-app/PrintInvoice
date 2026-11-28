@@ -15,6 +15,13 @@ import {
 } from "../../GlobalFunctions";
 import { cloneDeep } from "lodash";
 import { numberToWords } from "number-to-words";
+import ReactHTMLTableToExcel from "react-html-table-to-excel";
+
+const NB = "\u00A0";
+const Stack = ({ lines, field }) =>
+  lines.length === 0 ? NB : lines.map((l, k) => (
+    <div key={k}>{l[field] === undefined || l[field] === null || l[field] === "" ? NB : l[field]}</div>
+  ));
 
 const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const toWords = new ToWords();
@@ -45,7 +52,10 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const handleImageErrors = () => {
     setIsImageWorking(false);
   };
-
+  const handleExcelExport = () => {
+    const btn = document.getElementById("detailprint7-xls-button");
+    if (btn) btn.click();
+  };
   console.log("sortingflag", sortingflag);
   async function loadData(data) {
     try {
@@ -58,9 +68,9 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         data?.BillPrint_Json2
       );
 
-      if(sortingflag){
+      if (sortingflag) {
         datas?.resultArray?.sort((a, b) => a.SrNo - b.SrNo);
-      }else{
+      } else {
         datas?.resultArray?.sort((a, b) => b.SrNo - a.SrNo);
       }
 
@@ -138,7 +148,7 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
       blankArr?.forEach((e) => {
         let obj = { ...e };
         let netwtwithloss = e?.netwt + e?.LossWt;
-       
+
         obj.netwtwithloss = netwtwithloss;
         cateWise2.push(obj);
       });
@@ -188,7 +198,7 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
           obj.cg_tunch = e?.Tunch;
           // obj.cg_finewt = (e?.NetWt * e?.Tunch) / 100;
           obj.cg_finewt = e?.PureNetWt;
-          console.log("TCL: loadData ->e?.fineWtss ",e?.fineWtss )
+          console.log("TCL: loadData ->e?.fineWtss ", e?.fineWtss)
           obj.cat_count = 1;
           cgwise.push(obj);
         } else {
@@ -201,8 +211,8 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
           cgwise[findIndex].cg_wastage += e?.Wastage;
           cgwise[findIndex].cat_count += 1;
           // cgwise[findIndex].cg_finewt += (e?.NetWt * e?.Tunch) / 100;
-          
-          console.log("TCL: loadData ->e?.fineWtss ",e?.PureNetWt )
+
+          console.log("TCL: loadData ->e?.fineWtss ", e?.PureNetWt)
           cgwise[findIndex].cg_finewt += e?.PureNetWt;
         }
       });
@@ -572,12 +582,273 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   }
 
 
-  if(sortingflag){
+  if (sortingflag) {
     result?.resultArray?.sort((a, b) => a.SrNo - b.SrNo);
-  }else{
+  } else {
     result?.resultArray?.sort((a, b) => b.SrNo - a.SrNo);
   }
 
+
+  const renderExcelTable = () => {
+    const B = "1px solid #000";
+    const bgH = { backgroundColor: "#E8E8E8" };
+    const bgT = { backgroundColor: "#F5F5F5" };
+    const cB = { border: B, verticalAlign: "top" };
+    const R = { textAlign: "right" };
+    const C = { textAlign: "center" };
+    const W = { wordBreak: "break-word", overflowWrap: "break-word" };
+    const BD = { fontWeight: "bold" };
+    const th = { ...cB, ...bgH, ...C, ...BD };
+    const tb = { ...cB, ...bgT, ...R, ...BD };
+    const N = 13; // Sr, Design, KT, Gross, Net, Wastage, Stone(5), Other, Fine
+    const h = result?.header;
+    const mt = result?.mainTotal;
+    const ex = h?.CurrencyExchRate;
+    const half = Math.floor(N / 2);
+
+    const clean = (a) => a.filter((x) => x !== undefined && x !== null && String(x).trim() !== "");
+    const billL = clean([h?.lblBillTo, h?.customerfirmname, h?.customerAddress1, h?.customerAddress2,
+    `${h?.customercity1 || ""} ${h?.customerpincode || ""}`, h?.customeremail1, h?.vat_cst_pan,
+    `${h?.Cust_CST_STATE} - ${h?.Cust_CST_STATE_No}`]);
+    const shipL = clean(["Ship To,", h?.customerfirmname, ...(h?.address || [])]);
+    const rightL = [
+      { l: "INVOICE NO : ", v: h?.InvoiceNo }, { l: "DATE : ", v: h?.EntryDate },
+      ...(h?.HSN_No ? [{ l: "HSN : ", v: h?.HSN_No }] : []),
+      { l: "Delivery Mode : ", v: h?.Delivery_Mode },
+      { l: "Sales Person : ", v: h?.SalPerName?.split(" ")[0] },
+    ];
+    const cr = Math.max(billL.length, shipL.length, rightL.length);
+
+    const grandTotal =
+      mt?.total_amount / ex + result?.allTaxesTotal + h?.FreightCharges / ex + h?.AddLess / ex;
+
+    return (
+      <table id="detailprint7-table-to-xls" style={{ borderCollapse: "collapse" }}>
+        <tbody>
+          {h?.PrintHeadLabel !== "" && (
+            <tr><td colSpan={N} style={{ ...BD, fontSize: "16px", ...bgH }}>{h?.PrintHeadLabel}</td></tr>
+          )}
+          <tr>
+            <td colSpan={N - 3} style={BD}>{h?.CompanyFullName}</td>
+            <td colSpan={3} rowSpan={6} style={{ textAlign: "right", verticalAlign: "top" }} width={150} height={100}>
+              {isImageWorking && h?.PrintLogo !== "" && <img src={h?.PrintLogo} alt="" onError={handleImageErrors} width={117} height={75} />}
+            </td>
+          </tr>
+          <tr><td colSpan={N - 3}>{h?.CompanyAddress} {h?.CompanyAddress2}</td></tr>
+          <tr><td colSpan={N - 3}>{h?.CompanyCity}-{h?.CompanyPinCode},{h?.CompanyState}({h?.CompanyCountry})</td></tr>
+          <tr><td colSpan={N - 3}>T {h?.CompanyTellNo} | TOLL FREE {h?.CompanyTollFreeNo} | TOLL FREE {h?.CompanyTollFreeNo}</td></tr>
+          <tr><td colSpan={N - 3}>{h?.CompanyEmail} | {h?.CompanyWebsite}</td></tr>
+          <tr><td colSpan={N - 3}>{h?.Company_VAT_GST_No} | {h?.Company_CST_STATE} - {h?.Company_CST_STATE_No} | PAN-{h?.Pannumber}</td></tr>
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {Array.from({ length: cr }).map((_, k) => {
+            const t = k === 0 ? { borderTop: B } : {};
+            const b = k === cr - 1 ? { borderBottom: B } : {};
+            return (
+              <tr key={`c${k}`}>
+                <td colSpan={5} style={{ borderLeft: B, borderRight: B, ...t, ...b, ...W, ...(k === 1 ? BD : {}) }}>{billL[k] ?? NB}</td>
+                <td colSpan={4} style={{ borderRight: B, ...t, ...b, ...W, ...(k === 1 ? BD : {}) }}>{shipL[k] ?? NB}</td>
+                <td colSpan={N - 9} style={{ borderRight: B, ...t, ...b }}>{rightL[k] ? <><b>{rightL[k].l}</b>{rightL[k].v}</> : NB}</td>
+              </tr>
+            );
+          })}
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {/* head */}
+          <tr>
+            <th rowSpan={2} style={th}>SR#</th>
+            <th rowSpan={2} width={150} style={th}>DESIGN DESCRIPTION</th>
+            <th rowSpan={2} style={th}>KT/COL</th>
+            <th rowSpan={2} style={th}>GROSS</th>
+            <th rowSpan={2} style={th}>NET</th>
+            <th rowSpan={2} style={th}>WASTAGE</th>
+            <th colSpan={5} style={th}>STONE DESCRIPTION</th>
+            <th rowSpan={2} style={th}>OTHER CHARGES</th>
+            <th rowSpan={2} style={th}>FINE</th>
+          </tr>
+          <tr>
+            {["MIS TYPE", "PCS", "WT", "RATE", "AMOUNT"].map((x) => <th key={x} style={th}>{x}</th>)}
+          </tr>
+
+          {/* rows */}
+          {result?.resultArray?.map((e, i) => {
+            const mM = mergeMetals(e?.metal);
+            const mF = mergeFindings(e?.finding);
+            const { findings: fF, metals: fM } = mergeFindingsIntoPrimaryMetal(mF, mM);
+
+            const st = [];
+            fM?.forEach((el) => st.push({ t: el?.ShapeName, p: el?.Pcs, w: el?.Weight?.toFixed(3), r: "", a: "" }));
+            fF?.forEach((el) => st.push({ t: `${el?.ShapeName} (${el?.FindingTypename})`, p: el?.Pcs, w: el?.Weight?.toFixed(3), r: "", a: "" }));
+            e?.diamonds?.forEach((el) => st.push({
+              t: `${el?.IsSolGem === 1 ? "S:" : ""}${el?.ShapeName}`, p: el?.Pcs, w: el?.Wt?.toFixed(3),
+              r: formatAmount(el?.Rate), a: formatAmount(el?.Amount / ex),
+            }));
+            e?.colorstone?.forEach((el) => st.push({
+              t: `${el?.IsSolGem === 1 ? "G:" : ""}${el?.ShapeName}`, p: el?.Pcs, w: el?.Wt?.toFixed(3),
+              r: formatAmount(el?.Rate), a: formatAmount(el?.Amount / ex),
+            }));
+            e?.misc?.forEach((el) => st.push({
+              t: el?.ShapeName, p: el?.Pcs, w: el?.IsHSCOE === 0 ? el?.Wt?.toFixed(3) : el?.ServWt?.toFixed(3),
+              r: formatAmount(el?.Rate), a: formatAmount(el?.Amount / ex),
+            }));
+
+            return (
+              <tr key={i}>
+                <td style={{ ...cB, ...C }}>{i + 1}</td>
+                <td style={{ ...cB, ...W }}>
+                  <div>{e?.designno} &nbsp;&nbsp; {e?.SrJobno}</div>
+                  {imgFlag && e?.DesignImage ? <div style={C}><img src={e?.DesignImage} alt="" width="80" height="80" onError={(ev) => handleImageError(ev)} /></div> : null}
+                  <div style={C}>{e?.HUID === "" ? "" : `HUID - ${e?.HUID}`}</div>
+                </td>
+                <td style={{ ...cB, ...W }}>{e?.MetalPurity}/{e?.MetalColor}</td>
+                <td style={{ ...cB, ...R }}>{e?.grosswt?.toFixed(3)}</td>
+                <td style={{ ...cB, ...R }}>{(e?.NetWt + e?.LossWt - e?.totals?.metal?.WithOutPrimaryMetal)?.toFixed(3)}</td>
+                <td style={{ ...cB, ...R }}>{e?.Wastage?.toFixed(3)}</td>
+                <td style={{ ...cB, ...W }}><Stack lines={st} field="t" /></td>
+                <td style={{ ...cB, ...R }}><Stack lines={st} field="p" /></td>
+                <td style={{ ...cB, ...R }}><Stack lines={st} field="w" /></td>
+                <td style={{ ...cB, ...R }}><Stack lines={st} field="r" /></td>
+                <td style={{ ...cB, ...R }}><Stack lines={st} field="a" /></td>
+                <td style={{ ...cB, ...R }}>{formatAmount((e?.OtherCharges + e?.TotalDiamondHandling) / ex)}</td>
+                <td style={{ ...cB, ...R }}>{e?.fineWtss?.toFixed(3)}</td>
+              </tr>
+            );
+          })}
+
+          {/* all row total */}
+          <tr>
+            <td style={{ ...cB, ...bgT }}>{NB}</td>
+            <td style={{ ...cB, ...bgT }}>{NB}</td>
+            <td style={{ ...cB, ...bgT }}>{NB}</td>
+            <td style={tb}>{mt?.grosswt !== 0 && mt?.grosswt?.toFixed(3)}</td>
+            <td style={tb}>{mt?.metal?.IsPrimaryMetal?.toFixed(3)}</td>
+            <td style={{ ...cB, ...bgT }}>{NB}</td>
+            <td colSpan={4} style={{ ...cB, ...bgT }}>{NB}</td>
+            <td style={tb}>{mt?.total_diamond_colorstone_misc_amount !== 0 && formatAmount(mt?.total_diamond_colorstone_misc_amount / ex)}</td>
+            <td style={tb}>{otherAMountTotal !== 0 && formatAmount(otherAMountTotal / ex)}</td>
+            <td style={tb}>{fineWtTotal === 0 ? 0 : fineWtTotal?.toFixed(3)}</td>
+          </tr>
+
+          {/* table total / freight / taxes / rounding / grand total */}
+          {[
+            ["", mt?.total_amount !== 0 && formatAmount(mt?.total_amount / ex)],
+            [`${h?.ModeOfDel} :`, formatAmount(h?.FreightCharges / ex)],
+            ...(result?.allTaxes || []).map((t) => [`${t?.name} @ ${t?.per}`, formatAmount(t?.amount)]),
+            ["Sales Rounded Off", formatAmount(h?.AddLess / ex)],
+          ].map((r, k) => (
+            <tr key={`t${k}`}>
+              <td colSpan={N - 4} style={{ borderLeft: B }}>{NB}</td>
+              <td colSpan={3} style={R}>{r[0] || NB}</td>
+              <td style={{ ...R, borderRight: B }}>{r[1] || NB}</td>
+            </tr>
+          ))}
+          <tr>
+            <td colSpan={N - 4} style={{ borderLeft: B, borderBottom: B, ...BD }}>Total</td>
+            <td colSpan={3} style={{ borderBottom: B }}>{NB}</td>
+            <td style={{ ...R, ...BD, borderRight: B, borderBottom: B }}>
+              {result?.finalAmount + h?.FreightCharges !== 0 && formatAmount(grandTotal)}
+            </td>
+          </tr>
+          <tr>
+            <td colSpan={N} style={{ ...cB, ...BD }}>
+              {result?.finalAmount !== 0 && toWords.convert(+grandTotal?.toFixed(2))} Only
+            </td>
+          </tr>
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {/* product summary */}
+          <tr><td colSpan={N - 4} style={{ ...cB, ...bgT, ...C, ...BD }}>PRODUCT SUMMARY</td></tr>
+          <tr>
+            <th colSpan={3} style={th}>CATEGORY</th><th style={th}>PIECES</th><th style={th}>GROSS WT</th>
+            <th style={th}>NET WT</th><th style={th}>WASTAGE</th><th colSpan={2} style={th}>FINE</th>
+            <td colSpan={N - 9} style={{ border: "none" }}>{NB}</td>
+          </tr>
+          {categoryWise?.map((e, i) => (
+            <tr key={`p${i}`}>
+              <td colSpan={3} style={cB}>{e?.Categoryname}</td>
+              <td style={{ ...cB, ...R }}>{e?.cat_count}</td>
+              <td style={{ ...cB, ...R }}>{e?.cg_grosswt?.toFixed(3)}</td>
+              <td style={{ ...cB, ...R }}>{e?.cg_netwt?.toFixed(3)}</td>
+              <td style={{ ...cB, ...R }}>{e?.Wastage?.toFixed(3)}</td>
+              <td colSpan={2} style={{ ...cB, ...R }}>{e?.cg_finewt?.toFixed(3)}</td>
+            </tr>
+          ))}
+          <tr>
+            <td colSpan={3} style={{ ...cB, ...BD }}>Total</td>
+            <td style={tb}>{catcount}</td>
+            <td style={tb}>{mt?.grosswt !== 0 && mt?.grosswt?.toFixed(3)}</td>
+            <td style={tb}>{mt?.metal?.IsPrimaryMetal?.toFixed(3)}</td>
+            <td style={{ ...cB }}>{NB}</td>
+            <td colSpan={2} style={tb}>{fineWtTotal === 0 ? 0 : fineWtTotal?.toFixed(3)}</td>
+          </tr>
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {/* diamond / misc summary */}
+          <tr><td colSpan={N - 4} style={{ ...cB, ...bgT, ...C, ...BD }}>DIAMOND / MISC SUMMARY</td></tr>
+          <tr>
+            <th colSpan={3} style={th}>TYPE</th><th style={th}>PIECES</th><th style={th}>RATE</th>
+            <th colSpan={2} style={th}>WT</th><th colSpan={2} style={th}>AMOUNT</th>
+          </tr>
+          {miscWise?.map((e, i) => (
+            <tr key={`m${i}`}>
+              <td colSpan={3} style={cB}>
+                {e?.MasterManagement_DiamondStoneTypeid === 1
+                  ? e?.IsSolGem === 1 ? "S:" : "D:"
+                  : e?.MasterManagement_DiamondStoneTypeid === 2
+                    ? e?.IsSolGem === 1 ? "G:" : "C:"
+                    : ""}{" "}{e?.ShapeName}
+              </td>
+              <td style={{ ...cB, ...R }}>{e?.pcPcs}</td>
+              <td style={{ ...cB, ...R }}>{e?.Rate?.toFixed(2)}</td>
+              <td colSpan={2} style={{ ...cB, ...R }}>
+                {e?.MasterManagement_DiamondStoneTypeid === 2 || e?.MasterManagement_DiamondStoneTypeid === 1
+                  ? `${e?.wtWeight?.toFixed(3)} Ctw` : `${e?.wtWeight?.toFixed(3)} gm`}
+              </td>
+              <td colSpan={2} style={{ ...cB, ...R }}>{formatAmount(e?.AmtAmount)}</td>
+            </tr>
+          ))}
+          {otherAMountTotal !== 0 && (
+            <tr>
+              <td colSpan={3} style={cB}>Other Charges</td>
+              <td style={cB}>{NB}</td><td style={cB}>{NB}</td><td colSpan={2} style={cB}>{NB}</td>
+              <td colSpan={2} style={{ ...cB, ...R }}>{formatAmount(otherAMountTotal / ex)}</td>
+            </tr>
+          )}
+          <tr>
+            <td colSpan={3} style={{ ...cB, ...BD }}>Total</td>
+            <td style={tb}>{miscWise_total?.pcPcs}</td>
+            <td style={cB}>{NB}</td>
+            <td colSpan={2} style={tb}>
+              {miscWise_total?.wtWeight_Ctw !== 0 && `${miscWise_total?.wtWeight_Ctw?.toFixed(3)} Ctw `}
+              {miscWise_total?.wtWeight_gm !== 0 && `${miscWise_total?.wtWeight_gm?.toFixed(3)} Gm`}
+            </td>
+            <td colSpan={2} style={tb}>{formatAmount(miscWise_total?.AmtAmount + otherAMountTotal / ex)}</td>
+          </tr>
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {/* footer */}
+          <tr><td colSpan={N} style={{ ...cB, ...W }} dangerouslySetInnerHTML={{ __html: h?.Declaration || NB }} /></tr>
+          <tr>
+            <td colSpan={N} style={{ ...cB, ...W }}>
+              <b>REMARKS</b> : <span dangerouslySetInnerHTML={{ __html: h?.PrintRemark }} />
+            </td>
+          </tr>
+          {["Bank Detail", `Bank Name: ${h?.bankname}`, `Branch: ${h?.bankaddress}`, `Account Name: ${h?.accountname}`,
+            `Account No. : ${h?.accountnumber}`, `RTGS/NEFT IFSC: ${h?.rtgs_neft_ifsc}`, "Enquiry No. (E & OE)"].map((x, k) => (
+              <tr key={`b${k}`}><td colSpan={N} style={{ ...cB, ...(k === 0 ? BD : {}) }}>{x}</td></tr>
+            ))}
+          <tr>
+            <td colSpan={half} height={60} style={{ ...cB, verticalAlign: "bottom", ...C }}>
+              Signature<br /><b>{h?.customerfirmname}</b>
+            </td>
+            <td colSpan={N - half} style={{ ...cB, verticalAlign: "bottom", ...C }}>
+              Signature<br /><b>{h?.CompanyFullName}</b>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    );
+  };
 
 
 
@@ -619,7 +890,10 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     onClick={(e) => handlePrint(e)}
                   >
                     Print
-                  </button>
+                   
+                  </button> <button type="button" className="btn btn-success px-3 py-1 ms-2" onClick={handleExcelExport}>
+                      Excel
+                    </button>
                 </div>
                 {/* table header */}
                 <div>
@@ -749,7 +1023,7 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     {result?.header?.HSN_No && (
                       <div className="fsgdp7 lhdp7 d-flex justify-content-between">
                         <span className="w-50 fw-bold">
-                         HSN
+                          HSN
                         </span>
                         <span className="w-50 d-flex justify-content-start">
                           {result?.header?.HSN_No}
@@ -827,11 +1101,11 @@ const DetailPrint7 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                   <div className="tbodydp7">
                     {result?.resultArray?.map((e, i) => {
 
-const mergedMetals = mergeMetals(e?.metal);
-const mergedFindings = mergeFindings(e?.finding);
+                      const mergedMetals = mergeMetals(e?.metal);
+                      const mergedFindings = mergeFindings(e?.finding);
 
-const { findings: finalFindings, metals: finalMetals } =
-  mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+                      const { findings: finalFindings, metals: finalMetals } =
+                        mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
 
                       return (
                         <div
@@ -885,93 +1159,93 @@ const { findings: finalFindings, metals: finalMetals } =
                               {finalMetals?.length > 0 &&
                                 finalMetals?.map((el, ind) => {
                                   return (
-                                     
-                                      <React.Fragment key={ind}>
+
+                                    <React.Fragment key={ind}>
+                                      <div
+                                        className="d-flex brtdp7"
+                                        key={ind}
+                                      >
                                         <div
-                                          className="d-flex brtdp7"
-                                          key={ind}
+                                          className="w_subcoldp7 dp7cen1 brdp7"
+                                          style={{ width: "20%" }}
                                         >
-                                          <div
-                                            className="w_subcoldp7 dp7cen1 brdp7"
-                                            style={{ width: "20%" }}
-                                          >
-                                            {el?.ShapeName}
-                                          </div>
-                                          <div
-                                            className="w_subcoldp7 dp7cen2 brdp7"
-                                            style={{ width: "10%" }}
-                                          >
-                                            {/* {el?.dcm_pcs} */}
-                                            {el?.Pcs}
-                                          </div>
-                                          <div className="w_subcoldp7 dp7cen2 brdp7">
-                                            {el?.Weight?.toFixed(3)}
-                                            {/* {el?.ShapeName ===
+                                          {el?.ShapeName}
+                                        </div>
+                                        <div
+                                          className="w_subcoldp7 dp7cen2 brdp7"
+                                          style={{ width: "10%" }}
+                                        >
+                                          {/* {el?.dcm_pcs} */}
+                                          {el?.Pcs}
+                                        </div>
+                                        <div className="w_subcoldp7 dp7cen2 brdp7">
+                                          {el?.Weight?.toFixed(3)}
+                                          {/* {el?.ShapeName ===
                                         "Certification_NM award"
                                           ? e?.certificateWtDia?.toFixed(3)
                                           : el?.dcm_wt?.toFixed(3)} */}
-                                          </div>
-                                          <div className="w_subcoldp7 dp7cen2 brdp7">
-                                            {/* {formatAmount(el?.Rate)} */}
-                                            {/* {el?.ShapeName === "Certification_NM award" ? (formatAmount(((el?.dcm_amt)/(e?.certificateWtDia === 0 ? 1 : e?.certificateWtDia))))
-                                          : (formatAmount((el?.dcm_amt)/(el?.dcm_wt)))} */}
-                                          </div>
-                                          <div
-                                            className="w_subcoldp7 dp7cen2"
-                                            style={{ width: "30%" }}
-                                          >
-                                            {/* {el?.dcm_amt?.toFixed(2)} */}
-                                            {/* {formatAmount(el?.Amount)} */}
-                                          </div>
                                         </div>
-                                      </React.Fragment>
-                                     
+                                        <div className="w_subcoldp7 dp7cen2 brdp7">
+                                          {/* {formatAmount(el?.Rate)} */}
+                                          {/* {el?.ShapeName === "Certification_NM award" ? (formatAmount(((el?.dcm_amt)/(e?.certificateWtDia === 0 ? 1 : e?.certificateWtDia))))
+                                          : (formatAmount((el?.dcm_amt)/(el?.dcm_wt)))} */}
+                                        </div>
+                                        <div
+                                          className="w_subcoldp7 dp7cen2"
+                                          style={{ width: "30%" }}
+                                        >
+                                          {/* {el?.dcm_amt?.toFixed(2)} */}
+                                          {/* {formatAmount(el?.Amount)} */}
+                                        </div>
+                                      </div>
+                                    </React.Fragment>
+
                                   );
                                 })}
-                                 {finalFindings?.length > 0 &&
+                              {finalFindings?.length > 0 &&
                                 finalFindings?.map((el, ind) => {
                                   return (
-                                     
-                                      <React.Fragment key={ind}>
+
+                                    <React.Fragment key={ind}>
+                                      <div
+                                        className="d-flex brtdp7"
+                                        key={ind}
+                                      >
                                         <div
-                                          className="d-flex brtdp7"
-                                          key={ind}
+                                          className="w_subcoldp7 dp7cen1 brdp7"
+                                          style={{ width: "20%" }}
                                         >
-                                          <div
-                                            className="w_subcoldp7 dp7cen1 brdp7"
-                                            style={{ width: "20%" }}
-                                          >
-                                            {el?.ShapeName} ({el?.FindingTypename})
-                                          </div>
-                                          <div
-                                            className="w_subcoldp7 dp7cen2 brdp7"
-                                            style={{ width: "10%" }}
-                                          >
-                                            {/* {el?.dcm_pcs} */}
-                                            {el?.Pcs}
-                                          </div>
-                                          <div className="w_subcoldp7 dp7cen2 brdp7">
-                                            {el?.Weight?.toFixed(3)}
-                                            {/* {el?.ShapeName ===
+                                          {el?.ShapeName} ({el?.FindingTypename})
+                                        </div>
+                                        <div
+                                          className="w_subcoldp7 dp7cen2 brdp7"
+                                          style={{ width: "10%" }}
+                                        >
+                                          {/* {el?.dcm_pcs} */}
+                                          {el?.Pcs}
+                                        </div>
+                                        <div className="w_subcoldp7 dp7cen2 brdp7">
+                                          {el?.Weight?.toFixed(3)}
+                                          {/* {el?.ShapeName ===
                                         "Certification_NM award"
                                           ? e?.certificateWtDia?.toFixed(3)
                                           : el?.dcm_wt?.toFixed(3)} */}
-                                          </div>
-                                          <div className="w_subcoldp7 dp7cen2 brdp7">
-                                            {/* {formatAmount(el?.Rate)} */}
-                                            {/* {el?.ShapeName === "Certification_NM award" ? (formatAmount(((el?.dcm_amt)/(e?.certificateWtDia === 0 ? 1 : e?.certificateWtDia))))
-                                          : (formatAmount((el?.dcm_amt)/(el?.dcm_wt)))} */}
-                                          </div>
-                                          <div
-                                            className="w_subcoldp7 dp7cen2"
-                                            style={{ width: "30%" }}
-                                          >
-                                            {/* {el?.dcm_amt?.toFixed(2)} */}
-                                            {/* {formatAmount(el?.Amount)} */}
-                                          </div>
                                         </div>
-                                      </React.Fragment>
-                                     
+                                        <div className="w_subcoldp7 dp7cen2 brdp7">
+                                          {/* {formatAmount(el?.Rate)} */}
+                                          {/* {el?.ShapeName === "Certification_NM award" ? (formatAmount(((el?.dcm_amt)/(e?.certificateWtDia === 0 ? 1 : e?.certificateWtDia))))
+                                          : (formatAmount((el?.dcm_amt)/(el?.dcm_wt)))} */}
+                                        </div>
+                                        <div
+                                          className="w_subcoldp7 dp7cen2"
+                                          style={{ width: "30%" }}
+                                        >
+                                          {/* {el?.dcm_amt?.toFixed(2)} */}
+                                          {/* {formatAmount(el?.Amount)} */}
+                                        </div>
+                                      </div>
+                                    </React.Fragment>
+
                                   );
                                 })}
                               {e?.diamonds?.length > 0 &&
@@ -1552,6 +1826,17 @@ const { findings: finalFindings, metals: finalMetals } =
                     </div>
                   </div>
                 </div>
+              </div>
+              <div className="d-none">
+                <ReactHTMLTableToExcel
+                  id="detailprint7-xls-button"
+                  className="d-none"
+                  table="detailprint7-table-to-xls"
+                  filename={`DetailPrint7_${result?.header?.InvoiceNo}_${Date.now()}`}
+                  sheet="tablexls"
+                  buttonText="Download as XLS"
+                />
+                {renderExcelTable()}
               </div>
             </>
           ) : (

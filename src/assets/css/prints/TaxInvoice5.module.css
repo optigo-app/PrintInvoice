@@ -79,6 +79,30 @@
 .declti *{
   line-height: 130%;
 }
+
+/* force outer table to stay at page width */
+.taxinvoice5 > table {
+  table-layout: fixed;
+  width: 100%;
+  max-width: 100%;
+}
+.taxinvoice5 > table td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* allow long text to wrap (must beat `.taxinvoice5 *`) */
+.taxinvoice5 .wrap_text,
+.taxinvoice5 .wrap_text * {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+
+/* let flex children shrink */
+.taxinvoice5 .d-flex > div {
+  min-width: 0;
+}
 @media print{
   .print_sec_sum4{
     display: none !important;

@@ -20,7 +20,7 @@ function BagPrint2A({ queries, headers }) {
   const location = useLocation();
   const queryParams = queryString.parse(location.search);
   const resultString = GetUniquejob(queryParams?.str_srjobno);
-  const chunkSize11 = 9;
+  const chunkSize11 = 12;
   const imgUrls = [];
   useEffect(() => {
     if (Object.keys(queryParams)?.length !== 0) {
@@ -444,10 +444,39 @@ console.log("TCL: functionBagPrint2A -> e",e )
                                   </div>
                                 </div>
                               </div>
-                              <div className="qrcodepart">
-                              <QRCodeGenerator
+                              <div className="qrcodepart" style={{display:"flex"}} >
+                               <div style={{borderRight:"1px solid #000"}}> 
+                               <QRCodeGenerator
                                           text={e?.data?.rd.Designcode}
                                         />
+                               </div>
+
+                                 <div style={{ lineHeight: "11px",padding:"2px" }}>
+                                    <span className="fw-bold fonts2A">
+                                      REMARKS :
+                                    </span>
+                                    <span style={{ color: "red" }}>
+                                    {(
+  `${checkInstruction(e?.data?.rd?.officeuse) ?? ""} ${
+    e?.data?.rd?.ProductInstruction?.length > 0
+      ? (checkInstruction(e?.data?.rd?.ProductInstruction) ?? "")
+      : (checkInstruction(e?.data?.rd?.QuoteRemark) ?? "")
+  }`.trim().length > 200
+    ? `${`${checkInstruction(e?.data?.rd?.officeuse) ?? ""} ${
+        e?.data?.rd?.ProductInstruction?.length > 0
+          ? (checkInstruction(e?.data?.rd?.ProductInstruction) ?? "")
+          : (checkInstruction(e?.data?.rd?.QuoteRemark) ?? "")
+      }`
+        .trim()
+        .slice(0, 200)}...`
+    : `${checkInstruction(e?.data?.rd?.officeuse) ?? ""} ${
+        e?.data?.rd?.ProductInstruction?.length > 0
+          ? (checkInstruction(e?.data?.rd?.ProductInstruction) ?? "")
+          : (checkInstruction(e?.data?.rd?.QuoteRemark) ?? "")
+      }`.trim()
+)}
+                                    </span>
+                                  </div>
 
                               </div>
                               <div
@@ -752,26 +781,7 @@ console.log("TCL: functionBagPrint2A -> e",e )
                                       )}
                                     </div>
                                   </div>
-                                  <div style={{ lineHeight: "15px" }}>
-                                    <span className="fw-bold fonts2A">
-                                      INSTRUCTION :
-                                    </span>
-                                    <span style={{ color: "red" }}>
-                                      {" " +
-                                        checkInstruction(
-                                          e?.data?.rd?.officeuse
-                                        ) +
-                                        " " +
-                                        (e?.data?.rd?.ProductInstruction
-                                          ?.length > 0
-                                          ? checkInstruction(
-                                            e?.data?.rd?.ProductInstruction
-                                          )
-                                          : checkInstruction(
-                                            e?.data?.rd?.QuoteRemark
-                                          ))}
-                                    </span>
-                                  </div>
+                                  
                                 </div>
                                 <div
                                   className="barcodeSetPrint2A"
@@ -935,10 +945,37 @@ console.log("TCL: functionBagPrint2A -> e",e )
                               </div>
                             </div>
                           </div>
-                          <div className="qrcodepart">
-                              <QRCodeGenerator
+                          <div className="qrcodepart" style={{display:"flex"}}>
+                             <div style={{borderRight:"1px solid #000"}}>
+                             <QRCodeGenerator
                                           text={e?.data?.rd.Designcode}
                                         />
+                             </div>
+
+<div style={{ lineHeight: "11px",padding:"2px" }}>
+                                <span className="fw-bold fonts2A">REMARKS :</span>
+                                <span style={{ color: "red" }}>
+                                {(
+  `${checkInstruction(e?.data?.rd?.officeuse) ?? ""} ${
+    e?.data?.rd?.ProductInstruction?.length > 0
+      ? (checkInstruction(e?.data?.rd?.ProductInstruction) ?? "")
+      : (checkInstruction(e?.data?.rd?.QuoteRemark) ?? "")
+  }`.trim().length > 200
+    ? `${`${checkInstruction(e?.data?.rd?.officeuse) ?? ""} ${
+        e?.data?.rd?.ProductInstruction?.length > 0
+          ? (checkInstruction(e?.data?.rd?.ProductInstruction) ?? "")
+          : (checkInstruction(e?.data?.rd?.QuoteRemark) ?? "")
+      }`
+        .trim()
+        .slice(0, 200)}...`
+    : `${checkInstruction(e?.data?.rd?.officeuse) ?? ""} ${
+        e?.data?.rd?.ProductInstruction?.length > 0
+          ? (checkInstruction(e?.data?.rd?.ProductInstruction) ?? "")
+          : (checkInstruction(e?.data?.rd?.QuoteRemark) ?? "")
+      }`.trim()
+)}
+                                </span>
+                              </div>
 
                               </div>
                           <div className="print2AtableBarcode">
@@ -1052,9 +1089,9 @@ console.log("TCL: functionBagPrint2A -> e",e )
                                     </div>
                                   </div>
                                 </div>
-                                {Array.from({ length: 10 }, (_, iad) => {
+                                {Array.from({ length: 11 }, (_, iad) => {
                                   return (
-                                    <div className="print2AMidBody" key={iad}>
+                                    <div className="print2AMidBody" key={iad} style={{ borderBottom: iad === 10 ? "none" : "1px solid black" }}>
                                       <div className="print2ARM RMW2A">
                                         {e.Shapename ?? ""}
                                       </div>
@@ -1096,20 +1133,7 @@ console.log("TCL: functionBagPrint2A -> e",e )
                                   );
                                 })}
                               </div>
-                              <div style={{ lineHeight: "15px" }}>
-                                <span className="fw-bold fonts2A">INSTRUCTION :</span>
-                                <span style={{ color: "red" }}>
-                                  {checkInstruction(e?.data?.rd?.officeuse) +
-                                    " " +
-                                    (e?.data?.rd?.ProductInstruction?.length > 0
-                                      ? checkInstruction(
-                                        e?.data?.rd?.ProductInstruction
-                                      )
-                                      : checkInstruction(
-                                        e?.data?.rd?.QuoteRemark
-                                      ))}
-                                </span>
-                              </div>
+                             
                             </div>
                             <div className="barcodeSetPrint2A">
                                 

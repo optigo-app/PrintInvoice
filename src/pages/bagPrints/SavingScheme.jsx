@@ -12,6 +12,34 @@ const formatDisplayDate = (dateStr) => {
   return `${d}/${m}/${y}`;
 };
 
+const decodeBase64 = (value) => {
+  try {
+    return value
+      ? new TextDecoder().decode(
+          Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
+        )
+      : "";
+  } catch (error) {
+    console.error("Base64 decoding failed:", error);
+    return "";
+  }
+};
+
+// "24/11/2026  1:34:11PM"
+const getPrintDateTime = () => {
+  const now = new Date();
+  const date = now.toLocaleDateString("en-GB");
+  const time = now
+    .toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+    })
+    .replace(" ", "");
+  return `${date}  ${time}`;
+};
+
 const SavingScheme = ({ queries, headers }) => {
   const [data, setData] = useState([]);
 
@@ -27,8 +55,8 @@ const SavingScheme = ({ queries, headers }) => {
             version: queries?.version,
           }),
           p: JSON.stringify({
-            GroupName: "",
-            SchemeName: queries?.schemename,
+            GroupName: decodeBase64(queries?.groupname),
+            SchemeName: decodeBase64(queries?.schemename),
             FilterStartDate: queries?.fstartdate,
             FilterEndDate: queries?.fenddate,
           }),
@@ -83,107 +111,131 @@ const SavingScheme = ({ queries, headers }) => {
     totalWire +
     totalDiscount;
 
+  const collectionRows = [
+    { label: "CASH ", value: totalCash },
+    { label: "CHEQUE ", value: totalCheque },
+    { label: "DEBIT CARD ", value: totalDebitCard },
+    { label: "CREDIT CARD ", value: totalCreditCard },
+    { label: "RTGS ", value: totalRTGS },
+    { label: "NEFT ", value: totalNEFT },
+    { label: "IMPS ", value: totalIMPS },
+    { label: "UPI ", value: totalUPI },
+    { label: "E-TRANSFER ", value: totalETransfer },
+    { label: "WIRE ", value: totalWire },
+    { label: "DISCOUNT", value: totalDiscount },
+  ];
 
-
-
-  return (
-
-    data?.length === 0 ? (
-      <Loader />
-    ) : (
-      <div className="collection-summary-container">
-        <div className="pbtn" style={{ border: "1px solid #CBCBCB", borderRadius: "4px" }}>
-
-          <input
-            type="button"
-            id="btnprint"
-            value="Print"
-            onClick={(e) => handlePrint(e)}
-            accessKey="p"
-            autoFocus
-            style={{
-              display: "inline-block",
-              borderLeft: "4px solid #5994BB",
-              cursor: "pointer",
-              padding: "5px 7px",
-
-            }}
-          />
-        </div>
-        {/* Report Header */}
-        <div className="report-header">
-          <h2>COLLECTION SUMMARY</h2>
-          <h3>
-            {queries?.fstartdate && queries?.fenddate && (
-              `${formatDisplayDate(queries.fstartdate)} TO ${formatDisplayDate(queries.fenddate)}`
-            )}
-          </h3>
-        </div>
-
-        {/* First Table: Scheme Collection Summary */}
-        <table className="report-table">
-          <thead>
-            <tr>
-              <th style={{ width: '75%' }}>SCHEME NAME</th>
-              <th style={{ width: '25%' }} className="text-right">AMOUNT</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((item, index) => (
-              <tr key={item?.SrNo ?? index}>
-                <td>{item?.SchemeName}</td>
-                <td className="text-right">{formatAmount(item?.Amount)}</td>
-              </tr>
-            ))}
-            <tr className="font-weight-bold">
-              <td>TOTAL AMOUNT</td>
-              <td className="text-right">{formatAmount(totalAmount)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Section Links / Filters */}
-        <div className="section-links">
-          <div className="link-item">RECEIPT</div>
-          <div className="link-item">PAYMENT</div>
-          <div className="link-item">NET AMOUNT</div>
-        </div>
-
-        {/* Second Table: Payment Type Breakdown Summary */}
-        <table className="report-table">
-          <tbody>
-            <tr>
-              <td style={{ width: '75%' }}>CASH COLLECTION</td>
-              <td style={{ width: '25%' }} className="text-right">{formatAmount(totalCash)}</td>
-            </tr>
-            <tr>
-              <td>CARD COLLECTION</td>
-              <td className="text-right">{formatAmount(totalDebitCard + totalCreditCard)}</td>
-            </tr>
-            <tr>
-              <td>CHEQUE COLLECTION</td>
-              <td className="text-right">{formatAmount(totalCheque)}</td>
-            </tr>
-            <tr>
-              <td>E-TRANSFER COLLECTION</td>
-              <td className="text-right">{formatAmount(totalETransfer)}</td>
-            </tr>
-            <tr>
-              <td>OTHERS COLLECTION</td>
-              <td className="text-right">
-                {formatAmount(totalRTGS + totalNEFT + totalIMPS + totalUPI + totalWire)}
-              </td>
-            </tr>
-
-            <tr className="font-weight-bold">
-              <td>TOTAL COLLECTION</td>
-              <td className="text-right">{formatAmount(totalCollection)}</td>
-            </tr>
-
-          </tbody>
-        </table>
+  return data?.length === 0 ? (
+    <Loader />
+  ) : (
+    <div className="collection-summary-container">
+      <div className="pbtn" style={{ border: "1px solid #CBCBCB", borderRadius: "4px" }}>
+        <input
+          type="button"
+          id="btnprint"
+          value="Print"
+          onClick={(e) => handlePrint(e)}
+          accessKey="p"
+          autoFocus
+          style={{
+            display: "inline-block",
+            borderLeft: "4px solid #5994BB",
+            cursor: "pointer",
+            padding: "5px 7px",
+          }}
+        />
       </div>
-    )
+
+      {/* PRINT HEADER (print only, repeats on every page) */}
+      <div className="print-header">
+        <span>{getPrintDateTime()}</span>
+      </div>
+
+      {/* PRINT FOOTER (print only, repeats on every page) */}
+      <div className="print-footer">
+        <div className="print-footer-top">BILLING</div>
+        <div className="print-footer-sign">
+          <span>PREPARED BY</span>
+          <span>CHECKED BY</span>
+          <span>VERIFIED BY</span>
+        </div>
+      </div>
+
+      {/* Spacer table: reserves room for header/footer on every page */}
+      <table className="print-layout">
+        <thead>
+          <tr>
+            <td>
+              <div className="header-space" />
+            </td>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr>
+            <td>
+              {/* Report Header */}
+              <div className="report-header">
+                <h2>COLLECTION SUMMARY</h2>
+                <h3>
+                  {queries?.fstartdate &&
+                    queries?.fenddate &&
+                    `${formatDisplayDate(queries.fstartdate)} TO ${formatDisplayDate(queries.fenddate)}`}
+                </h3>
+              </div>
+
+              {/* First Table: Scheme Collection Summary */}
+              <table className="report-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '75%' }}>SCHEME NAME</th>
+                    <th style={{ width: '25%' }} className="text-right">AMOUNT</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((item, index) => (
+                    <tr key={item?.SrNo ?? index}>
+                      <td>{item?.SchemeName}</td>
+                      <td className="text-right">{formatAmount(item?.Amount)}</td>
+                    </tr>
+                  ))}
+                  <tr className="font-weight-bold">
+                    <td>TOTAL AMOUNT</td>
+                    <td className="text-right">{formatAmount(totalAmount)}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Second Table: Payment Type Breakdown Summary */}
+              <table className="report-table">
+                <tbody>
+                  {collectionRows.map((row) => (
+                    <tr key={row.label}>
+                      <td style={{ width: '75%' }}>{row.label}</td>
+                      <td style={{ width: '25%' }} className="text-right">
+                        {formatAmount(row.value)}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="font-weight-bold">
+                    <td>TOTAL COLLECTION</td>
+                    <td className="text-right">{formatAmount(totalCollection)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+
+        <tfoot>
+          <tr>
+            <td>
+              <div className="footer-space" />
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 };
 

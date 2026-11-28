@@ -352,7 +352,7 @@ function BagPrint2A({ queries, headers }) {
                                       <div className="print2AJobNo">
                                         {e?.additional?.data?.MetalType?.toUpperCase() +
                                           " " +
-                                          e?.additional?.data?.MetalColorCo?.toUpperCase()}
+                                          e?.additional?.data?.MetalColorCo[0]?.toUpperCase()}
                                       </div>
                                     </div>
 
@@ -812,11 +812,11 @@ function BagPrint2A({ queries, headers }) {
                                     {e?.data?.rd?.Designcode}
                                   </div>
                                   <div className="print2AJobNo">
-                                    {e?.data?.rd?.MetalType}
+                                    {e?.data?.rd?.MetalType}  {e?.data?.rd?.MetalColorCo[0]?.toUpperCase()}
                                   </div>
-                                  <div className="print2AJobNo">
-                                    {e?.data?.rd?.MetalColorCo}
-                                  </div>
+                                  {/* <div className="print2AJobNo">
+                                   
+                                  </div> */}
                                 </div>
 
                                 <div className="print2AMaterial">
@@ -1161,7 +1161,7 @@ function BagPrint2A({ queries, headers }) {
                     {e?.data?.rd?.MetalType}
                   </div>
                   <div className="print2AJobNo">
-                    {e?.data?.rd?.MetalColorCo}
+                    {e?.data?.rd?.MetalColorCo[0]?.toUpperCase()}
                   </div>
                 </div>
 

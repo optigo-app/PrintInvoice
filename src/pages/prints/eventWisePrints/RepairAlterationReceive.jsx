@@ -582,6 +582,11 @@ const RepairAlterationReceive = ({ data }) => {
                 {headerData?.AddLess > 0 ? "Add" : "Less"}
               </p>
             )}
+             {headerData?.FreightCharges !== 0 && (
+              <p className="text-end p-1">
+                {headerData?.ModeOfDel }
+              </p>
+            )}
           </div>
           <div className="col-2">
             {tax.map((ele, ind) => {
@@ -594,7 +599,11 @@ const RepairAlterationReceive = ({ data }) => {
             {headerData?.AddLess !== 0 && (
               <p className="text-end p-1"> {headerData?.AddLess}</p>
             )}
+            {headerData?.FreightCharges !== 0 && (
+              <p className="text-end p-1"> {headerData?.FreightCharges?.toFixed(2)}</p>
+            )}
           </div>
+          
         </div>
         {/* Table Grand Total */}
         <div className="d-flex border-start border-end border-bottom lightGrey">
@@ -608,7 +617,7 @@ const RepairAlterationReceive = ({ data }) => {
                   __html: headerData?.Currencysymbol,
                 }}
               ></span>
-              {NumberWithCommas(total?.grandTotal, 2)}
+              {NumberWithCommas(total?.grandTotal+headerData?.FreightCharges, 2)}
             </p>
           </div>
         </div>

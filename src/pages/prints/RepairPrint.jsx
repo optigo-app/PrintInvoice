@@ -31,7 +31,7 @@ const RepairPrint = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     let conditions = module.alterationArray;
     let findPrint = conditions.find((e) => evns === e?.label);
     
-    // console.log("TCL: evnComponent -> ", findPrint)
+    console.log("TCL: evnComponent -> ", findPrint)
     if (findPrint) {
       const component = await importComponent(findPrint, data);
       setImportedComponent(component);

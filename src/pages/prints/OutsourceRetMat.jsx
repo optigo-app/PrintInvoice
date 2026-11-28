@@ -1744,7 +1744,7 @@ console.log("TCL: OutsourceRetMat -> grouped.colorStones",grouped.colorStones )
                           DIAMOND
                         </td>
                       )}
-                      <td style={{ ...RtMtspbrWrd, ...RtMtbrLft, ...RtMtbrTop, ...RtMtbrRight }} width={120}>{el?.ShapeName}</td>
+                      <td style={{ ...RtMtspbrWrd, ...RtMtbrLft, ...RtMtbrTop, ...RtMtbrRight }} width={120}>{el?.IsSolGem==1?'S: ':''}{el?.ShapeName}</td>
                       <td style={{ ...RtMtspbrWrd, ...RtMtbrTop, ...RtMtbrRight }} width={120}>{el?.QualityName}</td>
                       <td style={{ ...RtMtspbrWrd, ...RtMtbrTop, ...RtMtbrRight }}>{el?.Colorname}</td>
                       <td style={{ ...RtMtspbrWrd, ...RtMtbrTop, ...RtMtbrRight }}>{el?.SizeName}</td>
@@ -1800,7 +1800,7 @@ console.log("TCL: OutsourceRetMat -> grouped.colorStones",grouped.colorStones )
                           COLORSTONE
                         </td>
                       )}
-                      <td style={{ ...RtMtspbrWrd, ...RtMtbrLft, ...RtMtbrTop, ...RtMtbrRight }}>{el?.ShapeName}</td>
+                      <td style={{ ...RtMtspbrWrd, ...RtMtbrLft, ...RtMtbrTop, ...RtMtbrRight }}>{el?.IsSolGem==1?'G: ':''}{el?.ShapeName}</td>
                       <td style={{ ...RtMtspbrWrd, ...RtMtbrTop, ...RtMtbrRight }}>{el?.QualityName}</td>
                       <td style={{ ...RtMtspbrWrd, ...RtMtbrTop, ...RtMtbrRight }}>{el?.Colorname}</td>
                       <td style={{ ...RtMtspbrWrd, ...RtMtbrTop, ...RtMtbrRight }}>{el?.SizeName}</td>

@@ -10,10 +10,27 @@ import {
   isObjectEmpty,
   NumberWithCommas,
   mergeMetals,
-  mergeFindings,mergeFindingsIntoPrimaryMetal
+  mergeFindings, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import { OrganizeDataPrint } from "./../../GlobalFunctions/OrganizeDataPrint";
 import cloneDeep from "lodash/cloneDeep";
+import ReactHTMLTableToExcel from "react-html-table-to-excel";
+
+// ---- Excel helpers (module level) ----
+const NB = "\u00A0";
+
+const Stack = ({ lines, field, html }) =>
+  lines.length === 0
+    ? NB
+    : lines.map((l, k) => {
+      const v = l[field];
+      const empty = v === undefined || v === null || v === "" || v === false;
+      return html && !empty ? (
+        <div key={k} dangerouslySetInnerHTML={{ __html: String(v) }} />
+      ) : (
+        <div key={k}>{empty ? NB : v}</div>
+      );
+    });
 
 /* "10.00" / "1,250.50" -> number */
 const parseAmt = (v) => Number(String(v ?? "").replace(/,/g, "")) || 0;
@@ -240,6 +257,12 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
     }
   }
 
+  // ---- Excel export trigger ----
+  const handleExcelExport = () => {
+    const btn = document.getElementById("packinglist-xls-button");
+    if (btn) btn.click();
+  };
+
   const discountCriteria = [
     { key: 'DiamondDiscount', isAmountKey: 'IsDiamondDiscInAmount', label: 'Diamond', disAmount: "DiamondDiscountAmount" },
     { key: 'MetalDiscount', isAmountKey: 'IsMetalDiscInAmount', label: 'Metal', disAmount: "MetalDiscountAmount" },
@@ -266,6 +289,402 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
       0
     ) || 0;
 
+  // =====================================================================
+  // ===================== EXCEL TABLE (hidden, flag aware) ==============
+  // =====================================================================
+  const renderExcelTable = () => {
+    const R = result?.header?.CurrencyExchRate || 1;
+
+    const B = "1px solid #000";
+    const bgColor = { backgroundColor: "#F5F5F5" };
+    const bgHead = { backgroundColor: "#E8E8E8" };
+    const cellB = { border: B, verticalAlign: "top" };
+    const right = { textAlign: "right" };
+    const center = { textAlign: "center" };
+    const wrap = { wordBreak: "break-word", overflowWrap: "break-word", wordWrap: "break-word" };
+    const bold = { fontWeight: "bold" };
+    const tb = { ...cellB, ...bgColor };
+
+    // Columns: Sr(1) Jewelcode(1) Diamond(5) Metal(5) Stone(4) Labour(2) Other(2) Price(1)
+    const N = 21;
+
+    const grWtFixed = grosswt2dec ? 2 : 3;
+
+    return (
+      <table id="packinglist-table-to-xls" style={{ borderCollapse: "collapse" }}>
+        <tbody>
+          {/* ---------- Header ---------- */}
+          <tr>
+            <td colSpan={N} style={{ textAlign: "center", verticalAlign: "middle" }} height={80}>
+              {isImageWorking && result?.header?.PrintLogo !== "" && (
+                <img src={result?.header?.PrintLogo} alt="" onError={handleImageErrors} width={100} height={80} />
+              )}
+            </td>
+          </tr>
+          <tr>
+            <td colSpan={N} style={center}>
+              {result?.header?.CompanyAddress} {result?.header?.CompanyAddress2} {result?.header?.CompanyCity} - {result?.header?.CompanyPinCode}
+            </td>
+          </tr>
+          <tr>
+            <td colSpan={N} style={{ ...center, ...bold, fontSize: "16px", ...bgHead }}>
+              {result?.header?.PrintHeadLabel || NB}
+            </td>
+          </tr>
+          {result?.header?.PrintRemark !== "" && (
+            <tr>
+              <td
+                colSpan={N}
+                style={{ ...center, ...bold }}
+                dangerouslySetInnerHTML={{
+                  __html: `(${result?.header?.PrintRemark?.replace(/<br\s*\/?>/gi, " ")})`,
+                }}
+              />
+            </tr>
+          )}
+
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {/* ---------- Party / Invoice ---------- */}
+          <tr>
+            <td colSpan={N - 6} style={{ ...bold, borderTop: B, borderLeft: B, borderBottom: B }}>
+              Party: {result?.header?.customerfirmname}
+            </td>
+            <td colSpan={3} style={{ ...right, borderTop: B, borderBottom: B }}>Invoice No:</td>
+            <td colSpan={3} style={{ ...right, ...bold, borderTop: B, borderRight: B, borderBottom: B }}>{result?.header?.InvoiceNo}</td>
+          </tr>
+          <tr>
+            <td colSpan={N - 6} style={{ borderLeft: B, borderBottom: B }}>{NB}</td>
+            <td colSpan={3} style={{ ...right, borderBottom: B }}>Date:</td>
+            <td colSpan={3} style={{ ...right, ...bold, borderRight: B, borderBottom: B }}>{result?.header?.EntryDate}</td>
+          </tr>
+
+          <tr><td colSpan={N}>{NB}</td></tr>
+
+          {/* ---------- Table head ---------- */}
+          <tr>
+            <th rowSpan={2} width={30} style={{ ...cellB, ...bgHead, ...center }}>Sr No</th>
+            <th rowSpan={2} width={150} style={{ ...cellB, ...bgHead, ...center }}>Jewelcode</th>
+            <th colSpan={5} style={{ ...cellB, ...bgHead, ...center }}>Diamond</th>
+            <th colSpan={5} style={{ ...cellB, ...bgHead, ...center }}>Metal</th>
+            <th colSpan={4} style={{ ...cellB, ...bgHead, ...center }}>Stone</th>
+            <th colSpan={2} style={{ ...cellB, ...bgHead, ...center }}>Labour</th>
+            <th colSpan={2} style={{ ...cellB, ...bgHead, ...center }}>Other</th>
+            <th rowSpan={2} width={90} style={{ ...cellB, ...bgHead, ...center }}>Price</th>
+          </tr>
+          <tr>
+            <th width={80} style={{ ...cellB, ...bgHead, ...center }}>Shape</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Size</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Wt</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+            <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+            <th width={110} style={{ ...cellB, ...bgHead, ...center }}>KT</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Gr Wt</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>NetWt</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+            <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+            <th width={90} style={{ ...cellB, ...bgHead, ...center }}>Shape</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Wt</th>
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+            <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+            <th width={60} style={{ ...cellB, ...bgHead, ...center }}>Rate</th>
+            <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+
+            <th width={90} style={{ ...cellB, ...bgHead, ...center }}>Code</th>
+            <th width={70} style={{ ...cellB, ...bgHead, ...center }}>Amount</th>
+          </tr>
+
+          {/* ---------- Rows ---------- */}
+          {result?.resultArray?.map((e, i) => {
+            const discountDisplay = discountCriteria
+              .filter(({ key }) => e?.[key] > 0)
+              .map(({ key, isAmountKey, label }) => {
+                const num = Number(e[key]);
+                const decimals = e[isAmountKey] === 1 ? 3 : 2;
+                const val = num.toFixed(decimals);
+                return e[isAmountKey] === 0 ? `${val}% @${label} Amount ` : `${val} @${label} Amount`;
+              })
+              .join(', ');
+
+            const mergedMetals = mergeMetals(e?.metal);
+            const mergedFindings = mergeFindings(e?.finding);
+            const { findings: finalFindings, metals: finalMetals } =
+              mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
+
+            const labourRows = getLabourRows(e, R);
+            const labourTotal = labourRows.reduce((sum, r) => sum + r.amount, 0);
+            const otherRows = getOtherRows(e, R);
+            const otherTotal = otherRows.reduce((sum, r) => sum + r.amount, 0);
+
+            const hasDiscount = e?.DiscountAmt != 0;
+            const rowSpan = hasDiscount ? 3 : 2;
+
+            const jewelCode =
+              (atob(evn))?.toLowerCase() === 'quote'
+                ? e?.designno
+                : (e?.JewelCodePrefix?.slice(0, 2) + e?.Category_Prefix?.slice(0, 2) + e?.SrJobno?.split("/")[1]);
+
+            // ---- Diamond lines ----
+            const diaLines = (e?.diamonds || []).map((ele) => ({
+              shape: `${ele?.Shape_Code ?? ""}${diaQlty ? (ele?.QualityName ?? "") : ""}`,
+              size: ele?.SizeName == "Custom" ? "C:" + ele?.CustomSize : ele?.SizeName,
+              wt: ele?.Wt?.toFixed(3),
+              rate: ele?.Rate?.toFixed(2),
+              amount: formatAmount(ele?.Amount / R),
+            }));
+
+            // ---- Metal lines ----
+            const metalLines = [];
+            finalMetals?.forEach((ele) => {
+              metalLines.push({
+                kt: `${ele?.ShapeName || ''} ${ele?.QualityName || ''}`,
+                gr: ele?.IsPrimaryMetal === 1 ? e?.grosswt?.toFixed(grWtFixed) : "",
+                net: ele?.Weight?.toFixed(3),
+                rate: ele?.Rate !== 0 && ele?.Rate?.toFixed(2),
+                amount: ele?.Amount !== 0 && formatAmount(ele?.Amount / R),
+              });
+            });
+            finalFindings?.forEach((ele) => {
+              metalLines.push({
+                kt: e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename + " " + ele?.QualityName,
+                gr: "",
+                net: ele?.Wt?.toFixed(3),
+                rate: ele?.Rate !== 0 && ele?.Rate?.toFixed(2),
+                amount: ele?.Amount !== 0 && formatAmount(ele?.Amount / R),
+              });
+            });
+
+            // ---- Stone lines ----
+            const stoneLines = (e?.colorstone || []).map((ele) => ({
+              shape: ele?.ShapeName,
+              wt: ele?.Wt?.toFixed(3),
+              rate: ((ele?.Amount / R) / ele?.Wt)?.toFixed(2),
+              amount: formatAmount(ele?.Amount / R),
+            }));
+
+            const priceText = formatAmount((e?.UnitCost + e?.DiscountAmt) / R);
+
+            return (
+              <React.Fragment key={i}>
+                {/* ---- detail row ---- */}
+                <tr>
+                  <td rowSpan={rowSpan} style={{ ...cellB, ...center }}>{i + 1}</td>
+
+                  <td rowSpan={rowSpan} style={{ ...cellB, ...wrap }}>
+                    <div>{jewelCode}</div>
+                    <div style={center}>
+                      <img src={e?.DesignImage} alt="packinglist" width="80" height="80" onError={(ev) => handleImageError(ev)} />
+                    </div>
+                    {e?.HUID !== "" && <div>HUID - {e?.HUID}</div>}
+                    <div style={center}>{e?.lineid}</div>
+                  </td>
+
+                  {/* Diamond */}
+                  <td style={{ ...cellB, ...wrap }}><Stack lines={diaLines} field="shape" html /></td>
+                  <td style={{ ...cellB, ...center }}><Stack lines={diaLines} field="size" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={diaLines} field="wt" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={diaLines} field="rate" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={diaLines} field="amount" /></td>
+
+                  {/* Metal */}
+                  <td style={{ ...cellB, ...wrap }}>
+                    <Stack lines={metalLines} field="kt" />
+                    {e?.JobRemark ? (
+                      <>
+                        <div>Remark:</div>
+                        <div style={bold}>{e?.JobRemark}</div>
+                      </>
+                    ) : null}
+                  </td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="gr" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="net" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="rate" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={metalLines} field="amount" /></td>
+
+                  {/* Stone */}
+                  <td style={{ ...cellB, ...wrap }}><Stack lines={stoneLines} field="shape" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={stoneLines} field="wt" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={stoneLines} field="rate" /></td>
+                  <td style={{ ...cellB, ...right }}><Stack lines={stoneLines} field="amount" /></td>
+
+                  {/* Labour */}
+                  <td style={{ ...cellB, ...right }}>
+                    {labourRows.length === 0 ? NB : labourRows.map((r, k) => <div key={k}>{NumberWithCommas(r.rate, 2)}</div>)}
+                  </td>
+                  <td style={{ ...cellB, ...right }}>
+                    {labourRows.length === 0 ? NB : labourRows.map((r, k) => <div key={k}>{NumberWithCommas(r.amount, 2)}</div>)}
+                  </td>
+
+                  {/* Other */}
+                  <td style={{ ...cellB, ...wrap }}>
+                    {otherRows.length === 0 ? NB : otherRows.map((r, k) => <div key={k}>{r.label || NB}</div>)}
+                  </td>
+                  <td style={{ ...cellB, ...right }}>
+                    {otherRows.length === 0 ? NB : otherRows.map((r, k) => <div key={k}>{r.value || NB}</div>)}
+                  </td>
+
+                  {/* Price */}
+                  <td style={{ ...cellB, ...right, ...bold }}>{priceText}</td>
+                </tr>
+
+                {/* ---- per job total row ---- */}
+                <tr>
+                  {/* Diamond totals */}
+                  <td style={tb}>{NB}</td>
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>{e?.totals?.diamonds?.Wt?.toFixed(3)}</td>
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>{formatAmount(e?.totals?.diamonds?.Amount / R)}</td>
+
+                  {/* Metal totals */}
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>{e?.grosswt?.toFixed(grWtFixed)}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>
+                    {(e?.totals?.metal?.Weight + e?.totals?.finding?.Wt)?.toFixed(3)}
+                  </td>
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>
+                    {formatAmount(e?.totals?.metal?.Amount + e?.totals?.finding?.Amount / R)}
+                  </td>
+
+                  {/* Stone totals */}
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>
+                    {e?.totals?.colorstone?.Wt === 0 ? NB : e?.totals?.colorstone?.Wt?.toFixed(3)}
+                  </td>
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>
+                    {e?.totals?.colorstone?.Amount === 0 ? NB : formatAmount(e?.totals?.colorstone?.Amount / R)}
+                  </td>
+
+                  {/* Labour total */}
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>
+                    {labourTotal !== 0 ? NumberWithCommas(labourTotal, 2) : NB}
+                  </td>
+
+                  {/* Other total */}
+                  <td style={tb}>{NB}</td>
+                  <td style={{ ...tb, ...right, ...bold }}>
+                    {otherTotal !== 0 ? NumberWithCommas(otherTotal, 2) : NB}
+                  </td>
+
+                  {/* Price */}
+                  <td style={{ ...tb, ...right, ...bold }}>{priceText}</td>
+                </tr>
+
+                {/* ---- discount row ---- */}
+                {hasDiscount && (
+                  <tr>
+                    <td colSpan={17} style={{ ...tb, ...right, ...bold }}>
+                      Discount {discountDisplay || `${formatAmount(e?.Discount, 2)} @ Total Amount`}
+                    </td>
+                    <td style={{ ...tb, ...right, ...bold }}>{formatAmount(e?.DiscountAmt / R)}</td>
+                    <td style={{ ...tb, ...right, ...bold }}>{formatAmount(e?.TotalAmount / R)}</td>
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
+
+          {/* ---------- Main total ---------- */}
+          <tr>
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...center, ...bold }}>TOTAL</td>
+
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {result?.mainTotal?.diamonds?.Wt !== 0 ? result?.mainTotal?.diamonds?.Wt?.toFixed(3) : NB}
+            </td>
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {result?.mainTotal?.diamonds?.Amount !== 0 ? formatAmount(result?.mainTotal?.diamonds?.Amount / R) : NB}
+            </td>
+
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>{result?.mainTotal?.grosswt?.toFixed(grWtFixed)}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt)?.toFixed(3)}
+            </td>
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount !== 0
+                ? formatAmount((result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) / R)
+                : NB}
+            </td>
+
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {result?.mainTotal?.colorstone?.Wt !== 0 ? result?.mainTotal?.colorstone?.Wt?.toFixed(3) : NB}
+            </td>
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {result?.mainTotal?.colorstone?.Amount !== 0 ? formatAmount(result?.mainTotal?.colorstone?.Amount / R) : NB}
+            </td>
+
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {totalLabourAll !== 0 ? NumberWithCommas(totalLabourAll, 2) : NB}
+            </td>
+
+            <td style={{ ...cellB, ...bgHead }}>{NB}</td>
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {totalOtherAll !== 0 ? NumberWithCommas(totalOtherAll, 2) : NB}
+            </td>
+
+            <td style={{ ...cellB, ...bgHead, ...right, ...bold }}>
+              {formatAmount(result?.mainTotal?.total_amount / R)}
+            </td>
+          </tr>
+
+          {/* ---------- Discount / taxes / grand total ---------- */}
+          <tr>
+            <td colSpan={N - 4} style={{ borderLeft: B }}>{NB}</td>
+            <td colSpan={3} style={right}>Total Discount</td>
+            <td style={{ ...right, borderRight: B }}>
+              {formatAmount(result?.mainTotal?.total_discount_amount / R)}
+            </td>
+          </tr>
+          {result?.allTaxes?.length > 0 &&
+            result?.allTaxes?.map((t, i) => (
+              <tr key={`tax-${i}`}>
+                <td colSpan={N - 4} style={{ borderLeft: B }}>{NB}</td>
+                <td colSpan={3} style={right}>{t?.name} {t?.per}</td>
+                <td style={{ ...right, borderRight: B }}>{formatAmount(t?.amount)}</td>
+              </tr>
+            ))}
+          {result?.header?.FreightCharges !== 0 && (
+            <tr>
+              <td colSpan={N - 4} style={{ borderLeft: B }}>{NB}</td>
+              <td colSpan={3} style={right}>{result?.header?.ModeOfDel}</td>
+              <td style={{ ...right, borderRight: B }}>{formatAmount(result?.header?.FreightCharges / R)}</td>
+            </tr>
+          )}
+          <tr>
+            <td colSpan={N - 4} style={{ borderLeft: B }}>{NB}</td>
+            <td colSpan={3} style={right}>{result?.header?.AddLess > 0 ? "ADD" : "Less"}</td>
+            <td style={{ ...right, borderRight: B }}>{formatAmount(result?.header?.AddLess / R)}</td>
+          </tr>
+          <tr>
+            <td colSpan={N - 4} style={{ borderLeft: B, borderBottom: B }}>{NB}</td>
+            <td colSpan={3} style={{ ...right, ...bold, borderBottom: B }}>Grand Total</td>
+            <td style={{ ...right, ...bold, borderRight: B, borderBottom: B }}>
+              {formatAmount(
+                (result?.mainTotal?.total_amount + result?.header?.AddLess) / R +
+                result?.allTaxesTotal +
+                result?.header?.FreightCharges / R
+              )}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    );
+  };
+
   return (
     <>
       {loader ? (
@@ -284,6 +703,15 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                   <label htmlFor="grosswt2dec" className="mx-2 user-select-none fspcl">Gr. Wt. 2 decimals </label>
                 </div>
                 <Button />
+
+                {/* Excel export button (after Print button) */}
+                <button
+                  type="button"
+                  className="btn btn-success px-3 py-1 ms-2"
+                  onClick={handleExcelExport}
+                >
+                  Excel
+                </button>
               </div>
               <div className="pclprint pad_60_allPrint">
                 <div className="pclheader">
@@ -397,7 +825,7 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         const mergedFindings = mergeFindings(e?.finding);
 
                         const { findings: finalFindings, metals: finalMetals } =
-                          mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals,false);
+                          mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals, false);
 
                         /* ---------- LABOUR / OTHER column data ---------- */
                         const exRate = result?.header?.CurrencyExchRate || 1;
@@ -520,7 +948,7 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     <div className="flex-grow-1 ">
                                       {finalMetals?.map((ele, i) => {
                                         // Check if this is the last metal row AND there are no findings
-                                        const isAbsoluteLastRow = finalFindings?.length ==0 && i== finalMetals?.length - 1;
+                                        const isAbsoluteLastRow = finalFindings?.length == 0 && i == finalMetals?.length - 1;
 
                                         return (
                                           <div key={i} className={`w-100 d-flex ${isAbsoluteLastRow ? "h-100" : ""}`}>
@@ -533,14 +961,14 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
                                             {/* Gross Weight */}
                                             <div style={{ width: "18%" }} className="be_1_pcl d-flex justify-content-end pt-1">
-                                              <div className="w-100 end_pcl_new end_p_pcl_new" style={{alignItems:"flex-start"}}>
+                                              <div className="w-100 end_pcl_new end_p_pcl_new" style={{ alignItems: "flex-start" }}>
                                                 {ele?.IsPrimaryMetal === 1 ? e?.grosswt?.toFixed(grosswt2dec ? 2 : 3) : ""}
                                               </div>
                                             </div>
 
                                             {/* Weight */}
                                             <div style={{ width: "18%" }} className="be_1_pcl d-flex justify-content-end pt-1">
-                                              <div className="w-100 end_pcl_new end_p_pcl_new" style={{alignItems:"flex-start"}}>
+                                              <div className="w-100 end_pcl_new end_p_pcl_new" style={{ alignItems: "flex-start" }}>
                                                 {ele?.Weight?.toFixed(3)}
                                               </div>
                                             </div>
@@ -563,57 +991,57 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                       })}
                                     </div>
 
-                                    {finalFindings?.length >0 &&(
+                                    {finalFindings?.length > 0 && (
                                       <div className="flex-grow-1 h-100">
-                                      {finalFindings?.map((ele, i) => {
-                                        // Check if this is the last finding row
-                                        
-                                        const isAbsoluteLastRow =   i== finalFindings?.length - 1;
+                                        {finalFindings?.map((ele, i) => {
+                                          // Check if this is the last finding row
 
-                                        return (
-                                          <div key={i} className={`w-100 d-flex ${isAbsoluteLastRow ? "h-100" : ""}`}>
-                                            {/* Shape & Quality */}
-                                            <div style={{ width: "22%" }} className="be_1_pcl pt-1">
-                                              <div className="fspcl text-break leftpcl ps-1">
-                                                {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename + " " + ele?.QualityName}
+                                          const isAbsoluteLastRow = i == finalFindings?.length - 1;
+
+                                          return (
+                                            <div key={i} className={`w-100 d-flex ${isAbsoluteLastRow ? "h-100" : ""}`}>
+                                              {/* Shape & Quality */}
+                                              <div style={{ width: "22%" }} className="be_1_pcl pt-1">
+                                                <div className="fspcl text-break leftpcl ps-1">
+                                                  {e?.GroupJob !== '' ? "FINDING ACCESSORIES" : ele?.FindingTypename + " " + ele?.QualityName}
+                                                </div>
+                                              </div>
+
+                                              {/* Gross Weight */}
+                                              <div style={{ width: "18%" }} className="be_1_pcl d-flex justify-content-end pt-1">
+                                                <div className="w-100 end_pcl_new end_p_pcl_new" style={{ alignItems: "flex-start" }}>
+                                                  {/* {ele?.IsPrimaryMetal === 1 ? e?.grosswt?.toFixed(grosswt2dec ? 2 : 3) : ""} */}
+                                                </div>
+                                              </div>
+
+                                              {/* Weight */}
+                                              <div style={{ width: "18%" }} className="be_1_pcl d-flex justify-content-end pt-1">
+                                                <div className="w-100 end_pcl_new end_p_pcl_new" style={{ alignItems: "flex-start" }}>
+                                                  {ele?.Wt?.toFixed(3)}
+                                                </div>
+                                              </div>
+
+                                              {/* Rate */}
+                                              <div style={{ width: "20%" }} className="be_1_pcl">
+                                                <div className="end_pcl_new end_p_pcl_new fspcl pt-1">
+                                                  {ele?.Rate !== 0 && ele?.Rate?.toFixed(2)}
+                                                </div>
+                                              </div>
+
+                                              {/* Amount */}
+                                              <div style={{ width: "22%" }} className="d-flex flex-column">
+                                                <div className="end_pcl_new end_p_pcl_new fspcl pt-1">
+                                                  {ele?.Amount !== 0 && formatAmount(ele?.Amount / (result?.header?.CurrencyExchRate || 1))}
+                                                </div>
                                               </div>
                                             </div>
-
-                                            {/* Gross Weight */}
-                                            <div style={{ width: "18%" }} className="be_1_pcl d-flex justify-content-end pt-1">
-                                              <div className="w-100 end_pcl_new end_p_pcl_new" style={{alignItems:"flex-start"}}>
-                                                {/* {ele?.IsPrimaryMetal === 1 ? e?.grosswt?.toFixed(grosswt2dec ? 2 : 3) : ""} */}
-                                              </div>
-                                            </div>
-
-                                            {/* Weight */}
-                                            <div style={{ width: "18%" }} className="be_1_pcl d-flex justify-content-end pt-1">
-                                              <div className="w-100 end_pcl_new end_p_pcl_new" style={{alignItems:"flex-start"}}>
-                                                {ele?.Wt?.toFixed(3)}
-                                              </div>
-                                            </div>
-
-                                            {/* Rate */}
-                                            <div style={{ width: "20%" }} className="be_1_pcl">
-                                              <div className="end_pcl_new end_p_pcl_new fspcl pt-1">
-                                                {ele?.Rate !== 0 && ele?.Rate?.toFixed(2)}
-                                              </div>
-                                            </div>
-
-                                            {/* Amount */}
-                                            <div style={{ width: "22%" }} className="d-flex flex-column">
-                                              <div className="end_pcl_new end_p_pcl_new fspcl pt-1">
-                                                {ele?.Amount !== 0 && formatAmount(ele?.Amount / (result?.header?.CurrencyExchRate || 1))}
-                                              </div>
-                                            </div>
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
+                                          );
+                                        })}
+                                      </div>
 
                                     )}
 
-                                    
+
 
                                     {/* Remark Section (Renders conditionally if present) */}
                                     {e?.JobRemark ? (
@@ -625,8 +1053,8 @@ const PackingList = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                     {/* Single Common Total / Footer Row */}
                                     <div className="w-100 d-flex mt-auto bg_pcl br_top_pcl fw-bold end_pcl_new end_p_pcl_new">
                                       <div style={{ width: "22%" }} className="be_1_pcl fspcl">&nbsp;</div>
-                                      <div style={{ width: "18.2%" ,display: "flex", justifyContent: "flex-end"}} className="be_1_pcl fspcl">{e?.grosswt?.toFixed(grosswt2dec ? 2 : 3)}</div>
-                                      <div style={{ width: "18.1%" ,display: "flex", justifyContent: "flex-end"}} className="be_1_pcl fspcl">{(e?.totals?.metal?.Weight + e?.totals?.finding?.Wt)?.toFixed(3)}</div>
+                                      <div style={{ width: "18.2%", display: "flex", justifyContent: "flex-end" }} className="be_1_pcl fspcl">{e?.grosswt?.toFixed(grosswt2dec ? 2 : 3)}</div>
+                                      <div style={{ width: "18.1%", display: "flex", justifyContent: "flex-end" }} className="be_1_pcl fspcl">{(e?.totals?.metal?.Weight + e?.totals?.finding?.Wt)?.toFixed(3)}</div>
                                       <div style={{ width: "20%" }} className="be_1_pcl fspcl">&nbsp;</div>
                                       <div style={{ width: "21.5%", display: "flex", justifyContent: "flex-end" }} className="fspcl">
                                         {formatAmount(e?.totals?.metal?.Amount + e?.totals?.finding?.Amount / (result?.header?.CurrencyExchRate || 1))}
@@ -820,7 +1248,7 @@ items-center end_p_pcl_new" style={{ width: "20%" }} >
                             </div>
                             {/* <div className="dcolsthpcl" style={{ width: "20%" }} ></div> */}
                             <div className="dcolsthpcl  fwboldpcl fspcl d-flex justify-content-end align-items-center end_p_pcl_new" style={{ borderRight: "0px", width: "42%", }} >
-                              {result?.mainTotal?.metal?.Amount + (result?.mainTotal?.finding?.Amount ) !== 0 && formatAmount(((result?.mainTotal?.metal?.Amount + (result?.mainTotal?.finding?.Amount )) / (result?.header?.CurrencyExchRate)))}
+                              {result?.mainTotal?.metal?.Amount + (result?.mainTotal?.finding?.Amount) !== 0 && formatAmount(((result?.mainTotal?.metal?.Amount + (result?.mainTotal?.finding?.Amount)) / (result?.header?.CurrencyExchRate)))}
                             </div>
                           </div>
                           <div className="stnpcltotrowtb">
@@ -908,6 +1336,19 @@ items-center end_p_pcl_new" style={{ width: "20%" }} >
                     </div>
                   </div>
 
+                </div>
+
+                {/* ===== Hidden Excel export table (not visible, not printed) ===== */}
+                <div className="d-none">
+                  <ReactHTMLTableToExcel
+                    id="packinglist-xls-button"
+                    className="d-none"
+                    table="packinglist-table-to-xls"
+                    filename={`PackingList_${result?.header?.InvoiceNo}_${Date.now()}`}
+                    sheet="tablexls"
+                    buttonText="Download as XLS"
+                  />
+                  {renderExcelTable()}
                 </div>
               </div>
             </>

@@ -323,7 +323,7 @@ const PrintDesign16A = ({ queries, headers }) => {
                                       <span className="bg16oldlh7">DESIGN NO : </span>
                                       {e?.data?.rd?.Designcode1}
                                     </div>
-                                    <div className="lh16bg">{e?.data?.rd?.MetalType}</div>
+                                    <div className="lh16bg">{e?.data?.rd?.MetalType} {POFlag ? e?.data?.rd?.MetalColorCo[0]?.toUpperCase():""}</div>
                                   </div>
                                   <div className="partybg16A">
                                     <div className="lh16bg">CATEGORY :  {e?.data?.rd?.category}</div>
@@ -1031,7 +1031,7 @@ const PrintDesign16A = ({ queries, headers }) => {
                                         <span className="bg16oldlh7">DESIGN NO : </span>
                                         {e?.data?.rd?.Designcode1}
                                       </div>
-                                      <div className="lh16bg">{e?.data?.rd?.MetalType}</div>
+                                      <div className="lh16bg">{e?.data?.rd?.MetalType} {POFlag ? e?.data?.rd?.MetalColorCo[0]?.toUpperCase():""}</div>
                                     </div>
                                     <div className="partybg16A">
                                       <div className="lh16bg">CATEGORY :  {e?.data?.rd?.category}</div>

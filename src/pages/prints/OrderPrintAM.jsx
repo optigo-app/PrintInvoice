@@ -126,6 +126,7 @@ const OrderPrintAM = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   const [MetShpWise, setMetShpWise] = useState([]);
   const [notGoldMetalTotal, setNotGoldMetalTotal] = useState(0);
   const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
+  const [otherchargeFlag, setOtherChargeFlag] = useState(false);
 
   // const handleChange = (e) => {
   //   const { name } = e?.target;
@@ -1168,6 +1169,12 @@ const OrderPrintAM = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
   // console.log("json2Datajson2Data", json2Data);
   // console.log("json1Data", json1Data);
   // console.log("total", total);
+  const handleOtherChargeFlag = () => {
+    if (otherchargeFlag) setOtherChargeFlag(false);
+    else {
+      setOtherChargeFlag(true);
+    }
+  };
 
   return (
     <>
@@ -1177,6 +1184,18 @@ const OrderPrintAM = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         <div className="container containerEstimate pad_60_allPrint">
           {/* print button */}
           <div className="d-flex justify-content-end align-items-center print_sec_sum4 pb-4 mt-5 w-100">
+          <div className="px-2">
+                                        <input
+                                            type="checkbox"
+                                            onChange={handleOtherChargeFlag}
+                                            value={otherchargeFlag}
+                                            checked={otherchargeFlag}
+                                            id="otherchargeFlag"
+                                        />
+                                        <label htmlFor="otherchargeFlag" className="user-select-none mx-1">
+                                            Other Charges
+                                        </label>
+                                    </div>
             {options?.map((labelText, index) => (
               <div
                 key={index}
@@ -1750,20 +1769,20 @@ const OrderPrintAM = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                         <div className="h-100 d-grid pad_bot_29_estimatePrint">
                           <div className="p_1Estimate border_color_estimates ">
                             {/* <p className='text-center'>Certification Charge 5,227.00 </p> */}
-                            {/* {e?.otherAmountDetails.length > 0 &&
+                            {e?.otherAmountDetails.length > 0 && !otherchargeFlag &&
                                 e?.otherAmountDetails.map((ele, ind) => {
                                   return ( +ele?.value !== 0 && <div className="d-flex word_break_estimate "
                                       key={ind}
                                     >
                                       <p className="p_1Estimate w-100 word_break" key={ind}>
-                                        {ele?.label}{" "}
+                                        {ele?.label?.slice(0, 4)}{" "}
                                         <span className="float-end">
                                           {ele?.value}
                                         </span>{" "}
                                       </p>
                                     </div>
                                 )
-                                })} */}
+                                })}
                             {/* {e?.miscsList?.map((ele, ind) => {
                                 return (
                                   +ele?.Amount !== 0 && <div
@@ -1787,7 +1806,7 @@ const OrderPrintAM = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                 </p>
                               )} */}
                             <div className="w-100 d-flex align-items-center justify-content-end spBold">
-                              {NumberWithCommas(e?.OtherCharges, 2)}
+                              { otherchargeFlag && NumberWithCommas(e?.OtherCharges, 2)}
                             </div>
                           </div>
                         </div>
@@ -1814,18 +1833,38 @@ const OrderPrintAM = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
                                   {/* <p>{NumberWithCommas(e?.MaKingCharge_Unit, 2)}</p> */}
                                   {/* <p>Labour</p>
                                     {e?.settingAmount !== 0 && <p>Labour</p>} */}
-                                  {e?.labourArr?.map((ele, ind) => {
+                                  {/* {e?.labourArr?.map((ele, ind) => {
                                     return (
                                       <p key={ind}>
-                                        {e?.MakingChargeDiscount !== 0 ? `${fixedValues(e?.MakingChargeDiscount,2)} %` : NumberWithCommas(+ele?.label, 2) !== "NaN" ? NumberWithCommas(+ele?.label, 2) : ele?.label}
-                                      </p>
+                                      {e?.MakingChargeDiscount !== 0
+                                        ? `${fixedValues(e?.MakingChargeDiscount, 2)} ${e?.ismakingchargelabourondiscount == 2 ? "%" : ""}`
+                                        : `${formatAmount(e?.MaKingCharge_Unit)}`}
+                                    </p>
                                     );
                                   })}
                                      {mergedBySettingRate?.map((val, ind) => (
                                         <div key={ind}>
                                           <div>{ val?.SettingRate ? val?.SettingRate?.toFixed(2) : ""}</div>
                                         </div>
-                                      ))}
+                                      ))} */}
+                                      <div className=" p_1Estimate">
+                                                                        
+                                                                        {e?.labourArr?.map((ele, ind) => {
+                                                                          return (
+                                                                            <p key={ind}>
+                                                                              {NumberWithCommas(+ele?.label, 2) !==
+                                                                                "NaN"
+                                                                                ? NumberWithCommas(+ele?.label, 2)
+                                                                                : ele?.label}
+                                                                            </p>
+                                                                          );
+                                                                        })}
+                                                                         {mergedBySettingRate?.map((val, ind) => (
+                                                                              <div key={ind}>
+                                                                                <div>{ val?.SettingRate ? val?.SettingRate?.toFixed(2) : ""}</div>
+                                                                              </div>
+                                                                            ))}
+                                                                      </div>
                                 </div>
                                 <div className="w-50 text-end p_1Estimate spBold">
                                   {/* <p>{NumberWithCommas(e?.MakingAmount, 2)}</p>

@@ -894,16 +894,15 @@ function InvoicePrintB({ token, invoiceNo, printName, urls, evn, ApiVer }) {
                                             {result?.header?.SalesRepPolicyTermsDescription && (
                                                 <div className="terms" style={{ padding: "5px", borderTop: "1px solid #dbdbdb" }}>
 
-                                                    <div className="w-100 px-1 mt-1 mb-1 d-flex">
-                                                        <p className="fw-bold">TERMS INCLUDED:&nbsp;</p>
-                                                        <div
-
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: result?.header?.SalesRepPolicyTermsDescription,
-                                                            }}
-                                                            className=""
-                                                        />
-                                                    </div>
+<div className="w-100 px-1 mt-1 mb-1 ">
+  <span className="fw-bold mb-0  text-nowrap">TERMS INCLUDED: </span>
+  <span
+    className="flex-grow-1 text-break"
+    dangerouslySetInnerHTML={{
+      __html: result?.header?.SalesRepPolicyTermsDescription,
+    }}
+  />
+</div>
 
                                                 </div>
                                             )}

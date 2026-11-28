@@ -161,6 +161,51 @@ const PrintMaterialPurchase = ({ token, invoiceNo, printName, urls, evn, ApiVer,
   });
   const center = { alignContent: "center" };
 
+
+
+  const getShapeWisePureWeight = (data) => {
+    // Handle array or object input
+    const records = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.data)
+        ? data.data
+        : [];
+
+    const metalData = records.filter(
+      item => item.ItemName === "METAL" || item.ItemName === "FINDING"|| item.ItemName === "MOUNT"
+    );
+
+    const result = Object.values(
+      metalData.reduce((acc, item) => {
+        const shape = item.shape;
+
+        const pureWt =
+          (Number(item.Weight || 0) * Number(item.Tunch + item?.Wastage || 0)) / 100;
+
+        if (!acc[shape]) {
+          acc[shape] = {
+            shape,
+            pureWt: 0
+          };
+        }
+
+        acc[shape].pureWt += pureWt;
+
+        return acc;
+      }, {})
+    );
+
+    return result.map(item => ({
+      ...item,
+      pureWt: Number(item.pureWt.toFixed(3))
+    }));
+  };
+
+  const MetalPureWeight = getShapeWisePureWeight(finalD);
+
+
+
+
   return (
     <>
       {loader ? (
@@ -401,12 +446,20 @@ const PrintMaterialPurchase = ({ token, invoiceNo, printName, urls, evn, ApiVer,
               </div>
 
               {/** Total */}
-              <div className="sprmrk disflx spbgClr brbxAll">
-                <div className="sptxtVcen">Gold In 24K : <b>{fixedValues(totalMetalWeight, 3)}</b></div>
-                <div className="spfntBld sptxtVcen">TOTAL IN  <span  dangerouslySetInnerHTML={{__html:json0Data?.CurrSymbol}}></span> : {NumberWithCommas(GrandTotal, 2)}</div>
+              <div className="sprmrk disflx spbgClr brbxAll" style={{ alignItems: "flex-start" }}>
+                <div className="sptxtVcen">
+
+                  {MetalPureWeight?.map((e, i) => (
+                    <div key={i}>
+                      Fine {e?.shape} : <b>{fixedValues(e?.pureWt, 3)} gm</b>
+                    </div>
+                  ))}
+
+                </div>
+                <div className="spfntBld sptxtVcen">TOTAL IN  <span dangerouslySetInnerHTML={{ __html: json0Data?.CurrSymbol }}></span> : {NumberWithCommas(GrandTotal, 2)}</div>
               </div>
               <div className="sprmrk brbxAll spfnted">
-                <div className="spfntBld">TOTAL IN <span  dangerouslySetInnerHTML={{__html:json0Data?.CurrSymbol}}></span>  : {NumberWithCommas(GrandTotal, 2)}</div>
+                <div className="spfntBld">TOTAL IN <span dangerouslySetInnerHTML={{ __html: json0Data?.CurrSymbol }}></span>  : {NumberWithCommas(GrandTotal, 2)}</div>
               </div>
 
               {/** Instuction */}

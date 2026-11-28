@@ -41,6 +41,7 @@ const AllDesignBagPrint2 = () => {
     PrintFor: queryParams?.PrintFor,
     OrderDate: queryParams?.OrderDate,
     schemename: queryParams?.schemename,
+    groupname: queryParams?.groupname,
     fenddate: queryParams?.fenddate,
     fstartdate: queryParams?.fstartdate,
   };

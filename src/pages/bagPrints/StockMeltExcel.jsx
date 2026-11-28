@@ -17,6 +17,12 @@ import { borderTop } from "@mui/system";
 import QRCodeGenerator from "../../components/QRCodeGenerator";
 import ReactHTMLTableToExcel from "react-html-table-to-excel";
 
+const getFileName = () => {
+    const d = new Date();
+    const stamp = `${d.getDate()}${d.getMonth() + 1}${d.getFullYear()}${d.getHours()}${d.getMinutes()}${d.getSeconds()}`;
+    return `Fg_Stock_Melt_${stamp}`;
+};
+
 function StockMeltExcel() {
     const hasPrinted = useRef(false);
     const [data, setData] = useState([]);
@@ -24,6 +30,7 @@ function StockMeltExcel() {
     const location = useLocation();
     const queryParams = queryString.parse(location.search);
     const resultString = GetUniquejob(queryParams?.str_srjobno);
+       const [fileName] = useState(getFileName);
 
     const [searchText, setSearchText] = useState("");
     const [query, setQuery] = useState("");
@@ -90,13 +97,15 @@ function StockMeltExcel() {
         return () => clearTimeout(timer);
     }, [data]);
 
+  
+
     return (
         <div className="jewelry-table-container">
             <ReactHTMLTableToExcel
                 id="test-table-xls-button"
                 className="download-table-xls-button btn btn-success text-black bg-success px-2 py-1 fs-5"
                 table="table-to-xls"
-                filename={`FG Stock Melt Report`}
+                filename={fileName}
                 sheet={`FG Stock Melt Report`}
                 buttonText="Download as XLS"
             />

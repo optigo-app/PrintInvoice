@@ -307,9 +307,9 @@
 }
 
 .barcodeprint2A {
-    width: 40px;
+    width: 39px;
     left: -2px;
-    top: 6px;
+    top: -27px;
     position: relative;
     /* width: 45px;
     left: -38px;
@@ -318,8 +318,8 @@
 
 .barcodeSetPrint2A {
     border-left: 1px solid;
-    height: 287px !important;
-    margin-top: -65px !important;
+    height: 221px !important;
+    margin-top: -1px !important;
 }
 .print2AMaterialCG{
     display: flex;
@@ -468,9 +468,9 @@
 
 } */
  .qrcodepart{
-    height: 62px !important;
+    height: 69px !important;
     border-bottom: 1px solid black;
-    width: 89%;
+    width: 100%;
  }
  .qrcodegen{
     margin: 5px !important;

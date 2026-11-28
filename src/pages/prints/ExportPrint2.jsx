@@ -28,9 +28,9 @@ const ExportPrint2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
         findList: []
     });
     const [isImageWorking, setIsImageWorking] = useState(true);
-  const handleImageErrors = () => {
-    setIsImageWorking(false);
-  };
+    const handleImageErrors = () => {
+        setIsImageWorking(false);
+    };
     const loadData = (data) => {
         let datas = OrganizeDataPrint(
             data?.BillPrint_Json[0],
@@ -177,41 +177,41 @@ const ExportPrint2 = ({ urls, token, invoiceNo, printName, evn, ApiVer }) => {
 
     }, []);
 
-    
+
     console.log("TCL:SmallTable ", smallTable)
-    
+
     console.log("TCL: billjson6", billjson6)
 
     const norm = (v) => String(v ?? "").trim().toLowerCase();
 
-const getBOE = (type, e) => {
-    const typeKeys = {
-        metal: ["metal"],
-        diamond: ["diamond"],
-        colorstone: ["color"],            // matches COLORSTONE / COLOR STONE
-        finding: ["finding", "misc"],     // finding / misc
-    }[type] || [];
+    const getBOE = (type, e) => {
+        const typeKeys = {
+            metal: ["metal"],
+            diamond: ["diamond"],
+            colorstone: ["color"],            // matches COLORSTONE / COLOR STONE
+            finding: ["finding", "misc"],     // finding / misc
+        }[type] || [];
 
-    const matched = (billjson6 || []).filter((b) => {
-        const matName = norm(b?.MaterialName);
-        if (!typeKeys.some((k) => matName.includes(k))) return false;
+        const matched = (billjson6 || []).filter((b) => {
+            const matName = norm(b?.MaterialName);
+            if (!typeKeys.some((k) => matName.includes(k))) return false;
 
-        const shape   = norm(e?.ShapeName ?? e?.shapename);
-        const quality = norm(e?.QualityName);
+            const shape = norm(e?.ShapeName ?? e?.shapename);
+            const quality = norm(e?.QualityName);
 
-        if (norm(b?.Shape) !== shape || norm(b?.Quality) !== quality) return false;
+            if (norm(b?.Shape) !== shape || norm(b?.Quality) !== quality) return false;
 
-        // color & size only apply to diamond / colorstone
-        if (type === "diamond" || type === "colorstone") {
-            if (norm(b?.Color) !== norm(e?.Colorname)) return false;
-            if (norm(b?.Size) !== norm(e?.SizeName)) return false;
-        }
-        return true;
-    });
+            // color & size only apply to diamond / colorstone
+            if (type === "diamond" || type === "colorstone") {
+                if (norm(b?.Color) !== norm(e?.Colorname)) return false;
+                if (norm(b?.Size) !== norm(e?.SizeName)) return false;
+            }
+            return true;
+        });
 
-    // unique BOE numbers, comma separated
-    return [...new Set(matched.map((b) => b?.BOE).filter(Boolean))].join(", ");
-};
+        // unique BOE numbers, comma separated
+        return [...new Set(matched.map((b) => b?.BOE).filter(Boolean))].join(", ");
+    };
 
     return (
         loader ? <Loader /> : msg === "" ? <div className={`container max_width_container pad_60_allPrint mt-2 ${style?.exportprint2} exportprint2`}>
@@ -318,8 +318,8 @@ const getBOE = (type, e) => {
                                         <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{ele?.LossWt !== 0 && NumberWithCommas(ele?.LossWt, 3)}</p></div>
                                         <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{ele?.LossPer !== 0 && NumberWithCommas(ele?.LossPer, 2)}</p></div>
                                         <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{ele?.LossWt + ele?.NetWt !== 0 && NumberWithCommas(ele?.LossWt + ele?.NetWt, 3)}</p></div>
-                                        <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{(ele?.metalRate !== undefined && ele?.metalRate !== 0) && NumberWithCommas(ele?.metalRate/headerData?.CurrencyExchRate, 2)}</p></div>
-                                        <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{ele?.totals?.metal?.Amount !== 0 && NumberWithCommas(ele?.totals?.metal?.Amount/headerData?.CurrencyExchRate, 2)}</p></div>
+                                        <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{(ele?.metalRate !== undefined && ele?.metalRate !== 0) && NumberWithCommas(ele?.metalRate / headerData?.CurrencyExchRate, 2)}</p></div>
+                                        <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{ele?.totals?.metal?.Amount !== 0 && NumberWithCommas(ele?.totals?.metal?.Amount / headerData?.CurrencyExchRate, 2)}</p></div>
                                         <div className={`${style?.grs} p-1`}><p className='fw-bold text-end'>{ele?.totals?.finding?.Amount !== 0 && NumberWithCommas(ele?.totals?.finding?.Amount, 2)}</p></div>
                                     </div>
                                     <div className={`${style?.studding} border-end border-black d-flex`}>
@@ -347,7 +347,7 @@ const getBOE = (type, e) => {
                                 {/* {NumberWithCommas(e?.total?.LossPer, 2)} */}
                                 <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{e?.total?.totalWt !== 0 && NumberWithCommas(e?.total?.totalWt, 3)}</p></div>
                                 <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'></p></div>
-                                <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{e?.total?.metalAmount !== 0 && NumberWithCommas(e?.total?.metalAmount/headerData?.CurrencyExchRate, 2)}</p></div>
+                                <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{e?.total?.metalAmount !== 0 && NumberWithCommas(e?.total?.metalAmount / headerData?.CurrencyExchRate, 2)}</p></div>
                                 <div className={`${style?.grs} p-1`}><p className='fw-bold text-end'>{e?.total?.findingAmount !== 0 && NumberWithCommas(e?.total?.findingAmount, 2)}</p></div>
                             </div>
                             <div className={`${style?.studding} border-end border-black d-flex`}>
@@ -376,7 +376,7 @@ const getBOE = (type, e) => {
                     <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'></p></div>
                     <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{datass?.mainTotal?.netwtWithLossWt !== 0 && NumberWithCommas(datass?.mainTotal?.netwtWithLossWt, 3)}</p></div>
                     <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'></p></div>
-                    <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{datass?.mainTotal?.MetalAmount !== 0 && NumberWithCommas(datass?.mainTotal?.MetalAmount/ headerData?.CurrencyExchRate, 2)}</p></div>
+                    <div className={`${style?.grs} p-1 border-end border-black`}><p className='fw-bold text-end'>{datass?.mainTotal?.MetalAmount !== 0 && NumberWithCommas(datass?.mainTotal?.MetalAmount / headerData?.CurrencyExchRate, 2)}</p></div>
                     <div className={`${style?.grs} p-1`}><p className='fw-bold text-end'>{datass?.mainTotal?.finding?.Amount !== 0 && NumberWithCommas(datass?.mainTotal?.finding?.Amount, 2)}</p></div>
                 </div>
                 <div className={`${style?.studding} border-end border-black d-flex`}>
@@ -406,19 +406,19 @@ const getBOE = (type, e) => {
                                             <p className="fw-bold">{e?.Wt !== 0 && NumberWithCommas(e?.Wt, 3)}</p>
                                         </div>
                                         <div className="col-4">
-                                            <p className="fw-bold">{e?.Amount !== 0 && NumberWithCommas(e?.Amount/headerData?.CurrencyExchRate, 2)}</p>
+                                            <p className="fw-bold">{e?.Amount !== 0 && NumberWithCommas(e?.Amount / headerData?.CurrencyExchRate, 2)}</p>
                                         </div>
                                     </div>
                                 })}
                                 <div className="d-flex pb-2">
                                     <div className="col-4"><p className="fw-bold">Diamond</p></div>
                                     <div className="col-4"><p className="fw-bold">{datass?.mainTotal?.diamonds?.Wt !== 0 && NumberWithCommas(datass?.mainTotal?.diamonds?.Wt, 3)}</p></div>
-                                    <div className="col-4"><p className="fw-bold">{datass?.mainTotal?.diamonds?.Amount !== 0 && NumberWithCommas(datass?.mainTotal?.diamonds?.Amount/headerData?.CurrencyExchRate, 2)}</p></div>
+                                    <div className="col-4"><p className="fw-bold">{datass?.mainTotal?.diamonds?.Amount !== 0 && NumberWithCommas(datass?.mainTotal?.diamonds?.Amount / headerData?.CurrencyExchRate, 2)}</p></div>
                                 </div>
                                 <div className="d-flex pb-2">
                                     <div className="col-4"><p className="fw-bold">Color Stone</p></div>
                                     <div className="col-4"><p className="fw-bold">{datass?.mainTotal?.colorstone?.Wt !== 0 && NumberWithCommas(datass?.mainTotal?.colorstone?.Wt, 3)}</p></div>
-                                    <div className="col-4"><p className="fw-bold">{datass?.mainTotal?.colorstone?.Amount !== 0 && NumberWithCommas(datass?.mainTotal?.colorstone?.Amount/headerData?.CurrencyExchRate, 2)}</p></div>
+                                    <div className="col-4"><p className="fw-bold">{datass?.mainTotal?.colorstone?.Amount !== 0 && NumberWithCommas(datass?.mainTotal?.colorstone?.Amount / headerData?.CurrencyExchRate, 2)}</p></div>
                                 </div>
 
                             </div>
@@ -431,7 +431,7 @@ const getBOE = (type, e) => {
                                         {/* <p className="fw-bold">{NumberWithCommas(totals?.Wt, 3)}</p> */}
                                     </div>
                                     <div className="col-4">
-                                        <p className="fw-bold">{totals?.Amount + datass?.mainTotal?.diamonds?.Amount + datass?.mainTotal?.colorstone?.Amount !== 0 && NumberWithCommas((totals?.Amount + datass?.mainTotal?.diamonds?.Amount + datass?.mainTotal?.colorstone?.Amount)/headerData?.CurrencyExchRate, 2)}</p>
+                                        <p className="fw-bold">{totals?.Amount + datass?.mainTotal?.diamonds?.Amount + datass?.mainTotal?.colorstone?.Amount !== 0 && NumberWithCommas((totals?.Amount + datass?.mainTotal?.diamonds?.Amount + datass?.mainTotal?.colorstone?.Amount) / headerData?.CurrencyExchRate, 2)}</p>
                                     </div>
                                 </div>
                             </div>
@@ -454,7 +454,8 @@ const getBOE = (type, e) => {
                         Conversion Rate: {NumberWithCommas(headerData?.CurrencyExchRate, 2)}
                     </p>
                 </div>
-                <div className="d-flex">
+
+                <div className="d-flex" style={{ flexDirection: "column", gap: "5px" }}>
                     {/* <div className='col-6 border border-black h-100'>
                         <div className="d-flex border-bottom border-black px-1">
                             <div className="col-4 border-end border-black p-1"><p className="fw-bold">Gold Used From</p></div>
@@ -465,15 +466,22 @@ const getBOE = (type, e) => {
                             <div className="col-4 border-end border-black p-1"><p className="fw-bold">Silver Used From</p></div>
                             <div className="col-4 border-end border-black p-1"><p className="fw-bold">INV. 1014922 DTD : 11/07/2019</p></div>
                             <div className="col-4 p-1"><p className="fw-bold">INV. 1014922 DTD : 11/07/2019</p></div>
-                        </div>
+                        </div>     
                         <div className="d-flex px-1">
                             <div className="col-4 border-end border-black p-1"><p className="fw-bold">Finding Used From</p></div>
                             <div className="col-4 border-end border-black p-1"><p className="fw-bold">INV. 1014922 DTD : 11/07/2019</p></div>
                             <div className="col-4 p-1"><p className="fw-bold">INV. 1014922 DTD : 11/07/2019</p></div>
                         </div>
                     </div> */}
-                    <div className="d-flex col-6 border-start border-top border-end border-black" style={{borderBottom:"1px solid black"}}>
-                        <div className="col-5 border-end border-black">
+                    <div className="col-12">
+                        <div className={`${footer1.footer1Info} no_break footerTarget`}>
+                            <div className={`w-50 d-flex justify-content-center align-items-end ${footer1.borderRightF1} h-100`}>RECEIVER's NAME & SIGNATURE</div>
+                            <div className="w-50 d-flex justify-content-center align-items-end h-100">for, {headerData?.customerfirmname}</div>
+                        </div>
+                    </div>
+
+                    <div className="d-flex col-12 border-start border-top border-end border-black" style={{ borderBottom: "1px solid black" }}>
+                        <div className="col-3 border-end border-black">
                             {smallTable?.metalList?.map((e, i) => {
                                 return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{e?.label}</p>
                             })}
@@ -501,27 +509,22 @@ const getBOE = (type, e) => {
                                 return <p className={`py-1 border-bottom border-black ${style?.minHeight_19_8}`} key={i}></p>
                             })}
                         </div>
-                        <div className="col-5">
-    {smallTable?.metalList?.map((e, i) => {
-        return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("metal", { ShapeName: e?.ShapeName, QualityName: e?.QualityName })}</p>
-    })}
-    {smallTable?.diaList?.map((e, i) => {
-        return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("diamond", e)}</p>
-    })}
-    {smallTable?.csList?.map((e, i) => {
-        return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("colorstone", e)}</p>
-    })}
-    {smallTable?.findList?.map((e, i) => {
-        return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("finding", e)}</p>
-    })}
-</div>
+                        <div className="col-7">
+                            {smallTable?.metalList?.map((e, i) => {
+                                return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("metal", { ShapeName: e?.ShapeName, QualityName: e?.QualityName })}</p>
+                            })}
+                            {smallTable?.diaList?.map((e, i) => {
+                                return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("diamond", e)}</p>
+                            })}
+                            {smallTable?.csList?.map((e, i) => {
+                                return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("colorstone", e)}</p>
+                            })}
+                            {smallTable?.findList?.map((e, i) => {
+                                return <p className={`p-1 border-bottom border-black fw-bold ${style?.minHeight_19_8}`} key={i}>{getBOE("finding", e)}</p>
+                            })}
+                        </div>
                     </div>
-                    <div className="col-6 ps-2">
-                    <div className={`${footer1.footer1Info} no_break footerTarget`}>
-                                <div className={`w-50 d-flex justify-content-center align-items-end ${footer1.borderRightF1} h-100`}>RECEIVER's NAME & SIGNATURE</div>
-                                <div className="w-50 d-flex justify-content-center align-items-end h-100">for, {headerData?.customerfirmname}</div>
-                            </div>
-                    </div>
+
                 </div>
                 {/* <div className="text-end">
                     <p className="fw-bold">FOR, Company name</p>
@@ -530,7 +533,7 @@ const getBOE = (type, e) => {
 
                     {/* <p className="fw-bold">
                         Authorised Signatory:
-                    </p> */}
+                    </p> */}  
                 </div>
             </div>
             {/* small table */}

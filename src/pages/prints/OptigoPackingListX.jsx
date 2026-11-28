@@ -45,11 +45,13 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     const [notGoldMetalWtTotal, setNotGoldMetalWtTotal] = useState(0);
     const [duty, setDuty] = useState(false);
     const [companyDetail, setCompanyDetail] = useState(true);
-    const [summarFlag, setSummarFlag] = useState(true);
+    const [metsummarFlag, setMSummarFlag] = useState(true);
+    const [catsummarFlag, setCSummarFlag] = useState(false);
     const [bankFlag, setBankFlag] = useState(true);
     const [termsFlag, setTermsFlag] = useState(true);
     const [metalLossFlag, setMetalLossFlag] = useState(true);
     const [shipToFlag, setShipToFlag] = useState(true);
+    const [catWiseData,setCatWiseData] = useState([])
 
     const [processedMetalsWt, setProcessedMetalsWt] = useState([]);
     const [processedMetalsAmount, setProcessedMetalsAmount] = useState([]);
@@ -550,6 +552,33 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         // ---- END ADDED ----
 
         setResult(datas);
+        const categoryWiseData = Object.values(
+            datas?.resultArray?.reduce((acc, item) => {
+              const category = item.Categoryname;
+          
+              if (!acc[category]) {
+                acc[category] = {
+                  Categoryname: category,
+                  Quantity: 0,
+                  grosswt: 0,
+                  NetWt: 0,
+                  MetalAmount: 0,
+                  UnitCost:0
+                };
+              }
+          
+              acc[category].Quantity += Number(item.Quantity) || 0;
+              acc[category].grosswt += Number(item.grosswt) || 0;
+              acc[category].NetWt += Number(item.NetWt) || 0;
+              acc[category].MetalAmount += Number(item.MetalAmount) || 0;
+              acc[category].UnitCost += Number(item.UnitCost) || 0;
+
+          
+              return acc;
+            }, {})
+          );
+          setCatWiseData(categoryWiseData)
+       
 
         darr?.forEach((a) => {
             let aobj = cloneDeep(a);
@@ -671,10 +700,16 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             setCompanyDetail(true);
         }
     };
-    const handleSummarFlag = () => {
-        if (summarFlag) setSummarFlag(false);
+    const handleMetSummarFlag = () => {
+        if (metsummarFlag) setMSummarFlag(false);
         else {
-            setSummarFlag(true);
+            setMSummarFlag(true);
+        }
+    };
+    const handleCatSummarFlag = () => {
+        if (catsummarFlag) setCSummarFlag(false);
+        else {
+            setCSummarFlag(true);
         }
     };
     const handleBankFlag = () => {
@@ -881,7 +916,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
             })
         : [];
 
-    console.log("TCL: mergeDiadetails -> Brokerage", Brokerage)
+   
 
     const Multimetal_summary = Object.values(
         (result?.json2 || [])
@@ -933,7 +968,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     );
 
 
-    console.log("TCL: mergeDiadetails -> metalType", metalType)
+     
 
 
 
@@ -1141,11 +1176,12 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
         const rightSpan = N - 16;
 
         // ---- bottom (metal type summary + created / checked) ----
-        const bottomLeft = summarFlag ? 9 : 0;
+        const bottomLeft = metsummarFlag ? 9 : 0;
         const createdSpan = Math.floor((N - bottomLeft) / 2);
         const checkedSpan = N - bottomLeft - createdSpan;
-        const bottomRowSpan = summarFlag ? sortedData.length + 1 : 1;
+        const bottomRowSpan = metsummarFlag ? sortedData.length + 1 : 1;
 
+        
         return (
             <table id="packinglist-table-to-xls" style={{ borderCollapse: "collapse" }}>
                 <tbody>
@@ -1738,7 +1774,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                     {/* ---------- Metal type summary + Created / Checked ---------- */}
                     <tr>
-                        {summarFlag && (
+                        {metsummarFlag && (
                             <>
                                 <td colSpan={3} style={{ ...cellB, ...bgColor, ...bold }}>Metal Type</td>
                                 <td colSpan={3} style={{ ...cellB, ...bgColor, ...right, ...bold }}>Net Wt (gm)</td>
@@ -1761,7 +1797,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             Checked By
                         </td>
                     </tr>
-                    {summarFlag &&
+                    {metsummarFlag &&
                         sortedData.map((m, i) => (
                             <tr key={i}>
                                 <td colSpan={3} style={cellB}>{m?.metalType}</td>
@@ -1775,6 +1811,9 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
     };
 
     console.log("TCL: result", result)
+
+   
+     console.log("catWiseData",catWiseData)
 
     return (
         <>
@@ -1875,13 +1914,26 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             <div className="px-2">
                                 <input
                                     type="checkbox"
-                                    onChange={handleSummarFlag}
-                                    value={summarFlag}
-                                    checked={summarFlag}
+                                    onChange={handleMetSummarFlag}
+                                    value={metsummarFlag}
+                                    checked={metsummarFlag}
                                     id="summaryFlag"
                                 />
                                 <label htmlFor="summaryFlag" className="user-select-none mx-1">
-                                    Summary
+                                    Metal Summary
+                                </label>
+                            </div>
+
+                            <div className="px-2">
+                                <input
+                                    type="checkbox"
+                                    onChange={handleCatSummarFlag}
+                                    value={catsummarFlag}
+                                    checked={catsummarFlag}
+                                    id="CsummaryFlag"
+                                />
+                                <label htmlFor="CsummaryFlag" className="user-select-none mx-1">
+                                  Cat  Summary
                                 </label>
                             </div>
 
@@ -3220,7 +3272,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             {
                                                 MetalData?.map((e, i) => {
                                                     return <div className="d-flex justify-content-between" key={i}>
-                                                        <p className="fw-bold px-1">{e?.ShapeName}</p>
+                                                        <p className="fw-bold px-1">FINE {e?.ShapeName}</p>
                                                         <p className="px-1"> {fixedValues(e?.TotalPureWt, 3)} gm </p>
                                                     </div>
                                                 })
@@ -3526,7 +3578,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                             <div  >
                                 <div className="d-flex  border-start border-end border-bottom createdByDetailPrint1 border-top">
-                                    {summarFlag && (
+                                    {metsummarFlag && (
                                         <div className="col-4  border-end fs_bank">
                                             <div className="bg_total_sum4 d-flex py-1">
                                                 <div className="metal_type_sum4 fw-bold ps-1 show_summury_title">
@@ -3534,8 +3586,7 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 </div>
 
                                                 <div className="net_wt_sum4 fw-bold">
-                                                    Net Wt <br />
-                                                    (gm)
+                                                    Net Wt (gm)
                                                 </div>
 
                                                 <div className="gold_amount_sum4 text-end pe-1 fw-bold show_summury_title">
@@ -3566,10 +3617,62 @@ const PackingListOX = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                                 })}
                                         </div>
                                     )}
-                                    <div className={`${summarFlag ? "col-4" : "col-6"} border-end  d-flex align-items-end justify-content-center`}>
+                                    {catsummarFlag && (
+                                        <div className="col-4  border-end fs_bank">
+                                            <div className="bg_total_sum4 d-flex py-1">
+                                                <div className="metal_type_sum4 fw-bold ps-1 show_summury_title" style={{width:"30%",minWidth:"30%"}}>
+                                                Category
+                                                </div>
+                                                <div className="net_wt_sum4 fw-bold" style={{width:"15%",minWidth:"15%"}}>
+                                                Quantity 
+                                                </div>
+
+                                                <div className="net_wt_sum4 fw-bold">
+                                                    Gross Wt  
+                                                </div>
+
+                                                <div className=" net_wt_sum4 fw-bold">
+                                                   Net Wt
+                                                </div>
+
+                                                <div className=" text-end pe-1 fw-bold show_summury_title">
+                                                   Amount
+                                                </div>
+                                            </div>
+
+                                            {catWiseData.length > 0 &&
+                                                catWiseData.map((e, i) => {
+                                                    return (
+                                                        <div
+                                                            className=" d-flex py-1 other_summury_font"
+                                                            key={i}
+                                                        >
+                                                            <div className="metal_type_sum4 ps-1 text-start" style={{width:"30%",minWidth:"30%"}}>
+                                                                {e?.Categoryname}
+                                                            </div>
+
+                                                            <div className="net_wt_sum4" style={{width:"15%",minWidth:"15%"}}>
+                                                                {fixedValues(e?.Quantity)}
+                                                            </div>
+                                                            <div className="net_wt_sum4">
+                                                                {fixedValues(e?.grosswt, 3)}
+                                                            </div>
+                                                             
+                                                            <div className=" net_wt_sum4" >
+                                                                {NumberWithCommas(e?.NetWt, 3)}
+                                                            </div>
+                                                            <div className=" text-end pe-1" >
+                                                                {NumberWithCommas(e?.UnitCost, 2)}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+                                    )}
+                                    <div className={`${metsummarFlag && catsummarFlag ? "col-2" : !metsummarFlag && !catsummarFlag ? "col-6": "col-4"} border-end  d-flex align-items-end justify-content-center`}>
                                         <i> Created By</i>
                                     </div>
-                                    <div className={`${summarFlag ? "col-4" : "col-6"}  d-flex align-items-end justify-content-center`}>
+                                    <div className={`${metsummarFlag && catsummarFlag ? "col-2" : !metsummarFlag && !catsummarFlag ? "col-6": "col-4"}  d-flex align-items-end justify-content-center`}>
                                         <i> Checked By</i>
                                     </div>
                                 </div>

@@ -419,18 +419,13 @@ const TaxInvoice5S = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 {/* remarks */}
                 <div className="border-start border-end border-bottom p-2 no_break">
                   <p className="fw-bold">REMARKS : </p>
-                  <p dangerouslySetInnerHTML={{ __html: headerData?.PrintRemark }}></p>
+                  <p className={style?.wrap_text} style={{ wordWrap: 'break-word' }} dangerouslySetInnerHTML={{ __html: headerData?.PrintRemark }}></p>
                 </div>
                 {/* Terms Description */}
                 {headerData?.SalesRepPolicyTermsDescription !== '' && (
                   <div className="border-start border-end border-bottom w-100 px-1 d-flex">
                     <p className=""><b>TERMS INCLUDED:</b>&nbsp;
-                      <span
-                        dangerouslySetInnerHTML={{
-                          __html: headerData?.SalesRepPolicyTermsDescription,
-                        }}
-                        className=""
-                      />
+                      <span className={style?.wrap_text} dangerouslySetInnerHTML={{ __html: headerData?.SalesRepPolicyTermsDescription }} />
                     </p>
 
                   </div>
@@ -439,7 +434,7 @@ const TaxInvoice5S = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
 
                 <div
-                  className={`border-start border-end border-bottom p-2 no_break ${style?.declti}`}
+                  className={`border-start border-end border-bottom p-2 no_break ${style?.declti} ${style?.wrap_text}`}
                   dangerouslySetInnerHTML={{ __html: headerData?.Declaration }}
                 ></div>
                 {/* footer */}
@@ -502,7 +497,7 @@ const TaxInvoice5S = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 <div style={{ width: "100%", margin: "auto", textAlign: "center" }}>
 
                   <p style={{ margin: 0 }} className="foot-font">
-                  • {[
+                    • {[
                       headerData?.CompanyAddress,
                       headerData?.CompanyAddress2,
                       headerData?.CompanyCity +
@@ -523,7 +518,7 @@ const TaxInvoice5S = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                   {headerData?.Com_vatNo && (
                     <p style={{ margin: 0 }} className="foot-font">
-                     • LLPIN : {headerData.Com_vatNo} •
+                      • LLPIN : {headerData.Com_vatNo} •
                     </p>
                   )}
 

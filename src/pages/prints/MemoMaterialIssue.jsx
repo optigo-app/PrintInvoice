@@ -523,7 +523,17 @@ function MemoMaterialIssue({
                                             </div>
                                             {showBagNo && (
                                                 <div style={{ width: colWidths.bagNo, padding: "5px", borderRight: "1px solid #C2C2C2" }}>
-                                                    {item?.IsSolGem == "1" ? item?.RfBag : ""}
+                                                    {item?.IsSolGem == "1" && (
+                                                        <>
+                                                            {item?.RfBag}
+                                                            {item?.ItemId === 3 && item?.certno && (
+                                                                <>
+                                                                    <br />
+                                                                    <span>{item?.certno}</span>
+                                                                </>
+                                                            )}
+                                                        </>
+                                                    )}
                                                 </div>
                                             )}
                                             <div style={{ width: colWidths.shape, padding: "5px", borderRight: "1px solid #C2C2C2" }}>

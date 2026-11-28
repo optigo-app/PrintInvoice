@@ -174,11 +174,11 @@ html {
 .sprmrk{
     margin-top: 2px;
     width: 100%;
-    height: 38px;
+    min-height: 38px;
     font-size: 13px;
     line-height: 14px;
     padding: 5px;
-    align-content: center;
+    align-content: flex-start;
     justify-content: space-between;
 }
 .sptxtVcen{

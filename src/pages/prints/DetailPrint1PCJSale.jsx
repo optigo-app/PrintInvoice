@@ -11,7 +11,7 @@ import {
     handlePrint,
     isObjectEmpty,
     otherAmountDetail,
-    taxGenrator,mergeFindingsIntoPrimaryMetal
+    taxGenrator, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { cloneDeep } from "lodash";
@@ -563,47 +563,47 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
     // console.log('address', address);
     // console.log('total', total);
 
-  
 
-      
-      
-  const handleCompanyDetails = () => {
-    if (companyDetails) setCompanyDetails(false);
-    else {
-      setCompanyDetails(true);
-    }
-  };
-  const handleHsnFlag = () => {
-    if (hsnFlag) setHsnFlag(false);
-    else {
-      setHsnFlag(true);
-    }
-  };
 
-  const handleTunchDetails = () => {
-    if (tunchDetails) setTunchDetails(false);
-    else {
-      setTunchDetails(true);
-    }
-  };
-  
-  const handlePcsDetails = () => {
-    if (pcsDetails) setPcsDetails(false);
-    else {
-      setPcsDetails(true);
-    }
-  };
-  
-  const handleSummaryDetails = () => {
-    if (summaryDetails) setSummaryDetails(false);
-    else {
-      setSummaryDetails(true);
-    }
-  };
-    
-    
-     
-     
+
+
+    const handleCompanyDetails = () => {
+        if (companyDetails) setCompanyDetails(false);
+        else {
+            setCompanyDetails(true);
+        }
+    };
+    const handleHsnFlag = () => {
+        if (hsnFlag) setHsnFlag(false);
+        else {
+            setHsnFlag(true);
+        }
+    };
+
+    const handleTunchDetails = () => {
+        if (tunchDetails) setTunchDetails(false);
+        else {
+            setTunchDetails(true);
+        }
+    };
+
+    const handlePcsDetails = () => {
+        if (pcsDetails) setPcsDetails(false);
+        else {
+            setPcsDetails(true);
+        }
+    };
+
+    const handleSummaryDetails = () => {
+        if (summaryDetails) setSummaryDetails(false);
+        else {
+            setSummaryDetails(true);
+        }
+    };
+
+
+
+
 
     return (
         <>
@@ -615,7 +615,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                         {/* buttons */}
                         <div className="d-flex justify-content-end align-items-center print_sec_sum4 mb-4 pt-4">
 
-                        <div className="form-check d-flex align-items-center detailPrint1L_font_13">
+                            <div className="form-check d-flex align-items-center detailPrint1L_font_13">
                                 <input
                                     className="border-dark me-2"
                                     type="checkbox"
@@ -625,7 +625,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                 />
                                 <label className="pt-1">HSN </label>
                             </div>
-                            
+
                             <div className="form-check d-flex align-items-center detailPrint1L_font_13">
                                 <input
                                     className="border-dark me-2"
@@ -698,38 +698,38 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                         {/* Company Details */}
 
                         {companyDetails && (
-                              <div className="d-flex align-items-center pb-2 border-bottom recordDetailPrint1">
-                              <div className="col-6">
-                                  <h2 className="fw-bold detailPrint1L_font_16 pb-1">{json0Data?.CompanyFullName}</h2>
-                                  {json0Data?.CompanyAddress !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.CompanyAddress}</p>)}
-                                  {json0Data?.CompanyAddress2 !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.CompanyAddress2}</p>)}
-                                  <p className="lhDetailPrint1 pb-1">
-                                      {json0Data?.CompanyCity !== "" && `${json0Data?.CompanyCity}`}{json0Data?.CompanyPinCode !== "" && `-${json0Data?.CompanyPinCode},`}
-                                      {json0Data?.CompanyState !== "" && `${json0Data?.CompanyState}`}{json0Data?.CompanyCountry !== "" && `, ${(json0Data?.CompanyCountry)}`}
-                                  </p>
-                                  {json0Data?.CompanyTellNo !== "" && (<p className="lhDetailPrint1 pb-1">T {json0Data?.CompanyTellNo}</p>)}
-                                  <p className="lhDetailPrint1 pb-1">
-                                      {json0Data?.CompanyEmail} {json0Data?.CompanyWebsite !== "" && `| ${json0Data?.CompanyWebsite}`}
-                                  </p>
-                                  <p className="lhDetailPrint1 pb-1">
-                                      {json0Data?.Company_VAT_GST_No}
-                                      {json0Data?.Company_CST_STATE_No !== "" && `| ${json0Data?.Company_CST_STATE}`}
-                                      {json0Data?.Company_CST_STATE_No !== "" && `-${json0Data?.Company_CST_STATE_No}`} {json0Data?.Pannumber !== "" && `| PAN-${json0Data?.Pannumber}`}
-                                  </p>
-                              </div>
-                              <div className="col-6">
-                                  {isImageWorking && (json0Data?.PrintLogo !== "" &&
-                                      <img src={json0Data?.PrintLogo} alt=""
-                                          className='h-auto ms-auto d-block object-fit-contain w-55'
-                                          style={{width:"55%"}}
-                                          onError={handleImageErrors} height={120} width={150} />)}
-                              </div>
-                          </div>
+                            <div className="d-flex align-items-center pb-2 border-bottom recordDetailPrint1">
+                                <div className="col-6">
+                                    <h2 className="fw-bold detailPrint1L_font_16 pb-1">{json0Data?.CompanyFullName}</h2>
+                                    {json0Data?.CompanyAddress !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.CompanyAddress}</p>)}
+                                    {json0Data?.CompanyAddress2 !== "" && (<p className="lhDetailPrint1 pb-1">{json0Data?.CompanyAddress2}</p>)}
+                                    <p className="lhDetailPrint1 pb-1">
+                                        {json0Data?.CompanyCity !== "" && `${json0Data?.CompanyCity}`}{json0Data?.CompanyPinCode !== "" && `-${json0Data?.CompanyPinCode},`}
+                                        {json0Data?.CompanyState !== "" && `${json0Data?.CompanyState}`}{json0Data?.CompanyCountry !== "" && `, ${(json0Data?.CompanyCountry)}`}
+                                    </p>
+                                    {json0Data?.CompanyTellNo !== "" && (<p className="lhDetailPrint1 pb-1">T {json0Data?.CompanyTellNo}</p>)}
+                                    <p className="lhDetailPrint1 pb-1">
+                                        {json0Data?.CompanyEmail} {json0Data?.CompanyWebsite !== "" && `| ${json0Data?.CompanyWebsite}`}
+                                    </p>
+                                    <p className="lhDetailPrint1 pb-1">
+                                        {json0Data?.Company_VAT_GST_No}
+                                        {json0Data?.Company_CST_STATE_No !== "" && `| ${json0Data?.Company_CST_STATE}`}
+                                        {json0Data?.Company_CST_STATE_No !== "" && `-${json0Data?.Company_CST_STATE_No}`} {json0Data?.Pannumber !== "" && `| PAN-${json0Data?.Pannumber}`}
+                                    </p>
+                                </div>
+                                <div className="col-6">
+                                    {isImageWorking && (json0Data?.PrintLogo !== "" &&
+                                        <img src={json0Data?.PrintLogo} alt=""
+                                            className='h-auto ms-auto d-block object-fit-contain w-55'
+                                            style={{ width: "55%" }}
+                                            onError={handleImageErrors} height={120} width={150} />)}
+                                </div>
+                            </div>
                         )}
-                      
+
 
                         {/* Customer Details */}
-                        <div className="d-flex border-start border-end border-bottom mb-1 recordDetailPrint1" style={{borderTop: companyDetails ? "none" : "1px solid #dee2e6"}}>
+                        <div className="d-flex border-start border-end border-bottom mb-1 recordDetailPrint1" style={{ borderTop: companyDetails ? "none" : "1px solid #dee2e6" }}>
                             <div className="col-4 border-end  p-1">
                                 <p className="lhDetailPrint1">{json0Data?.lblBillTo}</p>
                                 <p className="lhDetailPrint1 fw-bold detailPrint1L_font_14">
@@ -790,10 +790,10 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                 )}
 
                                 {hsnFlag && json0Data?.HSN_No !== "" && (
-                                     <div className="d-flex pb-1">
-                                     <p className="fw-bold col-2 me-2">HSN NO </p>
-                                     <p className="col-10">{json0Data?.HSN_No}</p>
-                                 </div>
+                                    <div className="d-flex pb-1">
+                                        <p className="fw-bold col-2 me-2">HSN NO </p>
+                                        <p className="col-10">{json0Data?.HSN_No}</p>
+                                    </div>
                                 )}
 
                             </div>
@@ -818,14 +818,14 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                         <p className="fw-bold WdthCod d-flex align-items-center justify-content-center border-end ">
                                             Code
                                         </p>
-                                        <p className="fw-bold WdthSiz d-flex align-items-center justify-content-center border-end " style={{width:pcsDetails ? "17.3%" : "26.3%"}}>
+                                        <p className="fw-bold WdthSiz d-flex align-items-center justify-content-center border-end " style={{ width: pcsDetails ? "17.3%" : "26.3%" }}>
                                             Size
                                         </p>
-                                        {pcsDetails &&(
+                                        {pcsDetails && (
 
-                                        <p className="fw-bold WdthPcs d-flex align-items-center justify-content-center border-end " style={{ width: "7%" }}>
-                                            Pcs
-                                        </p>
+                                            <p className="fw-bold WdthPcs d-flex align-items-center justify-content-center border-end " style={{ width: "7%" }}>
+                                                Pcs
+                                            </p>
                                         )}
                                         <p className="fw-bold WdthWT d-flex align-items-center justify-content-center border-end " style={{ width: "12.75%" }}>
                                             Wt
@@ -964,16 +964,16 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                                             {/* Lineid - */}
                                                             {e?.lineid}</p>
                                                     )}
-                                                    {tunchDetails &&(
-                                                          <p className="text-center">
-                                                          Tunch :{" "}
-                                                          <span className="fw-bold">
-                                                              {NumberWithCommas(e?.Tunch, 3)}
-                                                          </span>
-                                                      </p>
+                                                    {tunchDetails && (
+                                                        <p className="text-center">
+                                                            Tunch :{" "}
+                                                            <span className="fw-bold">
+                                                                {NumberWithCommas(e?.Tunch, 3)}
+                                                            </span>
+                                                        </p>
 
                                                     )}
-                                                  
+
                                                     <p className="text-center">
                                                         Gross Wt:{" "}
                                                         <span className="fw-bold">
@@ -1000,14 +1000,14 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                                                         {ele?.MaterialTypeName !== "" && ele?.MaterialTypeName} {ele?.ShapeName} {ele?.QualityName}{" "}
                                                                         {ele?.Colorname}
                                                                     </p>
-                                                                    <p className="WdthSiz text-center paddingRightDetailPrint1 text-break" style={{width:pcsDetails ? "17.3%" : "26.3%"}}>
+                                                                    <p className="WdthSiz text-center paddingRightDetailPrint1 text-break" style={{ width: pcsDetails ? "17.3%" : "26.3%" }}>
                                                                         {ele?.SizeName}
                                                                     </p>
-                                                                    {pcsDetails &&(
+                                                                    {pcsDetails && (
 
-                                                                    <p className="WdthPcs text-end paddingRightDetailPrint1" style={{ width: "7%" }}>
-                                                                        {NumberWithCommas(ele?.Pcs, 0)}
-                                                                    </p>
+                                                                        <p className="WdthPcs text-end paddingRightDetailPrint1" style={{ width: "7%" }}>
+                                                                            {NumberWithCommas(ele?.Pcs, 0)}
+                                                                        </p>
                                                                     )}
                                                                     <p className="WdthWT text-end paddingRightDetailPrint1" style={{ width: "12.75%" }}>
                                                                         {fixedValues(ele?.Wt, 3)}
@@ -1024,15 +1024,15 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                                     <div className="d-flex border-bottom position-absolute bottom-0 w-100  border-top totalMinHeightDetailPrint1 lightGrey start-0">
                                                         <p className="WdthRemnTotl1 paddingRightDetailPrint1 "></p>
                                                         <p className="WdthRemnTotl1 paddingRightDetailPrint1 "></p>
-                                                        {pcsDetails &&(
-                                                              <p className="WdthPcsTotl paddingRightDetailPrint1 text-end fw-bold d-flex align-items-center justify-content-end" style={{ width: "7%" }}>
-                                                              {/* {e?.diamondsTotal?.Pcs === 0 && NumberWithCommas(e?.totals?.diamonds?.Pcs, 0)} */}
-                                                              {e?.totals?.diamonds?.Pcs !== 0 && NumberWithCommas(e?.totals?.diamonds?.Pcs, 0)}
-                                                          </p>
+                                                        {pcsDetails && (
+                                                            <p className="WdthPcsTotl paddingRightDetailPrint1 text-end fw-bold d-flex align-items-center justify-content-end" style={{ width: "7%" }}>
+                                                                {/* {e?.diamondsTotal?.Pcs === 0 && NumberWithCommas(e?.totals?.diamonds?.Pcs, 0)} */}
+                                                                {e?.totals?.diamonds?.Pcs !== 0 && NumberWithCommas(e?.totals?.diamonds?.Pcs, 0)}
+                                                            </p>
 
-                                                        ) }
-                                                      
-                                                        <p className="WdthWtTotl paddingRightDetailPrint1 text-end fw-bold d-flex align-items-center justify-content-end" style={{ width: pcsDetails? "13.75%" :"21.75%"}}>
+                                                        )}
+
+                                                        <p className="WdthWtTotl paddingRightDetailPrint1 text-end fw-bold d-flex align-items-center justify-content-end" style={{ width: pcsDetails ? "13.75%" : "21.75%" }}>
                                                             {e?.totals?.diamonds?.Wt !== 0 &&
                                                                 fixedValues(e?.totals?.diamonds?.Wt, 3)}
                                                         </p>
@@ -1256,7 +1256,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                         </div>
 
                                         {/* Discount */}
-                                        {e?.DiscountAmt  > 0 && <div className="d-flex w-100">
+                                        {e?.DiscountAmt > 0 && <div className="d-flex w-100">
                                             <div className="srNoDetailprint11 border-end border-start  border-bottom" style={{ width: "2%" }}>
                                                 <p className=" p-1"></p>
                                             </div>
@@ -1349,14 +1349,14 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                     <div className="WdthRemnTotl1">
                                         <p className=""></p>
                                     </div>
-                                    {pcsDetails &&(
+                                    {pcsDetails && (
                                         <div className="WdthPcsTotl text-end fw-bold" style={{ width: "23%" }}>
-                                        <p className="" >{NumberWithCommas(finalD?.mainTotal?.diamonds?.Pcs, 0)}</p>
-                                    </div>
+                                            <p className="" >{NumberWithCommas(finalD?.mainTotal?.diamonds?.Pcs, 0)}</p>
+                                        </div>
 
                                     )}
-                                    
-                                    <div className="WdthWtTotl text-end" style={{ width: pcsDetails? "13.75%" : "36.75%"}}>
+
+                                    <div className="WdthWtTotl text-end" style={{ width: pcsDetails ? "13.75%" : "36.75%" }}>
                                         <p className="fw-bold">
                                             {NumberWithCommas(finalD?.mainTotal?.diamonds?.Wt, 3)}
                                         </p>
@@ -1377,7 +1377,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                     <div className="Wdth1 paddingRightDetailPrint1" style={{ width: "23%" }}>
                                         <p className=""></p>
                                     </div>
-                                   
+
                                     <div className="Wdth1 text-end paddingRightDetailPrint1" style={{ width: "18%" }}>
                                         <p className="fw-bold">
                                             {NumberWithCommas(finalD?.mainTotal?.metal?.Wt, 3)}
@@ -1439,203 +1439,203 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                         <div className="SpBrders pt-1">
                             <div className="d-flex w-100 recordDetailPrint1 detailPrint1L_font_11">
 
-                                {summaryDetails &&(
+                                {summaryDetails && (
                                     <>
-                                    <div className="col-4 pe-1">
-                                    <p className="border-start fw-bold text-center border-bottom w-100 border-end border-top lightGrey">
-                                        SUMMARY
-                                    </p>
-                                    <div className="d-flex border-end">
-                                        {/* Weights */}
-                                        <div className="border-start col-6 border-end SpacAtTp position-relative summaryPadBotDetailPrint1 d-flex flex-column">
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">GOLD IN 24KT</p>
-                                                <p className="px-1">
-                                                    {finalD?.mainTotal?.metal?.Rate === 0 ? `${fixedValues(finalD?.mainTotal?.total_purenetwt - notGoldMetalWtTotal, 3)} gm` : `0.000 gm`}
-                                                </p>
-                                            </div>
-                                            {
-                                                MetShpWise?.map((e, i) => {
-                                                    return <div className="d-flex justify-content-between" key={i}>
-                                                        <p className="fw-bold px-1">{e?.ShapeName}</p>
-                                                        <p className="px-1"> {fixedValues(e?.metalfinewt, 3)} gm </p>
-                                                    </div>
-                                                })
-                                            }
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">GROSS WT</p>
-                                                <p className="px-1">
-                                                    {fixedValues(summary?.grossWt, 3)} gm
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">*(G+D) WT</p>
-                                                <p className="px-1">
-                                                    {NumberWithCommas(finalD?.mainTotal?.netwt + (finalD?.mainTotal?.diamonds?.Wt / 5), 3)} gm
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">NET WT</p>
-                                                <p className="px-1"> {fixedValues(finalD?.mainTotal?.metal?.IsPrimaryMetal, 3)} gm</p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">DIAMOND WT</p>
-                                                <p className="px-1">
-                                                    {NumberWithCommas(finalD?.mainTotal?.diamonds?.Pcs, 0)} / {NumberWithCommas(finalD?.mainTotal?.diamonds?.Wt, 3)} cts
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">STONE WT</p>
-                                                <p className="px-1">
-                                                    {" "}
-                                                    {NumberWithCommas(summary?.stonePcs, 0)} /{" "}
-                                                    {fixedValues(summary?.stoneWt, 3)} cts
-                                                </p>
-                                            </div>
-                                            {json0Data?.Privilege_discount !== 0 && (
-                                                <div className="d-flex justify-content-between">
-                                                    <p className="fw-bold px-1">Privilege Discount</p>
-                                                    <p className="px-1">- {json0Data?.Privilege_discount}</p>
-                                                </div>
-                                            )}
-                                            <div className="d-flex justify-content-between border-top  position-absolute w-100 border-bottom bottom-0 totalLineDetailPrint1 lightGrey">
-                                                <p className="fw-bold px-1"> </p>
-                                                <p className="px-1"> </p>
-                                            </div>
-                                        </div>
-
-                                        {/* Amounts */}
-                                        <div className="col-6 position-relative SpacAtTp summaryPadBotDetailPrint1 d-flex flex-column">
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">GOLD</p>
-                                                <p className="px-1">
-                                                    {" "}
-                                                    {NumberWithCommas((finalD?.mainTotal?.MetalAmount - notGoldMetalTotal), 2)}
-                                                </p>
-                                            </div>
-                                            {
-                                                MetShpWise?.map((e, i) => {
-                                                    return <div className="d-flex justify-content-between">
-                                                        <React.Fragment key={i}><p className="fw-bold px-1">{e?.ShapeName}</p>
-                                                            <p className="px-1">
-                                                                {" "}
-                                                                {NumberWithCommas(e?.Amount, 2)}
-                                                            </p>
-                                                        </React.Fragment>
-                                                    </div>
-                                                })
-                                            }
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">DIAMOND</p>
-                                                <p className="px-1">
-                                                    {" "}
-                                                    {NumberWithCommas(finalD?.mainTotal?.diamonds?.Amount, 2)}
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">CST</p>
-                                                <p className="px-1">
-                                                    {NumberWithCommas(finalD?.mainTotal?.colorstone?.Amount, 2)}
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">MAKING</p>
-                                                <p className="px-1">
-                                                    {" "}
-                                                    {/* {NumberWithCommas(summary?.makingAmount, 2)} */}
-                                                    {NumberWithCommas(total?.labourAmount, 2)}
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">OTHER</p>
-                                                <p className="px-1">
-                                                    {" "}
-                                                    {NumberWithCommas(finalD?.mainTotal?.miscChargesTotals, 2)}
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between">
-                                                <p className="fw-bold px-1">LESS</p>
-                                                <p className="px-1">
-                                                    {" "}
-                                                    {NumberWithCommas(summary?.addLess, 2)}
-                                                </p>
-                                            </div>
-                                            <div className="d-flex justify-content-between border-top  position-absolute w-100 border-bottom  bottom-0 totalLineDetailPrint1 lightGrey">
-                                                <p className="fw-bold px-1 pt-1">TOTAL</p>
-                                                <p className="px-1 pt-1">
-                                                    {NumberWithCommas(total?.withDiscountTaxAmount, 2)}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Diamond Details */}
-                                <div className="col-2 pe-1">
-                                    <div className={`border-end border-start border-top ${diamondDetails?.length === 1 && `d-flex flex-column justify-content-between h-100`}`}>
-                                        <p className="fw-bold text-center border-bottom w-100 lightGrey">
-                                            Diamond Detail
-                                        </p>
-                                        <div className="d-flex flex-column justify-content-start h-100">
-                                            {diamondDetails?.map((e, i) => {
-                                                return e?.Wt !== undefined && <React.Fragment key={i}>
-                                                    <div className={`d-flex justify-content-between px-1 align-items-center ${i === 0 && "pt-1"}`}>
-                                                        <p className="fw-bold">{e?.ShapeName === "OTHER" ? e?.ShapeName : <>{e?.ShapeName} {e?.QualityName} {e?.Colorname}</>}</p>
-                                                        <p>
-                                                            {NumberWithCommas(e?.Pcs, 0)}/{NumberWithCommas(e?.Wt, 3)} Cts
+                                        <div className="col-4 pe-1">
+                                            <p className="border-start fw-bold text-center border-bottom w-100 border-end border-top lightGrey">
+                                                SUMMARY
+                                            </p>
+                                            <div className="d-flex border-end">
+                                                {/* Weights */}
+                                                <div className="border-start col-6 border-end SpacAtTp position-relative summaryPadBotDetailPrint1 d-flex flex-column">
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">GOLD IN 24KT</p>
+                                                        <p className="px-1">
+                                                            {finalD?.mainTotal?.metal?.Rate === 0 ? `${fixedValues(finalD?.mainTotal?.total_purenetwt - notGoldMetalWtTotal, 3)} gm` : `0.000 gm`}
                                                         </p>
                                                     </div>
-                                                </React.Fragment>
-                                            })}
-                                        </div>
-
-                                        <div className="d-flex justify-content-between border-top  w-100 border-bottom totalLineDetailPrint1 lightGrey">
-                                            <p className="fw-bold p-1"></p>
-                                            <p className="p-1"></p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Other Details */}
-                                <div className="col-2 pe-1">
-                                    <div className="border-bottom  border-top">
-                                        <p className="fw-bold text-center border-start border-end border-bottom  w-100 border-start lightGrey">
-                                            OTHER DETAILS
-                                        </p>
-                                        {checkBox?.brokarage && brokarage.map((e, i) => {
-                                            return (
-                                                <div
-                                                    className="d-flex border-start border-end "
-                                                    key={i}
-                                                >
-                                                    <div className="col-6">
-                                                        <p className="fw-bold p-1">{e?.label}</p>
+                                                    {
+                                                        MetShpWise?.map((e, i) => {
+                                                            return <div className="d-flex justify-content-between" key={i}>
+                                                                <p className="fw-bold px-1">{e?.ShapeName}</p>
+                                                                <p className="px-1"> {fixedValues(e?.metalfinewt, 3)} gm </p>
+                                                            </div>
+                                                        })
+                                                    }
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">GROSS WT</p>
+                                                        <p className="px-1">
+                                                            {fixedValues(summary?.grossWt, 3)} gm
+                                                        </p>
                                                     </div>
-                                                    <div className="col-6">
-                                                        <p className="text-end p-1">{e?.value}</p>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">*(G+D) WT</p>
+                                                        <p className="px-1">
+                                                            {NumberWithCommas(finalD?.mainTotal?.netwt + (finalD?.mainTotal?.diamonds?.Wt / 5), 3)} gm
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">NET WT</p>
+                                                        <p className="px-1"> {fixedValues(finalD?.mainTotal?.metal?.IsPrimaryMetal, 3)} gm</p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">DIAMOND WT</p>
+                                                        <p className="px-1">
+                                                            {NumberWithCommas(finalD?.mainTotal?.diamonds?.Pcs, 0)} / {NumberWithCommas(finalD?.mainTotal?.diamonds?.Wt, 3)} cts
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">STONE WT</p>
+                                                        <p className="px-1">
+                                                            {" "}
+                                                            {NumberWithCommas(summary?.stonePcs, 0)} /{" "}
+                                                            {fixedValues(summary?.stoneWt, 3)} cts
+                                                        </p>
+                                                    </div>
+                                                    {json0Data?.Privilege_discount !== 0 && (
+                                                        <div className="d-flex justify-content-between">
+                                                            <p className="fw-bold px-1">Privilege Discount</p>
+                                                            <p className="px-1">- {json0Data?.Privilege_discount}</p>
+                                                        </div>
+                                                    )}
+                                                    <div className="d-flex justify-content-between border-top  position-absolute w-100 border-bottom bottom-0 totalLineDetailPrint1 lightGrey">
+                                                        <p className="fw-bold px-1"> </p>
+                                                        <p className="px-1"> </p>
                                                     </div>
                                                 </div>
-                                            );
-                                        })}
-                                        <div className="d-flex border-start border-end ">
-                                            <div className="col-6">
-                                                <p className="fw-bold p-1">RATE IN 24KT</p>
-                                            </div>
-                                            <div className="col-6">
-                                                <p className="text-end p-1">
-                                                    {NumberWithCommas(json0Data?.MetalRate24K, 2)}
-                                                </p>
+
+                                                {/* Amounts */}
+                                                <div className="col-6 position-relative SpacAtTp summaryPadBotDetailPrint1 d-flex flex-column">
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">GOLD</p>
+                                                        <p className="px-1">
+                                                            {" "}
+                                                            {NumberWithCommas((finalD?.mainTotal?.MetalAmount - notGoldMetalTotal), 2)}
+                                                        </p>
+                                                    </div>
+                                                    {
+                                                        MetShpWise?.map((e, i) => {
+                                                            return <div className="d-flex justify-content-between">
+                                                                <React.Fragment key={i}><p className="fw-bold px-1">{e?.ShapeName}</p>
+                                                                    <p className="px-1">
+                                                                        {" "}
+                                                                        {NumberWithCommas(e?.Amount, 2)}
+                                                                    </p>
+                                                                </React.Fragment>
+                                                            </div>
+                                                        })
+                                                    }
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">DIAMOND</p>
+                                                        <p className="px-1">
+                                                            {" "}
+                                                            {NumberWithCommas(finalD?.mainTotal?.diamonds?.Amount, 2)}
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">CST</p>
+                                                        <p className="px-1">
+                                                            {NumberWithCommas(finalD?.mainTotal?.colorstone?.Amount, 2)}
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">MAKING</p>
+                                                        <p className="px-1">
+                                                            {" "}
+                                                            {/* {NumberWithCommas(summary?.makingAmount, 2)} */}
+                                                            {NumberWithCommas(total?.labourAmount, 2)}
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">OTHER</p>
+                                                        <p className="px-1">
+                                                            {" "}
+                                                            {NumberWithCommas(finalD?.mainTotal?.miscChargesTotals, 2)}
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <p className="fw-bold px-1">LESS</p>
+                                                        <p className="px-1">
+                                                            {" "}
+                                                            {NumberWithCommas(summary?.addLess, 2)}
+                                                        </p>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between border-top  position-absolute w-100 border-bottom  bottom-0 totalLineDetailPrint1 lightGrey">
+                                                        <p className="fw-bold px-1 pt-1">TOTAL</p>
+                                                        <p className="px-1 pt-1">
+                                                            {NumberWithCommas(total?.withDiscountTaxAmount, 2)}
+                                                        </p>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
+
+                                        {/* Diamond Details */}
+                                        <div className="col-2 pe-1">
+                                            <div className={`border-end border-start border-top ${diamondDetails?.length === 1 && `d-flex flex-column justify-content-between h-100`}`}>
+                                                <p className="fw-bold text-center border-bottom w-100 lightGrey">
+                                                    Diamond Detail
+                                                </p>
+                                                <div className="d-flex flex-column justify-content-start h-100">
+                                                    {diamondDetails?.map((e, i) => {
+                                                        return e?.Wt !== undefined && <React.Fragment key={i}>
+                                                            <div className={`d-flex justify-content-between px-1 align-items-center ${i === 0 && "pt-1"}`}>
+                                                                <p className="fw-bold">{e?.ShapeName === "OTHER" ? e?.ShapeName : <>{e?.ShapeName} {e?.QualityName} {e?.Colorname}</>}</p>
+                                                                <p>
+                                                                    {NumberWithCommas(e?.Pcs, 0)}/{NumberWithCommas(e?.Wt, 3)} Cts
+                                                                </p>
+                                                            </div>
+                                                        </React.Fragment>
+                                                    })}
+                                                </div>
+
+                                                <div className="d-flex justify-content-between border-top  w-100 border-bottom totalLineDetailPrint1 lightGrey">
+                                                    <p className="fw-bold p-1"></p>
+                                                    <p className="p-1"></p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Other Details */}
+                                        <div className="col-2 pe-1">
+                                            <div className="border-bottom  border-top">
+                                                <p className="fw-bold text-center border-start border-end border-bottom  w-100 border-start lightGrey">
+                                                    OTHER DETAILS
+                                                </p>
+                                                {checkBox?.brokarage && brokarage.map((e, i) => {
+                                                    return (
+                                                        <div
+                                                            className="d-flex border-start border-end "
+                                                            key={i}
+                                                        >
+                                                            <div className="col-6">
+                                                                <p className="fw-bold p-1">{e?.label}</p>
+                                                            </div>
+                                                            <div className="col-6">
+                                                                <p className="text-end p-1">{e?.value}</p>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                                <div className="d-flex border-start border-end ">
+                                                    <div className="col-6">
+                                                        <p className="fw-bold p-1">RATE IN 24KT</p>
+                                                    </div>
+                                                    <div className="col-6">
+                                                        <p className="text-end p-1">
+                                                            {NumberWithCommas(json0Data?.MetalRate24K, 2)}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </>
                                 )}
 
-                                {!summaryDetails &&(
+                                {!summaryDetails && (
                                     <div className="col-8 pe-1"> </div>
                                 )}
-                                
+
 
                                 {/* Remark */}
                                 <div className="col-2 pe-1">
@@ -1656,7 +1656,7 @@ const DetailPrint1PCJSale = ({ token, invoiceNo, printName, urls, evn, ApiVer })
                                         <div className="col-6 border-end  d-flex align-items-end justify-content-center">
                                             <i> Created By</i>
                                         </div>
-                                        
+
                                         <div className="col-6 d-flex align-items-end justify-content-center">
                                             <i> Checked By</i>
                                         </div>

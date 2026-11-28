@@ -16,6 +16,7 @@ export const printConditions = [
   { printName: 'Invoice Statement', etpType: 'print', componentName: 'InvoiceStatement' }, // amish
   { printName: 'detail print', etpType: 'print', componentName: 'DetailPrint5' },
   { printName: 'detail print1 (l)', etpType: 'print', componentName: 'DetailPrint1L' },
+  { printName: 'detail print 1 (RB)', etpType: 'print', componentName: 'DetailPrint1RB' },
   { printName: 'detail print1 (p)', etpType: 'print', componentName: 'DetailPrint1PSale' },
   { printName: 'Detail Print1 (P) CJ', etpType: 'print', componentName: 'DetailPrint1PCJSale' }, // amish
   { printName: 'Detail Print1 (P) RB', etpType: 'print', componentName: 'DetailPrint1PRBSale' }, // amish
@@ -187,9 +188,6 @@ export const printConditions = [
   { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
  
 
-
-
-
 ];
 
 export const SaleReturn = [
@@ -236,6 +234,7 @@ export const SaleReturn = [
   { printName: 'retail invoice print s', etpType: 'print', componentName: 'RetailInvoicePrintS' },
   { printName: 'item wise print d', etpType: 'print', componentName: 'ItemWisePrintD' },
   { printName: 'packing list ox', etpType: 'print', componentName: 'OptigoPackingListX' },
+  { printName: 'invoice print b', etpType: 'print', componentName: 'InvoicePrintB' },
   
 ]
 
@@ -463,6 +462,7 @@ export const excelConditions = [
   { printName: 'packing list export 2', etpType: 'excel', componentName: 'PackingListExportExcel2' },       // amish
   { printName: 'sale format or', etpType: 'excel', componentName: 'SaleFormatORExcel' },       // amish
   { printName: 'packing list ox', etpType: 'excel', componentName: 'PackingListOXExcel' },       // amish
+  { printName: 'sales MISC excel', etpType: 'excel', componentName: 'SalesMiscExcel' },       // amish
 
 
   //SaleTallyExcel...
@@ -512,6 +512,7 @@ export const ordersArray = [
   { printName: 'jewellery tax summary c', etpType: 'print', componentName: 'JewelleryTaxSummaryC' },
   { printName: 'Design Print', etpType: 'print', componentName: 'DesignPrint' },
   { printName: 'Req. Print', etpType: 'print', componentName: 'RequestPrint' },
+ 
 ];
 
 export const MaterialSale = [
@@ -526,7 +527,7 @@ export const MaterialSale = [
   { printName: 'invoice print s', etpType: 'print', componentName: 'InvoicePrintSMaterial' },
   { printName: 'invoice print (old)', etpType: 'print', componentName: 'InvoicePrintOldMaterial' },
   { printName: 'invoice print1', etpType: 'print', componentName: 'InvoicePrint1Material' },
-  { printName: 'invoice print3', etpType: 'print', componentName: 'InvoicePrint3Material' },
+  { printName: 'invoice print3', etpType: 'print', componentName: 'InvoicePrint3Material' }, 
   { printName: 'invoice print4', etpType: 'print', componentName: 'InvoicePrint4Material' },
   { printName: 'print1', etpType: 'print', componentName: 'Print1Material' },
   { printName: 'solitaire invoice', etpType: 'print', componentName: 'SolitairInvoiceMaterial' },
@@ -556,7 +557,7 @@ export const PDorder = [
 export const MaterialPurchase = [
   { printName: 'Invoice Print 1', etpType: 'print', componentName: 'InvoicePrint1MaterialPurchase' }, // amish...
   { printName: 'Invoice Print', etpType: 'print', componentName: 'InvoicePrintMaterialPurchase' }, // amish...
-  { printName: 'Print', etpType: 'print', componentName: 'PrintMaterialPurchase' }, // amish...
+  { printName: 'Print', etpType: 'print', componentName: 'PrintMaterialPurchase' }, // amish...    
 ]
 export const fgPurchase = [
   { printName: 'item wise print', etpType: 'print', componentName: 'ItemWisePrint' },

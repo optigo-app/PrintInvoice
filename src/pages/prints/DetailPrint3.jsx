@@ -9,7 +9,7 @@ import {
   isObjectEmpty,
   mergeMetals,
   mergeFindings,
-  NumberWithCommas,mergeFindingsIntoPrimaryMetal
+  NumberWithCommas, mergeFindingsIntoPrimaryMetal
 } from "../../GlobalFunctions";
 import Loader from "../../components/Loader";
 import { OrganizeDataPrint } from "../../GlobalFunctions/OrganizeDataPrint";
@@ -167,7 +167,7 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
   const isloss = result?.resultArray?.every(e => e?.LossWt === 0) ? 1 : 0;
 
 
- 
+
 
 
 
@@ -452,10 +452,10 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       const mergedMetals = mergeMetals(e?.metal);
                       const mergedFindings = mergeFindings(e?.finding);
 
-                  
-                      
-                                          const { findings: finalFindings, metals: finalMetals } =
-                                              mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
+
+
+                      const { findings: finalFindings, metals: finalMetals } =
+                        mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
                       return (
                         <div className="fs_dp3 " key={i}>
                           <div className="d-flex border-black border-start border-end border-bottom-secondary w-100 dp3_pgia">
@@ -595,7 +595,7 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                             width: "25%",
                                           }}
                                         >
-                                          {formatAmount(el?.Amount/ result?.header?.CurrencyExchRate)}
+                                          {formatAmount(el?.Amount / result?.header?.CurrencyExchRate)}
                                         </div>
                                       </div>
 
@@ -659,8 +659,8 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                         >
                                           {e?.GroupJob !== ''
                                             ? (e?.metal
-                                              ?.filter((m) =>( m?.IsPrimaryMetal === 1)[0]
-                                              ?.Rate * (parseFloat(data?.Wt)/result?.header?.CurrencyExchRate) || 0))?.toFixed(2)
+                                              ?.filter((m) => (m?.IsPrimaryMetal === 1)[0]
+                                                ?.Rate * (parseFloat(data?.Wt) / result?.header?.CurrencyExchRate) || 0))?.toFixed(2)
                                             : data?.Amount / result?.header?.CurrencyExchRate?.toFixed(2)
                                           }
                                         </div>
@@ -724,8 +724,8 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             <div className="col6_dp3 border-secondary border-end end_top_dp3">
                               {formatAmount(
                                 (e?.OtherCharges +
-                                e?.TotalDiamondHandling +
-                                e?.MiscAmount)/ result?.header?.CurrencyExchRate
+                                  e?.TotalDiamondHandling +
+                                  e?.MiscAmount) / result?.header?.CurrencyExchRate
                               )}
                             </div>
                             <div className="col7_dp3 border-secondary border-end">
@@ -737,8 +737,8 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 <div className="w-50 end_top_dp3">
                                   {formatAmount(
                                     (e?.MakingAmount +
-                                    e?.totals?.diamonds?.SettingAmount +
-                                    e?.totals?.colorstone?.SettingAmount)/ result?.header?.CurrencyExchRate
+                                      e?.totals?.diamonds?.SettingAmount +
+                                      e?.totals?.colorstone?.SettingAmount) / result?.header?.CurrencyExchRate
                                   )}
                                 </div>
                               </div>
@@ -882,8 +882,8 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                 ? ""
                                 : formatAmount(
                                   (e?.OtherCharges +
-                                  e?.TotalDiamondHandling +
-                                  e?.MiscAmount) / result?.header?.CurrencyExchRate
+                                    e?.TotalDiamondHandling +
+                                    e?.MiscAmount) / result?.header?.CurrencyExchRate
                                 )}
                             </div>
                             <div className="col7_dp3 border-secondary border-end">
@@ -899,8 +899,8 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     ? ""
                                     : formatAmount(
                                       (e?.MakingAmount +
-                                      e?.totals?.diamonds?.SettingAmount +
-                                      e?.totals?.colorstone?.SettingAmount) / result?.header?.CurrencyExchRate
+                                        e?.totals?.diamonds?.SettingAmount +
+                                        e?.totals?.colorstone?.SettingAmount) / result?.header?.CurrencyExchRate
                                     )}
                                 </div>
                               </div>
@@ -980,7 +980,7 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             )} */}{NumberWithCommas(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3)}
                           </div>
                           <div className="end_dp3" style={{ width: withRate ? "77%" : "27%" }}>
-                           {NumberWithCommas((result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) / result?.header?.CurrencyExchRate, 2)}
+                            {NumberWithCommas((result?.mainTotal?.metal?.Amount + result?.mainTotal?.finding?.Amount) / result?.header?.CurrencyExchRate, 2)}
                           </div>
                         </div>
                       </div>
@@ -1005,8 +1005,8 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     <div className="col6_dp3 border-secondary border-end end_top_dp3">
                       {formatAmount(
                         (result?.mainTotal?.totalMiscAmount +
-                        result?.mainTotal?.total_other +
-                        result?.mainTotal?.total_diamondHandling)/ result?.header?.CurrencyExchRate
+                          result?.mainTotal?.total_other +
+                          result?.mainTotal?.total_diamondHandling) / result?.header?.CurrencyExchRate
                       )}
                     </div>
                     {/* <div className="col6_dp3 border-secondary border-end end_top_dp3">{formatAmount((result?.mainTotal?.total_other_charges + result?.mainTotal?.total_diamondHandling))}</div> */}
@@ -1015,19 +1015,19 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                         {/* <div className="w-50 end_top_dp3"></div> */}
                         <div className="w-100 end_top_dp3">
                           {formatAmount(
-                         (   result?.mainTotal?.total_Making_Amount +
-                            result?.mainTotal?.diamonds?.SettingAmount +
-                            result?.mainTotal?.colorstone?.SettingAmount) / result?.header?.CurrencyExchRate
+                            (result?.mainTotal?.total_Making_Amount +
+                              result?.mainTotal?.diamonds?.SettingAmount +
+                              result?.mainTotal?.colorstone?.SettingAmount) / result?.header?.CurrencyExchRate
                           )}
                         </div>
                       </div>
                     </div>
                     <div className="col8_dp3 end_top_dp3">
                       {formatAmount(
-                       ( result?.mainTotal.total_amount +
-                        result?.header?.AddLess +
-                        result?.allTaxesTotal *
-                        result?.header?.CurrencyExchRate)/  result?.header?.CurrencyExchRate
+                        (result?.mainTotal.total_amount +
+                          result?.header?.AddLess +
+                          result?.allTaxesTotal *
+                          result?.header?.CurrencyExchRate) / result?.header?.CurrencyExchRate
                       )}
                     </div>
                   </div>
@@ -1060,14 +1060,14 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               gm
                             </div>
                           </div> */}
-                           {
-                                                              MetalData?.map((e, i) => {
-                                                                  return <div className="d-flex justify-content-between" key={i}>
-                                                                      <p className="border-secondary border-start pad_s_dp3 fw-bold ps-2">FINE {e?.ShapeName}</p>
-                                                                      <p className="border-secondary border-end pad_e_dp3 pe-2"> {NumberWithCommas(e?.TotalPureWt, 3)} gm </p>
-                                                                  </div>
-                                                              })
-                                                          }
+                          {
+                            MetalData?.map((e, i) => {
+                              return <div className="d-flex justify-content-between" key={i}>
+                                <p className="border-secondary border-start pad_s_dp3 fw-bold ps-2">FINE {e?.ShapeName}</p>
+                                <p className="border-secondary border-end pad_e_dp3 pe-2"> {NumberWithCommas(e?.TotalPureWt, 3)} gm </p>
+                              </div>
+                            })
+                          }
 
 
                           <div className="d-flex justify-content-between">
@@ -1095,10 +1095,27 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               {/* {result?.mainTotal?.netwtWithLossWt?.toFixed(
                                 3
                               )}{" "} */}
-                               {NumberWithCommas(result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt, 3)}
+                              {NumberWithCommas((result?.mainTotal?.metal?.Weight + result?.mainTotal?.finding?.Wt)-result?.mainTotal?.lossWt, 3)}
                               gm
                             </div>
                           </div>
+                          {result?.mainTotal?.lossWt > 0 && (
+                            <div className="d-flex justify-content-between">
+                              <div className="border-secondary border-start pad_s_dp3 fw-bold ps-2">
+                                LOSS
+                              </div>
+                              <div className="border-secondary border-end pad_e_dp3 pe-2">
+                                {/* {result?.mainTotal?.metal?.IsPrimaryMetal?.toFixed( */}
+                                {/* {result?.mainTotal?.netwtWithLossWt?.toFixed(
+                                 3
+                               )}{" "} */}
+                                {NumberWithCommas(result?.mainTotal?.lossWt, 3)}
+                                gm
+                              </div>
+                            </div>
+
+                          )}
+
                           <div className="d-flex justify-content-between">
                             <div className="border-secondary border-start pad_s_dp3 fw-bold ps-2">
                               DIAMOND WT
@@ -1147,17 +1164,17 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               </div>
                             );
                           })} */}
-                           {MetalData?.map((e, i) => {
-                                                              return (
-                                                                  <div key={i} className="d-flex justify-content-between">
-                                                                      <p className="pad_s_dp3 fw-bold ps-2">{e?.ShapeName}</p>
-                                                                      <p className="border-secondary border-end pad_e_dp3 pe-2">
-                                                                          {" "}
-                                                                          {NumberWithCommas(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
-                                                                      </p>
-                                                                  </div>
-                                                              )
-                                                          })}
+                          {MetalData?.map((e, i) => {
+                            return (
+                              <div key={i} className="d-flex justify-content-between">
+                                <p className="pad_s_dp3 fw-bold ps-2">{e?.ShapeName}</p>
+                                <p className="border-secondary border-end pad_e_dp3 pe-2">
+                                  {" "}
+                                  {NumberWithCommas(e?.TotalAmount / result?.header?.CurrencyExchRate, 2)}
+                                </p>
+                              </div>
+                            )
+                          })}
 
 
 
@@ -1206,15 +1223,23 @@ const DetailPrint3 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                               {formatAmount(result?.header?.AddLess)}
                             </div>
                           </div>
+                          <div className="d-flex justify-content-between" style={{minHeight:"18px"}}>
+                            <div className="pad_s_dp3 fw-bold ps-2">
+                               
+                            </div>
+                            <div className="border-secondary border-end pad_e_dp3 pe-2">
+                               
+                            </div>
+                          </div>
                           <div className="d-flex justify-content-between  border-secondary border border-bottom-0 border-start-0 bgc_dp3">
                             <div className="pad_s_dp3 fw-bold ps-2">TOTAL</div>
                             {/* <div className="pad_e_dp3 pe-2">{formatAmount(result?.finalAmount)}</div> */}
                             <div className="pad_e_dp3 pe-2">
                               {formatAmount(
-                               ( result?.mainTotal.total_amount +
-                                result?.header?.AddLess +
-                                result?.allTaxesTotal *
-                                result?.header?.CurrencyExchRate)/ result?.header?.CurrencyExchRate
+                                (result?.mainTotal.total_amount +
+                                  result?.header?.AddLess +
+                                  result?.allTaxesTotal *
+                                  result?.header?.CurrencyExchRate) / result?.header?.CurrencyExchRate
                               )}
                             </div>
                           </div>

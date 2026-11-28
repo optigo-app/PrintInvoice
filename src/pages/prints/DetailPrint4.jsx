@@ -366,21 +366,21 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
 
 
-      let metarr = [];
-      e?.metal?.forEach((a) => {
+      // let metarr = [];
+      // e?.metal?.forEach((a) => {
 
-        let findrec = metarr?.findIndex((el) => el?.ShapeName === a?.ShapeName)
-        if (findrec === -1) {
-          let obj = { ...a };
-          obj.metamt = a?.Amount;
-          metarr.push(obj);
-        } else {
-          metarr[findrec].metamt += a?.Amount;
-        }
+      //   let findrec = metarr?.findIndex((el) => el?.ShapeName === a?.ShapeName)
+      //   if (findrec === -1) {
+      //     let obj = { ...a };
+      //     obj.metamt = a?.Amount;
+      //     metarr.push(obj);
+      //   } else {
+      //     metarr[findrec].metamt += a?.Amount;
+      //   }
 
-      })
+      // })
 
-      e.metal = metarr;
+      // e.metal = metarr;
 
       let clrarr = [];
       e?.colorstone?.forEach((e) => {
@@ -765,6 +765,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                 {/* table body */}
                 <div>
                   {result?.resultArray?.map((e, i) => {
+
                     const discountDisplay = discountCriteria
                       .filter(({ key }) => e?.[key] > 0)
                       .map(({ key, isAmountKey, label, disAmount }) => {
@@ -776,6 +777,9 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       })
                       .join(', ');
 
+                      
+                      console.log("TCL: e?.metal", e)
+
 
                     const mergedMetals = mergeMetals(e?.metal);
                     const mergedFindings = mergeFindings(e?.finding);
@@ -783,7 +787,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
 
                     const { findings: finalFindings, metals: finalMetals } =
                       mergeFindingsIntoPrimaryMetal(mergedFindings, mergedMetals);
-                    console.log("TCL: mergedFindings", e?.metal)
+                    
 
                     return (
                       <div className="fs_dp4" key={i}>
@@ -845,7 +849,7 @@ const DetailPrint4 = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                     <div key={ind}>
                                       {
                                         <div className="d-flex border-secondary border-bottom" >
-                                          <div className="dia_col_w_dp4 start_dp3 d-flex align-items-center" style={{ width: '18%', wordBreak: 'break-word', lineHeight: '11px' }}>{e?.MetalTypePurity}</div>
+                                          <div className="dia_col_w_dp4 start_dp3 d-flex align-items-center" style={{ width: '18%', wordBreak: 'break-word', lineHeight: '11px' }}>{el?.ShapeName} {el?.QualityName}</div>
                                           {/* <div className="dia_col_w_dp4 end_dp3">{e?.grosswt?.toFixed(3)}</div> */}
 
                                           <div className="dia_col_w_dp4 end_dp3 d-flex justify-content-end align-items-center lh_dp4_amt" style={{ width: '19%' }}> {

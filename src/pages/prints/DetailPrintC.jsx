@@ -1009,13 +1009,13 @@ const DetailPrintC = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
                                     {/* {dp1lp ? NumberWithCommas(ele?.Wt, 3) : fixedValues(e?.NetWt + e?.LossWt, 3)} */}
                                     {/* {( ele?.IsPrimaryMetal === 1 ? e?.totals?.metal?.IsPrimaryMetal?.toFixed(3) : ele?.Wt)} */}
-                                    {ele?.IsPrimaryMetal === 1 ? NumberWithCommas(e?.NetWt + (e?.totals?.diamonds?.Wt / 5), 3) : ""}
+                                    { NumberWithCommas(ele?.Weight , 3) }
                                   </p>
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
-                                    { ele?.IsPrimaryMetal === 0 ? '' : NumberWithCommas(e?.Tunch, 3)}
+                                    {  NumberWithCommas(ele?.SizeName, 3)}
                                   </p>
-                                  <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
-                                    { ele?.IsPrimaryMetal === 0 ? '' : NumberWithCommas(e?.PureNetWt, 3)}
+                                  <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>     
+                                    {  NumberWithCommas( (ele?.Weight * ele?.SizeName)/100, 3)}
                                   </p>
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
                                     {NumberWithCommas(ele?.Rate, 2)}
@@ -1040,13 +1040,13 @@ const DetailPrintC = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                                   </p>} */}
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
                                  
-                                   
+                                   { NumberWithCommas(ele?.Weight , 3) }
                                   </p>
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
-                                    
+                                    {  NumberWithCommas(ele?.SizeName, 3)}
                                   </p>
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
-                                     
+                                    {  NumberWithCommas( (ele?.Weight * ele?.SizeName)/100, 3)}
                                   </p>
                                   <p className="  text-end paddingRightDetailPrint1" style={{width:'20%'}}>
                                     {NumberWithCommas(ele?.Rate, 2)}
@@ -1074,10 +1074,10 @@ const DetailPrintC = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                             {/* </p> */}
                             <p className=" text-end fw-bold d-flex justify-content-end align-items-center paddingRightDetailPrint1" style={{width:'20%'}}>
                               {/* {e?.NetWt !== 0 && (dp1lp ? fixedValues(e?.primaryMetalWt, 3) : fixedValues(e?.NetWt + e?.LossWt, 3))} */}
-                              {NumberWithCommas(e?.NetWt + (e?.totals?.diamonds?.Wt / 5), 3)}
+                              {NumberWithCommas(e?.totals?.metal?.Weight + e?.totals?.finding?.Wt, 3)}
                             </p>
                             {/* <p className=" text-end paddingRightDetailPrint1" style={{width:'20%'}}></p> */}
-                            <p className=" text-end paddingRightDetailPrint1 fw-bold" style={{width:'40%'}}>{NumberWithCommas(e?.PureNetWt, 3)}</p>
+                            <p className=" text-end paddingRightDetailPrint1 fw-bold" style={{width:'40%'}}> </p>
                             {/* <p className="w6_dpc text-end paddingRightDetailPrint1"></p> */}
                             <p className=" text-end fw-bold d-flex justify-content-end align-items-center  paddingRightDetailPrint1 " style={{width:'40%'}}>{NumberWithCommas((e?.totals?.metal?.Amount + e?.totals?.finding?.Amount) / json0Data?.CurrencyExchRate, 2)} </p>
                           </div>
@@ -1436,7 +1436,8 @@ const DetailPrintC = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     </p>
                   </div>
                   {/* <div className="w5_dpc text-end paddingRightDetailPrint1"></div> */}
-                  <div className=" text-end paddingRightDetailPrint1 fw-bold" style={{width:'40%'}}>{NumberWithCommas(total?.PureNetWt, 3)}</div>
+                  {/* <div className=" text-end paddingRightDetailPrint1 fw-bold" style={{width:'40%'}}>{NumberWithCommas(total?.PureNetWt, 3)}</div> */}
+                  <div className=" text-end paddingRightDetailPrint1 fw-bold" style={{width:'40%'}}> </div>
                   {/* <div className="w6_dpc text-end paddingRightDetailPrint1">
                     <p className=""></p>
                   </div> */}
@@ -1535,7 +1536,11 @@ const DetailPrintC = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                     </div>
                     <div className="d-flex justify-content-between">
                       <p className="fw-bold px-1 pt-1">NET WT</p>
-                      <p className="px-1 pt-1"> {fixedValues(finalD?.mainTotal?.metal?.IsPrimaryMetal, 3)} gm</p>
+                      <p className="px-1 pt-1"> {fixedValues(finalD?.mainTotal?.NetWt, 3)} gm</p>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <p className="fw-bold px-1 pt-1">LOSS WT</p>
+                      <p className="px-1 pt-1"> {fixedValues(finalD?.mainTotal?.LossWt, 3)} gm</p>
                     </div>
                     <div className="d-flex justify-content-between">
                       <p className="fw-bold px-1 pt-1">DIAMOND WT</p>

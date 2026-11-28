@@ -1060,6 +1060,18 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       {data?.header?.AddLess !== 0 && data?.header?.AddLess}
                     </div>
                   </div>
+                  {data?.header?.FreightCharges &&(
+                    <div className="d-flex justify-content-between">
+                    <div className="w-50 text-end">
+                      {data?.header?.ModeOfDel}
+                    </div>
+                    <div className="w-50 text-end pr_dp10 p_1Estimate">
+                      { data?.header?.FreightCharges?.toFixed(2)}
+                    </div>
+                  </div>
+
+                  )}
+                  
                 </div>
               </div>
             </div>
@@ -1106,13 +1118,13 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                       {/* {data?.weightWithDiamondLoss !== 0 && fixedValues(data.weightWithDiamondLoss, 3)} */}
                       {/* {NumberWithCommas(data?.mainTotal?.grosswt, 2)} */}
                       {/* {fixedValues((data?.mainTotal?.diamonds?.Wt/5)+data?.mainTotal?.netwt,2)} */}
-                      {fixedValues((data?.mainTotal?.diamonds?.Wt / 5) + data?.mainTotal?.metal?.IsPrimaryMetal - data?.mainTotal?.total_mountWeight, 2)}
+                      {fixedValues((data?.mainTotal?.diamonds?.Wt / 5) + data?.mainTotal?.metal?.IsPrimaryMetal - data?.mainTotal?.total_mountWeight, 3)}
                     </p>
                   </div>
                   <div className="width200EstimatePrint p_1Estimate h-100" style={{ width: "17%", minWidth: "17%" }}>
                     <p className="spBold text-end">
                       {(data?.mainTotal?.metal?.Wt !== 0 || data?.mainTotal?.metal?.Wt !== 0) &&
-                        fixedValues(data?.mainTotal?.metal?.IsPrimaryMetal + (data?.mainTotal?.lossWt || 0), 2)}
+                        fixedValues(data?.mainTotal?.metal?.IsPrimaryMetal + (data?.mainTotal?.lossWt || 0), 3)}
                     </p>
                   </div>
                   <div
@@ -1182,7 +1194,7 @@ const DetailPrintFG = ({ token, invoiceNo, printName, urls, evn, ApiVer }) => {
                           __html: headerData?.Currencysymbol,
                         }}
                       ></span>
-                      {data?.finalAmount !== 0 && NumberWithCommas(data.finalAmount, 2)}
+                      {data?.finalAmount !== 0 && NumberWithCommas(data.finalAmount +  data?.header?.FreightCharges, 2)}
                     </p>
                   </div>
                 </div>

@@ -117,6 +117,7 @@ export const OrganizeDataPrint = (header2, json1_1, json2_1, json3_1, invoiceNo,
     netwt: 0,
     netwtWithLossWt: 0,
     convertednetwt: 0,
+    TotalAmount:0,
     MetalAmount: 0,
     lossWt: 0,
     total_Wastage: 0,
@@ -283,6 +284,7 @@ export const OrganizeDataPrint = (header2, json1_1, json2_1, json3_1, invoiceNo,
       maintotal.netwtWithLossWt = maintotal.netwtWithLossWt + (+j1?.NetWt + +j1?.LossWt);
       maintotal.lossWt += j1?.LossWt;
       maintotal.grosswt += j1?.grosswt;
+      maintotal.TotalAmount += j1?.TotalAmount;
       maintotal.total_amount += j1?.TotalAmount;
       maintotal.total_unitcost += j1?.UnitCost;
       maintotal.total_discount_amount += j1?.DiscountAmt;
